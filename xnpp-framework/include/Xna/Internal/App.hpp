@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Xna/Internal/TypeRegistry.hpp"
-#include "Xna/Framework/Content/ContentManager.hpp"
+#include "Xna/Framework/Content/Content.hpp"
 #include "Xna/Macros/Api.hpp"
 
 namespace Xna {

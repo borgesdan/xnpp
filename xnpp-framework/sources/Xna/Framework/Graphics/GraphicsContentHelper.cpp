@@ -1,7 +1,7 @@
 #include "GraphicsContentHelper.hpp"
 #include "Xna/Framework/Graphics/GraphicsDevice.hpp"
 #include "Xna/Framework/Graphics/IGraphicsDeviceService.hpp"
-#include "Xna/Framework/Content/ContentManager.hpp"
+#include "Xna/Framework/Content/Content.hpp"
 #include <Xna/CSharp/Exception.hpp>
 
 namespace Xna {

@@ -5,7 +5,7 @@
 #include <Xna/CSharp/TimeSpan.hpp>
 #include "Xna/Framework/Volume.hpp"
 #include "Xna/Framework/Color.hpp"
-#include "Xna/Framework/Content/ContentManager.hpp"
+#include "Xna/Framework/Content/Content.hpp"
 #include "Xna/Framework/Curve.hpp"
 #include "Xna/Framework/Graphics/Texture2D.hpp"
 #include "Xna/Framework/MathTypes.hpp"

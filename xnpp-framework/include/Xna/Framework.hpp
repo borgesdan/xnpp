@@ -65,4 +65,4 @@
 #include "Framework/Audio/Sound.hpp"
 
 //Content
-#include "Framework/Content/ContentManager.hpp"
+#include "Framework/Content/Content.hpp"

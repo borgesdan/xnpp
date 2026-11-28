@@ -13,7 +13,7 @@
 #include <vector>
 #include <memory>
 #include <optional>
-#include "Xna/Framework/Content/ContentManager.hpp"
+#include "Xna/Framework/Content/Content.hpp"
 
 namespace Xna {
 	class ModelBoneCollection;

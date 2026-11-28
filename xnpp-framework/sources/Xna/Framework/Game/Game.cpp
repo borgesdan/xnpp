@@ -1,4 +1,4 @@
-#include <Xna/Framework/Content/ContentManager.hpp>
+#include <Xna/Framework/Content/Content.hpp>
 #include <Xna/Framework/Game/Game.hpp>
 #include <Xna/Framework/Game/GameHost.hpp>
 #include <Xna/Framework/Game/GameServiceContainer.hpp>
