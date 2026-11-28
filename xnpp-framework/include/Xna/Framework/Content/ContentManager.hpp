@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <any>
 #include <bit>
 #include <cstddef>
@@ -7,9 +8,9 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
-#include <algorithm>
 #include <Xna/CSharp/Exception.hpp>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/Type.hpp>
@@ -23,43 +24,108 @@ namespace Xna {
 	class ContentReader;
 	class ContentTypeReader;
 	class ContentTypeReaderManager;
-	class ContentReader;
 
 	//////////////////////////////////////////////////////////////////
-	// CONTENT MANAGER												//
+	// TYPE TRAITS & SMART POINTER HELPERS                          //
 	//////////////////////////////////////////////////////////////////
 
-	//The ContentManager is the run-time component which loads managed objects from the binary files produced by the design time content pipeline.
+	template <typename T> struct is_shared_ptr : std::false_type {};
+	template <typename T> struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
+	template <typename T> struct is_weak_ptr : std::false_type {};
+	template <typename T> struct is_weak_ptr<std::weak_ptr<T>> : std::true_type {};
+	template <typename T> struct is_unique_ptr : std::false_type {};
+	template <typename T> struct is_unique_ptr<std::unique_ptr<T>> : std::true_type {};
+
+	template <typename T>
+	static constexpr bool IsSmartPointer() noexcept {
+		return is_shared_ptr<T>::value || is_unique_ptr<T>::value || is_weak_ptr<T>::value;
+	}
+
+	// Extrai o tipo base caso T seja std::shared_ptr<U> (usado para registrar CSharp::Typeof<U>())
+	template <typename T>
+	struct UnwrapSmartPtr {
+		using type = T;
+	};
+
+	template <typename T>
+	struct UnwrapSmartPtr<std::shared_ptr<T>> {
+		using type = T;
+	};
+
+	// Define se o asset deve ser retornado como std::shared_ptr<T> e armazenado em cache.
+	// Por padrão, classes abstratas (ex: SoundEffect) viram std::shared_ptr<T>.
+	// Para migrar classes concretas no futuro (ex: Texture2D), basta especializar esta struct:
+	// template <> struct AssetTraits<Texture2D> { static constexpr bool IsReferenceAsset = true; using ReturnType = std::shared_ptr<Texture2D>; };
+	template <typename T>
+	struct AssetTraits {
+		static constexpr bool IsReferenceAsset = std::is_abstract_v<T>;
+		using ReturnType = std::conditional_t<IsReferenceAsset, std::shared_ptr<T>, T>;
+	};
+
+	template <typename T>
+	using AssetReturn_t = typename AssetTraits<T>::ReturnType;
+
+	template <typename T>
+	static inline auto ReturnDefaultOrNull() {
+		if constexpr (IsSmartPointer<T>() || std::is_pointer_v<T>)
+			return static_cast<T>(nullptr);
+		else if constexpr (std::is_default_constructible_v<T>)
+			return T();
+		else if constexpr (std::is_constructible_v<T, std::nullptr_t>)
+			return T(nullptr);
+	}
+
+	//////////////////////////////////////////////////////////////////
+	// CONTENT MANAGER                                              //
+	//////////////////////////////////////////////////////////////////
+
 	class XNPP_API ContentManager {
 	public:
-		//Initializes a new instance of ContentManager.
 		ContentManager(GameServiceContainer* serviceProvider, std::filesystem::path const& rootDirectory = "");
+		virtual ~ContentManager() = default;
 
 		GameServiceContainer* ServiceProvider() const;
 
-		//Gets or sets the root directory associated with this ContentManager.
 		const std::filesystem::path& RootDirectory() const noexcept { return rootDirectory; }
-		//Gets or sets the root directory associated with this ContentManager.
 		void RootDirectory(std::filesystem::path const& value);
 
-		//Disposes all data that was loaded by this ContentManager.
-		virtual void Unload() {}
+		// Libera todas as referências em cache gerenciadas por este ContentManager
+		virtual void Unload() {
+			loadedAssets.clear();
+		}
 
-		//Loads an asset that has been processed by the Content Pipeline.
-		//TODO: Adicionar o arquivo carregado a um cache
-		//TODO: Adicionar um recarregamento de arquivo, após implementação de cache
-		template <typename T> T Load(std::filesystem::path const& assetName, bool addCache = true, bool reloadFile = false) {
+		// Carrega um asset processado pelo Content Pipeline com suporte a cache e tipos polimórficos
+		template <typename T>
+		AssetReturn_t<T> Load(std::filesystem::path const& assetName, bool addCache = true, bool reloadFile = false) {
 			XNPP_CORE_ASSERT(!assetName.empty(), "Asset name is empty.");
 
-			auto obj3 = ReadAsset<T>(assetName);
+			using ReturnT = AssetReturn_t<T>;
+			constexpr bool isCachedType = AssetTraits<T>::IsReferenceAsset || is_shared_ptr<T>::value;
 
-			return obj3;
+			if constexpr (isCachedType) {
+				if (!reloadFile) {
+					if (auto it = loadedAssets.find(assetName); it != loadedAssets.end()) {
+						return std::static_pointer_cast<typename UnwrapSmartPtr<ReturnT>::type>(it->second);
+					}
+				}
+			}
+
+			ReturnT asset = ReadAsset<ReturnT>(assetName);
+
+			if constexpr (isCachedType) {
+				if (addCache && asset) {
+					loadedAssets[assetName] = asset;
+				}
+			}
+
+			return asset;
 		}
 
 		[[nodiscard]] ContentTypeReaderManager* GetTypeReaderManager() const noexcept { return readerManager.get(); }
 
 	protected:
-		template <typename T> T ReadAsset(std::filesystem::path const& assetName);
+		template <typename T>
+		T ReadAsset(std::filesystem::path const& assetName);
 
 		XNPP_API std::unique_ptr<Stream> OpenStream(std::filesystem::path const& assetName);
 
@@ -70,88 +136,78 @@ namespace Xna {
 		GameServiceContainer* serviceProvider{ nullptr };
 		std::vector<uint8_t> byteBuffer;
 		std::unique_ptr<ContentTypeReaderManager> readerManager;
+
+	private:
+		std::unordered_map<std::filesystem::path, std::shared_ptr<void>> loadedAssets;
 	};
 
 	//////////////////////////////////////////////////////////////////
-	// CONTENT READER												//
-	//////////////////////////////////////////////////////////////////	
+	// CONTENT READER                                               //
+	//////////////////////////////////////////////////////////////////
 
-	//A worker object that implements most of ContentManager.Load. A new ContentReader is constructed for each asset loaded.
 	class XNPP_API ContentReader : public BinaryReader {
 	public:
-		//Gets the ContentManager associated with the ContentReader.
 		[[nodiscard]] Xna::ContentManager* ContentManager() const noexcept { return contentManager; }
-
-		//Gets the name of the asset currently being read by this ContentReader.
 		[[nodiscard]] const std::filesystem::path& AssetName() const noexcept { return assetName; }
 
-		//Overloaded. Reads a single managed object from the current stream. Can be called recursively.
 		template <typename T>
-		[[nodiscard]] T ReadObject() { return ReadObjectInternal<T>(nullptr); }
-
-		//Overloaded. Reads a single managed object from the current stream. Can be called recursively.
-		template <typename T>
-		[[nodiscard]] T ReadObject(T const& existingInstance) { return ReadObjectInternal<T>(existingInstance); }
-
-		//Overloaded. Reads a single managed object from the current stream. Can be called recursively.
-		template <typename T>
-		[[nodiscard]] T ReadObject(ContentTypeReader& reader) { return ReadObjectInternal<T>(reader, nullptr); }
-
-		//Overloaded. Reads a single managed object from the current stream. Can be called recursively.
-		template <typename T>
-		[[nodiscard]] T ReadObject(ContentTypeReader& reader, T const& existingInstance) { return ReadObjectInternal<T>(reader, existingInstance); }
-
-		//Overloaded. Reads a single managed object from the current stream as an instance of the specified type. 
-		//If a base class of the actual object type is specified only data from the base type will be read.
-		template <typename T>
-		[[nodiscard]] T ReadRawObject();
-
-		//Overloaded. Reads a single managed object from the current stream as an instance of the specified type. 
-		//If a base class of the actual object type is specified only data from the base type will be read.
-		template <typename T>
-		[[nodiscard]] T ReadRawObject(T const& existingInstance);
-
-		//Overloaded. Reads a single managed object from the current stream as an instance of the specified type. 
-		//If a base class of the actual object type is specified only data from the base type will be read.
-		template <typename T>
-		[[nodiscard]] T ReadRawObject(ContentTypeReader& typeReader) { return InvokeReader<T>(typeReader, nullptr); }
-
-		//Overloaded. Reads a single managed object from the current stream as an instance of the specified type. 
-		//If a base class of the actual object type is specified only data from the base type will be read.
-		template <typename T>
-		[[nodiscard]] T ReadRawObject(ContentTypeReader& typeReader, T const& existingInstance) { return InvokeReader<T>(typeReader, existingInstance); }
-
-		//Reads a link to an external file.
-		template <typename T>
-		[[nodiscard]] T ReadExternalReference() {
-			const auto referenceName = ReadString();
-			return referenceName.empty() ? T() : contentManager->Load<T>(referenceName);
+		[[nodiscard]] AssetReturn_t<T> ReadObject() {
+			return ReadObjectInternal<AssetReturn_t<T>>(nullptr);
 		}
 
-		//Reads a Vector2 value from the current stream.
+		template <typename T>
+		[[nodiscard]] AssetReturn_t<T> ReadObject(AssetReturn_t<T>& existingInstance) {
+			return ReadObjectInternal<AssetReturn_t<T>>(&existingInstance);
+		}
+
+		template <typename T>
+		[[nodiscard]] AssetReturn_t<T> ReadObject(ContentTypeReader& reader) {
+			return ReadObjectInternal<AssetReturn_t<T>>(reader, nullptr);
+		}
+
+		template <typename T>
+		[[nodiscard]] AssetReturn_t<T> ReadObject(ContentTypeReader& reader, AssetReturn_t<T>& existingInstance) {
+			return ReadObjectInternal<AssetReturn_t<T>>(reader, &existingInstance);
+		}
+
+		template <typename T>
+		[[nodiscard]] AssetReturn_t<T> ReadRawObject();
+
+		template <typename T>
+		[[nodiscard]] AssetReturn_t<T> ReadRawObject(AssetReturn_t<T>& existingInstance);
+
+		template <typename T>
+		[[nodiscard]] AssetReturn_t<T> ReadRawObject(ContentTypeReader& typeReader) {
+			return InvokeReader<AssetReturn_t<T>>(typeReader, nullptr);
+		}
+
+		template <typename T>
+		[[nodiscard]] AssetReturn_t<T> ReadRawObject(ContentTypeReader& typeReader, AssetReturn_t<T>& existingInstance) {
+			return InvokeReader<AssetReturn_t<T>>(typeReader, &existingInstance);
+		}
+
+		template <typename T>
+		[[nodiscard]] AssetReturn_t<T> ReadExternalReference() {
+			const auto referenceName = ReadString();
+			return referenceName.empty() ? ReturnDefaultOrNull<AssetReturn_t<T>>() : contentManager->Load<T>(referenceName);
+		}
+
 		[[nodiscard]] Vector2 ReadVector2();
-		//Reads a Vector3 value from the current stream.
 		[[nodiscard]] Vector3 ReadVector3();
-		// 	Reads a Vector4 value from the current stream.
 		[[nodiscard]] Vector4 ReadVector4();
-		//Reads a Matrix value from the currently open stream.
 		[[nodiscard]] Matrix ReadMatrix();
-		//Reads a Quaternion value from the current stream.
 		[[nodiscard]] Quaternion ReadQuaternion();
 
-		//Reads a Color value from the currently open stream.
 		[[nodiscard]] Color ReadColor() {
 			const auto value = ReadUInt32();
 			return Color(value);
 		}
 
-		//Reads a float value from the currently open stream.
 		[[nodiscard]] float ReadSingle() {
 			const auto int32 = ReadUInt32();
 			return std::bit_cast<float>(int32);
 		}
 
-		//Reads a float value from the currently open stream.
 		[[nodiscard]] double ReadDouble() {
 			const auto int64 = ReadUInt64();
 			return std::bit_cast<double>(int64);
@@ -160,7 +216,7 @@ namespace Xna {
 		const std::vector<uint8_t>& ReadByteBuffer(size_t size);
 
 		//
-		//Funções internas
+		// Funções internas
 		//
 
 		[[nodiscard]] static ContentReader Create(Xna::ContentManager* contentManager, std::unique_ptr<Stream> input, std::filesystem::path const& assetName);
@@ -168,9 +224,10 @@ namespace Xna {
 		template <typename T>
 		[[nodiscard]] T ReadAsset() {
 			const auto sharedResourceCount = ReadHeader();
-			const auto obj = ReadObject<T>();
-			return obj;
+			(void)sharedResourceCount;
+			return ReadObject<T>();
 		}
+
 	private:
 		ContentReader(Xna::ContentManager* contentManager, std::unique_ptr<Stream> input, std::filesystem::path const& assetName);
 		static void PrepareStream(Stream* input, std::filesystem::path const& assetName);
@@ -190,34 +247,28 @@ namespace Xna {
 		[[nodiscard]] std::filesystem::path GetAbsolutePathToReference(std::filesystem::path const& referenceName) const;
 
 	private:
-		Xna::ContentManager* contentManager;
+		Xna::ContentManager* contentManager{ nullptr };
 		std::filesystem::path assetName;
 		std::vector<ContentTypeReader*> typeReaders;
 	};
 
 	//////////////////////////////////////////////////////////////////
-	// CONTENT TYPE READER											//
-	//////////////////////////////////////////////////////////////////		
+	// CONTENT TYPE READER                                          //
+	//////////////////////////////////////////////////////////////////
 
-	//Worker for reading a specific managed type from a binary format.
 	class ContentTypeReader {
 	protected:
-		//Creates a new instance of ContentTypeReader.
 		ContentTypeReader(CSharp::Type const& type)
 			: targetType(type), TargetIsValueType(type.IsValueType()) {}
 
-		//Retrieves and caches nested type readers. Called by the framework at creation time.
 		virtual void Initialize(ContentTypeReaderManager& manager) {}
-		// Reads a strongly typed object from the current stream.
 		virtual std::any Read(ContentReader& input, std::any& existingInstance) = 0;
+
 		const bool TargetIsValueType{ true };
 
 	public:
-		//Gets the type handled by this reader component.
 		CSharp::Type TargetType() const { return targetType; }
-		// 	Gets a format version number for this type.
 		virtual int32_t TypeVersion() const { return 0; }
-		//Determines if deserialization into an existing object is possible.
 		virtual bool CanDeserializeIntoExistingObject() const { return false; }
 
 		virtual CSharp::Type GetType() const {
@@ -236,22 +287,23 @@ namespace Xna {
 	template <typename T>
 	class ContentTypeReaderT : public ContentTypeReader {
 	protected:
-		ContentTypeReaderT() : ContentTypeReader(CSharp::Typeof<T>()) {}
+		// Desembrulha std::shared_ptr<U> para registrar o CSharp::Type de U no manifesto XNB
+		ContentTypeReaderT()
+			: ContentTypeReader(CSharp::Typeof<typename UnwrapSmartPtr<T>::type>()) {}
 
 		~ContentTypeReaderT() override = default;
 
 		virtual std::any Read(ContentReader& input, std::any& existingInstance) override {
-			if (!existingInstance.has_value()) {
-				
-				return {};
-			}
-			else if (existingInstance.type() != typeid(T)) {
-				throw CSharp::InvalidOperationException("BadXnbWrongType");
+			T instance = ReturnDefaultOrNull<T>();
+
+			if (existingInstance.has_value()) {
+				if (existingInstance.type() != typeid(T)) {
+					throw CSharp::InvalidOperationException("BadXnbWrongType");
+				}
+				instance = std::any_cast<T>(existingInstance);
 			}
 
-			auto existingInstance1 = std::any_cast<T>(existingInstance);
-
-			return Read(input, existingInstance1);
+			return Read(input, instance);
 		}
 
 		virtual T Read(ContentReader& input, T& existingInstance) = 0;
@@ -265,24 +317,22 @@ namespace Xna {
 	};
 
 	//////////////////////////////////////////////////////////////////
-	// CONTENT TYPE READER	MANAGER									//
-	//////////////////////////////////////////////////////////////////		
+	// CONTENT TYPE READER MANAGER                                  //
+	//////////////////////////////////////////////////////////////////
 
 	struct CacheData {
 		CSharp::Type targetType;
 		CSharp::Type readerType;
 		std::string name;
-		ContentTypeReader* value; //Verificar uso de unique_ptr
+		ContentTypeReader* value{ nullptr };
 	};
 
-	//A manager that constructs and keeps track of type reader objects.
 	class XNPP_API ContentTypeReaderManager {
 	public:
 		ContentTypeReaderManager() = default;
 
 		void SetContentReader(ContentReader* reader) { _contentReader = reader; }
 
-		//Looks up a reader for the specified type.
 		ContentTypeReader* GetTypeReader(CSharp::Type const& targetType) {
 			return GetTypeReader(targetType, _contentReader);
 		}
@@ -310,72 +360,39 @@ namespace Xna {
 		template <typename Predicate>
 		CacheData* FindCache(Predicate pred) {
 			auto it = std::find_if(typeReadersCache.begin(), typeReadersCache.end(), pred);
-
-			if (it != typeReadersCache.end())
-				return &*it;
-
-			return nullptr;
+			return it != typeReadersCache.end() ? &*it : nullptr;
 		}
 
 	private:
-		std::vector<CacheData> typeReadersCache = std::vector<CacheData>();
-		ContentReader* _contentReader;
+		std::vector<CacheData> typeReadersCache;
+		ContentReader* _contentReader{ nullptr };
 	};
 
 	//////////////////////////////////////////////////////////////////
-	// IMPLS														//
+	// TEMPLATE IMPLEMENTATIONS                                     //
 	//////////////////////////////////////////////////////////////////
 
-	//
-	// Smart Pointer Comparator
-	//
-	template<typename T> struct is_shared_ptr : std::false_type {};
-	template<typename T> struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
-	template<typename T> struct is_weak_ptr : std::false_type {};
-	template<typename T> struct is_weak_ptr<std::weak_ptr<T>> : std::true_type {};
-	template<typename T> struct is_unique_ptr : std::false_type {};
-	template<typename T> struct is_unique_ptr<std::unique_ptr<T>> : std::true_type {};
-
-	//Returns true if the type is a smart pointer
 	template <typename T>
-	static constexpr bool IsSmartPointer() {
-		return is_shared_ptr<T>::value || is_unique_ptr<T>::value || is_weak_ptr<T>::value;
-	}
-
-	//Returns null if the type is a smart pointer or default value if the type has a default constructor.
-	//Throws an exception if the object cannot be created
-	template<typename T>
-	static inline auto ReturnDefaultOrNull() {
-		if constexpr (IsSmartPointer<T>() || std::is_pointer<T>::value)
-			return (T)nullptr;
-		else if constexpr (std::is_default_constructible<T>::value)
-			return T();
-		else if constexpr (std::is_constructible_v<T, std::nullptr_t>)
-			return T(nullptr);
-	}
-
-	template <typename T> T ContentManager::ReadAsset(std::filesystem::path const& assetName) {
+	T ContentManager::ReadAsset(std::filesystem::path const& assetName) {
 		auto input = OpenStream(assetName);
-
 		auto contentReader = ContentReader::Create(this, std::move(input), assetName);
 		return contentReader.ReadAsset<T>();
 	}
 
 	template <typename T>
 	T ContentReader::ReadObjectInternal(T* existingInstance) {
-		auto num = Read7BitEncodedInt();
+		const auto num = Read7BitEncodedInt();
 
 		if (num == 0) {
-			ReturnDefaultOrNull<T>();
+			return ReturnDefaultOrNull<T>();
 		}
 
-		auto index = num - 1;
-		const auto readersSize = typeReaders.size();
-
-		if (index >= readersSize)
+		const auto index = static_cast<size_t>(num - 1);
+		if (index >= typeReaders.size()) {
 			throw CSharp::InvalidOperationException("Bad Xnb");
+		}
 
-		auto reader = typeReaders.at(index);
+		auto* reader = typeReaders[index];
 		return InvokeReader<T>(*reader, existingInstance);
 	}
 
@@ -388,24 +405,30 @@ namespace Xna {
 
 	template <typename T>
 	T ContentReader::InvokeReader(ContentTypeReader& reader, T* existingInstance) {
-		auto contentTypeReader = dynamic_cast<ContentTypeReaderT<T>*>(&reader);
+		auto* contentTypeReader = dynamic_cast<ContentTypeReaderT<T>*>(&reader);
 
 		if (contentTypeReader != nullptr) {
-			T existingInstance1 = existingInstance == nullptr ? ReturnDefaultOrNull<T>() : *existingInstance;
-			return contentTypeReader->Read(*this, existingInstance1);
+			T instance = (existingInstance == nullptr) ? ReturnDefaultOrNull<T>() : *existingInstance;
+			return contentTypeReader->Read(*this, instance);
 		}
 		else {
-			auto anyInstance = std::any(existingInstance);
+			auto anyInstance = (existingInstance != nullptr) ? std::any(*existingInstance) : std::any{};
 			auto obj = reader.Read(*this, anyInstance);
-
-			return std::any_cast<T>(obj);;
+			return std::any_cast<T>(obj);
 		}
 	}
 
 	template <typename T>
-	T ContentReader::ReadRawObject() {
-		auto readerManager = contentManager->GetTypeReaderManager();
-		auto typeReader = readerManager->GetTypeReader((typeid(T), *this));
-		return InvokeReader<T>(typeReader, nullptr);
+	AssetReturn_t<T> ContentReader::ReadRawObject() {
+		auto* readerManager = contentManager->GetTypeReaderManager();
+		auto* typeReader = readerManager->GetTypeReader(CSharp::Typeof<T>());
+		return InvokeReader<AssetReturn_t<T>>(*typeReader, nullptr);
+	}
+
+	template <typename T>
+	AssetReturn_t<T> ContentReader::ReadRawObject(AssetReturn_t<T>& existingInstance) {
+		auto* readerManager = contentManager->GetTypeReaderManager();
+		auto* typeReader = readerManager->GetTypeReader(CSharp::Typeof<T>());
+		return InvokeReader<AssetReturn_t<T>>(*typeReader, &existingInstance);
 	}
 }

@@ -20,7 +20,7 @@ namespace Xna {
 		// Configurar o resource manager
 		ma_resource_manager_config resourceManagerConfig = ma_resource_manager_config_init();
 		resourceManagerConfig.ppCustomDecodingBackendVTables = pCustomBackendVTables;
-		resourceManagerConfig.customDecodingBackendCount = 1;  // N�mero de backends
+		resourceManagerConfig.customDecodingBackendCount = 1;  // Número de backends
 		
 		// Inicializar resource manager
 		auto init = ma_resource_manager_init(&resourceManagerConfig, &resourceManager);
@@ -114,7 +114,7 @@ namespace Xna {
 		size_t count,
 		size_t loopStart,
 		size_t loopLength,
-		TimeSpan const& duration) 
+		TimeSpan duration) 
 	{
 		auto wfx = reinterpret_cast<const WAVEFORMATEX*>(format.data());
 		waveFormatex = *wfx;

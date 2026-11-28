@@ -63,6 +63,18 @@ namespace Xna {
 	struct MaSoundEffectInstance;
 
 	struct MaSoundEffect final : public SoundEffect {
+		using base = SoundEffect;
+		
+		MaSoundEffect(
+			std::vector<uint8_t> format,
+			std::vector<uint8_t> data,
+			int32_t loopStart,
+			int32_t loopLength,
+			TimeSpan duration) 
+		{
+			Create(std::move(format), std::move(data), 0, data.size(), loopStart, loopLength, duration);
+		}
+
 		void Create(
 			std::vector<uint8_t> format,
 			std::vector<uint8_t> data,
@@ -70,7 +82,7 @@ namespace Xna {
 			size_t count,
 			size_t loopStart,
 			size_t loopLength,
-			TimeSpan const& duration) override;
+			TimeSpan duration) override;	
 		
 
 		std::unique_ptr<SoundEffectInstance> CreateSoundEffectInstance() override;

@@ -1,13 +1,14 @@
 #include "BasicReaders.hpp"
+#include "MaAudioEngine.hpp"
 #include "pch.hpp"
 #include "TitleContainer.hpp"
 #include "TitleLocation.hpp"
 #include "Xna/Framework/Graphics/GraphicsContentHelper.hpp"
 #include <Xna/CSharp/Path.hpp>
+#include <Xna/Framework/Audio/Sound.hpp>
 #include <Xna/Framework/Content/ContentManager.hpp>
 #include <Xna/Internal/App.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
-#include <Xna/Framework/Audio/Sound.hpp>
 
 //////////////////////////////////////////////////////////////////
 // CONTENT MANAGER												//
@@ -249,8 +250,8 @@ namespace Xna {
 		static inline CSharp::Type* Parse(std::string_view csharpTypeName) {
 			auto sub = csharpTypeName.substr(0, csharpTypeName.find(","));
 
-			if (CSharp::Type::NamedTypes().contains(sub.data())) {
-				return &CSharp::Type::NamedTypes()[sub.data()];
+			if (CSharp::Type::NamedTypes().contains(std::string(sub))) {
+				return &CSharp::Type::NamedTypes()[std::string(sub)];
 			}
 
 			return nullptr;
@@ -461,7 +462,7 @@ namespace Xna {
 		return Song(input.AssetName().string(), absolutePathToReference, duration);
 	}
 
-	/*SoundEffect SoundEffectReader::Read(ContentReader& input, SoundEffect& existingInstance) {
+	std::shared_ptr<SoundEffect> SoundEffectReader::Read(ContentReader& input, std::shared_ptr<SoundEffect>& existingInstance) {
 		const auto count1 = input.ReadInt32();
 		const auto format = input.ReadBytes(count1);
 		const auto count2 = input.ReadInt32();
@@ -469,8 +470,15 @@ namespace Xna {
 		const auto loopStart = input.ReadInt32();
 		const auto loopLength = input.ReadInt32();
 		const auto num = input.ReadInt32();
-		return SoundEffect(format, data, loopStart, loopLength, TimeSpan::FromMilliseconds(static_cast<double>(num)));
-	}*/
+
+		return std::make_shared<MaSoundEffect>(
+			format,
+			data,
+			loopStart,
+			loopLength,
+			TimeSpan::FromMilliseconds(static_cast<double>(num))
+		);
+	}
 
 	Texture2D Texture2DReader::Read(ContentReader& input, Texture2D& existingInstance) {
 		SurfaceFormat format = static_cast<SurfaceFormat>(input.ReadInt32());

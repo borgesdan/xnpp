@@ -182,10 +182,10 @@ namespace Xna {
 		Song Read(ContentReader& input, Song& existingInstance) override;
 	};
 
-	/*struct SoundEffectReader : public ContentTypeReaderT<SoundEffect> {
+	struct SoundEffectReader : public ContentTypeReaderT<std::shared_ptr<SoundEffect>> {
 	protected:
-		SoundEffect Read(ContentReader& input, SoundEffect& existingInstance) override;
-	};*/
+		std::shared_ptr<SoundEffect> Read(ContentReader& input, std::shared_ptr<SoundEffect>& existingInstance) override;
+	};
 
 	struct SpriteFontReader : public ContentTypeReaderT<SpriteFont> {
 	protected:

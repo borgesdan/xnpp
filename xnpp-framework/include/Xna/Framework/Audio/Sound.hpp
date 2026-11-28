@@ -357,35 +357,10 @@ namespace Xna {
 namespace Xna {
 	//Provides a loaded sound resource. You can play multiple instances of the SoundEffect by calling Play.
 	class SoundEffect {
+	protected:
+		SoundEffect() = default;
+
 	public:
-		SoundEffect(Stream* stream) {
-			const auto wavFile = WavFile(stream);
-			Create(
-				wavFile.Format()->RawBuffer,
-				*wavFile.Data(), 
-				0,
-				wavFile.Data()->size(),
-				wavFile.LoopStart(),
-				wavFile.LoopLength(),
-				wavFile.Duration());
-		}
-
-		//Initializes a new instance of SoundEffect based on an audio buffer, sample rate, and number of audio channels.
-		SoundEffect(std::vector<uint8_t> const& buffer, int32_t sampleRate, AudioChannels channels) {
-			FromBuffer(std::move(buffer), 0, buffer.size(), sampleRate, channels, 0, 0);
-		}
-
-		//nitializes a new instance of SoundEffect with specified parameters such as audio sample rate, channels, looping criteria, and a buffer to hold the audio.
-		SoundEffect(
-			std::vector<uint8_t> buffer,
-			int32_t offset,
-			int32_t count,
-			int32_t sampleRate,
-			AudioChannels channels,
-			int32_t loopStart,
-			int32_t loopLength) {
-			FromBuffer(std::move(buffer), offset, count, sampleRate, channels, loopStart, loopLength);
-		}
 
 		//Creates a new SoundEffectInstance for this SoundEffect.
 		std::unique_ptr<SoundEffectInstance> CreateInstance() {	return CreateSoundEffectInstance(); }
@@ -414,17 +389,7 @@ namespace Xna {
 		// DistanceScale(float value);
 
 	protected:
-		virtual std::unique_ptr<SoundEffectInstance> CreateSoundEffectInstance() = 0;
-
-	private:
-		SoundEffect(
-			std::vector<uint8_t> format,
-			std::vector<uint8_t> data,
-			int32_t loopStart,
-			int32_t loopLength,
-			TimeSpan const& duration) {
-			Create(std::move(format), std::move(data), 0, data.size(), loopStart, loopLength, duration);
-		}
+		virtual std::unique_ptr<SoundEffectInstance> CreateSoundEffectInstance() = 0;		
 
 		void FromBuffer(
 			std::vector<uint8_t> const& buffer,
@@ -442,7 +407,7 @@ namespace Xna {
 			size_t count,
 			size_t loopStart,
 			size_t loopLength,
-			TimeSpan const& duration) = 0;
+			TimeSpan duration) = 0;
 		
 	private:
 		LoopRegion loopInfo{};
