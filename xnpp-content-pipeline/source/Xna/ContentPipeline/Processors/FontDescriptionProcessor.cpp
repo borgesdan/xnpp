@@ -17,7 +17,7 @@ namespace Xna {
 
 
     static std::filesystem::path CheckFontPath(FontDescription const& input) {
-        // 1. Prepara o nome do arquivo da fonte com a extens„o correta
+        // 1. Prepara o nome do arquivo da fonte com a extens√£o correta
         std::filesystem::path requestedFont = input.FontName;        
 
         // 2. Se for um caminho absoluto, apenas verifica se existe e retorna
@@ -25,18 +25,18 @@ namespace Xna {
             return requestedFont.lexically_normal();
         }
 
-        // 3. Define a lista de diretÛrios de busca baseados no Sistema Operacional
+        // 3. Define a lista de diret√≥rios de busca baseados no Sistema Operacional
         std::vector<std::filesystem::path> searchPaths;
 
 #if defined(_WIN32) || defined(_WIN64)
-        // Windows: Tenta pegar a pasta do sistema da vari·vel de ambiente, com fallback seguro
+        // Windows: Tenta pegar a pasta do sistema da vari√°vel de ambiente, com fallback seguro
         if (const char* windir = std::getenv("windir")) {
             searchPaths.push_back(std::filesystem::path(windir) / "Fonts");
         }
         else {
             searchPaths.push_back("C:/Windows/Fonts");
         }
-        // Windows: Fontes instaladas apenas para o usu·rio local (Windows 10+)
+        // Windows: Fontes instaladas apenas para o usu√°rio local (Windows 10+)
         if (const char* localappdata = std::getenv("LOCALAPPDATA")) {
             searchPaths.push_back(std::filesystem::path(localappdata) / "Microsoft" / "Windows" / "Fonts");
         }
@@ -45,7 +45,7 @@ namespace Xna {
         // macOS: Fontes do sistema e fontes globais
         searchPaths.push_back("/System/Library/Fonts");
         searchPaths.push_back("/Library/Fonts");
-        // macOS: Fontes do usu·rio local
+        // macOS: Fontes do usu√°rio local
         if (const char* home = std::getenv("HOME")) {
             searchPaths.push_back(std::filesystem::path(home) / "Library" / "Fonts");
         }
@@ -54,17 +54,17 @@ namespace Xna {
         // Linux: Fontes do sistema
         searchPaths.push_back("/usr/share/fonts");
         searchPaths.push_back("/usr/local/share/fonts");
-        // Linux: Fontes do usu·rio local
+        // Linux: Fontes do usu√°rio local
         if (const char* home = std::getenv("HOME")) {
             searchPaths.push_back(std::filesystem::path(home) / ".local" / "share" / "fonts");
-            searchPaths.push_back(std::filesystem::path(home) / ".fonts"); // DiretÛrio antigo, mas ainda comum
+            searchPaths.push_back(std::filesystem::path(home) / ".fonts"); // Diret√≥rio antigo, mas ainda comum
         }
 #else
         // Fallback para sistemas desconhecidos
         searchPaths.push_back("./fonts");
 #endif
 
-        // 4. Itera sobre os diretÛrios para encontrar a fonte
+        // 4. Itera sobre os diret√≥rios para encontrar a fonte
         for (const auto& basePath : searchPaths) {
             std::filesystem::path fullPath1 = basePath / requestedFont;
             std::filesystem::path fullPath2 = basePath / requestedFont;
@@ -74,16 +74,16 @@ namespace Xna {
                 fullPath2 = fullPath2.replace_extension(".otf");
             }
 
-            // Verifica se o arquivo realmente existe neste diretÛrio
+            // Verifica se o arquivo realmente existe neste diret√≥rio
             if (std::filesystem::exists(fullPath1)) {
                 return fullPath1.lexically_normal();
             }else if (std::filesystem::exists(fullPath2))
                 return fullPath2.lexically_normal();
         }
 
-        // 5. Fallback: Se a fonte n„o for encontrada em lugar nenhum,
-        // retorna o caminho combinando o primeiro diretÛrio da lista.
-        // O sistema que chamar essa funÁ„o ter· que lidar com a ausÍncia do arquivo.
+        // 5. Fallback: Se a fonte n√£o for encontrada em lugar nenhum,
+        // retorna o caminho combinando o primeiro diret√≥rio da lista.
+        // O sistema que chamar essa fun√ß√£o ter√° que lidar com a aus√™ncia do arquivo.
         std::filesystem::path fallbackPath = searchPaths.empty() ? std::filesystem::path(".") : searchPaths.front();
         fallbackPath /= requestedFont;
 
@@ -129,13 +129,13 @@ namespace Xna {
         std::vector<int32_t> characterHeights;
         std::vector<PixelBitmapContent<Color>> pixelBitmapContentList;
 
-        // FreeType usa unidades 26.6 (fixed point), ent„o dividimos por 64 (>> 6)
-        // O Math.Ceiling do C# È replicado garantindo que arredondamos para cima.
+        // FreeType usa unidades 26.6 (fixed point), ent√£o dividimos por 64 (>> 6)
+        // O Math.Ceiling do C# √© replicado garantindo que arredondamos para cima.
         const auto lineSpacing = static_cast<int>(std::ceil(face->size->metrics.height / 64.0f));
         
         for (const auto& ch : charList) {
             // 1. Carregar o Glifo (Equivalente ao fontRasterizer.Rasterize)
-            // FT_LOAD_RENDER j· transforma o glifo em um bitmap de tons de cinza
+            // FT_LOAD_RENDER j√° transforma o glifo em um bitmap de tons de cinza
             if (FT_Load_Char(face, ch, FT_LOAD_RENDER)) {
                 continue; //TODO: [!] continue ou exception?
             }
@@ -145,7 +145,7 @@ namespace Xna {
             // 2. Mapeamento de Caractere
             spriteFontContent.CharacterMap.push_back(ch);
 
-            // 3. ExtraÁ„o das MÈtricas ABC (Equivalente ao kerningHelper.GetCharacterSpacing)
+            // 3. Extra√ß√£o das M√©tricas ABC (Equivalente ao kerningHelper.GetCharacterSpacing)
             // FreeType usa unidades de 1/64 de pixel, por isso o shift >> 6 (ou x/64)
             const auto a = static_cast<float>(slot->metrics.horiBearingX >> 6);
             const auto b = static_cast<float>(slot->metrics.width >> 6);
@@ -154,15 +154,15 @@ namespace Xna {
 
             spriteFontContent.Kerning.push_back(Vector3(a, b, c));
 
-            // 4. RasterizaÁ„o e Bitmaps (PreparaÁ„o para o GlyphPacker)
+            // 4. Rasteriza√ß√£o e Bitmaps (Prepara√ß√£o para o GlyphPacker)
             // Armazenamos o bitmap temporariamente para o Packer organizar depois
-            // slot->bitmap.buffer contÈm os pixels (8-bit greyscale)
+            // slot->bitmap.buffer cont√©m os pixels (8-bit greyscale)
 
-            // SimulaÁ„o do Rasterize(ch, out y, out height):
-            int32_t characterY = slot->bitmap_top; // Onde o glifo comeÁa em relaÁ„o ‡ linha de base
+            // Simula√ß√£o do Rasterize(ch, out y, out height):
+            int32_t characterY = slot->bitmap_top; // Onde o glifo come√ßa em rela√ß√£o √† linha de base
             int32_t characterHeight = slot->bitmap.rows;
 
-            // Gera o bitmap j· "recortado" e as mÈtricas
+            // Gera o bitmap j√° "recortado" e as m√©tricas
             auto glyphBitmap = RasterizeFreeType(face, ch, characterY, characterHeight);
             pixelBitmapContentList.push_back(glyphBitmap);
 
@@ -175,14 +175,14 @@ namespace Xna {
         for (size_t i = 0; i < charList.size(); ++i) {
             Vector3& kerning = spriteFontContent.Kerning[i];
 
-            // Se n„o usar Kerning, o valor 'B' (Y no Vector3) vira a largura total do recorte
+            // Se n√£o usar Kerning, o valor 'B' (Y no Vector3) vira a largura total do recorte
             if (!input.UseKerning) {
                 kerning.Y = static_cast<float>(spriteFontContent.Cropping[i].Width);
                 kerning.X = 0.0f; // Sem margem esquerda
                 kerning.Z = 0.0f; // Sem margem direita
             }
-            // [!]: O FreeType sempre contÈm o caractere se o LoadChar funcionou, 
-            // ent„o a verificaÁ„o FontContainsCharacter È implÌcita.
+            // [!]: O FreeType sempre cont√©m o caractere se o LoadChar funcionou, 
+            // ent√£o a verifica√ß√£o FontContainsCharacter √© impl√≠cita.
         }
 
         auto source = ArrangeGlyphs(pixelBitmapContentList, spriteFontContent.Glyphs);
@@ -203,10 +203,10 @@ namespace Xna {
         FT_Load_Char(face, ch, FT_LOAD_RENDER);
         FT_GlyphSlot slot = face->glyph;
 
-        // 2. MÈtrica de Altura e Y (Equivalente ao que o XNA extraÌa no Rasterize)
-        // No FreeType, rows È a altura real do desenho
+        // 2. M√©trica de Altura e Y (Equivalente ao que o XNA extra√≠a no Rasterize)
+        // No FreeType, rows √© a altura real do desenho
         characterHeight = slot->bitmap.rows;
-        // bitmap_top È a dist‚ncia do topo do glifo atÈ a linha de base
+        // bitmap_top √© a dist√¢ncia do topo do glifo at√© a linha de base
         characterY = slot->bitmap_top;
 
         int width = slot->bitmap.width;
@@ -218,11 +218,11 @@ namespace Xna {
         // O FreeType gera um buffer de tons de cinza (0-255)
         for (size_t y = 0; y < height; ++y) {
             for (size_t x = 0; x < width; ++x) {
-                // No FreeType, o buffer È um array linear
+                // No FreeType, o buffer √© um array linear
                 uint8_t alpha = slot->bitmap.buffer[y * slot->bitmap.pitch + x];
 
-                // O XNA SpriteFont por padr„o usa cores brancas com o valor do alpha
-                // vindo da rasterizaÁ„o (ou R=G=B=A como no seu cÛdigo C# original)
+                // O XNA SpriteFont por padr√£o usa cores brancas com o valor do alpha
+                // vindo da rasteriza√ß√£o (ou R=G=B=A como no seu c√≥digo C# original)
                 Color color;
                 color.R(255);
                 color.G(255);
@@ -243,11 +243,11 @@ namespace Xna {
             rect.X = 0;
             rect.Width = bitmaps[i].Width;
 
-            // No XNA, o Y do Cropping È a dist‚ncia do topo da linha atÈ o topo do glifo
-            // O FreeType nos d· o yValue (bitmap_top), que È a dist‚ncia da baseline para cima.
-            // Portanto: Y = (Dist‚ncia da Baseline ao topo) - bitmap_top
-            // Usaremos uma aproximaÁ„o baseada no LineSpacing para centralizar.
-            int ascent = lineSpacing; // SimplificaÁ„o: use o valor de 'ascent' da fonte se disponÌvel
+            // No XNA, o Y do Cropping √© a dist√¢ncia do topo da linha at√© o topo do glifo
+            // O FreeType nos d√° o yValue (bitmap_top), que √© a dist√¢ncia da baseline para cima.
+            // Portanto: Y = (Dist√¢ncia da Baseline ao topo) - bitmap_top
+            // Usaremos uma aproxima√ß√£o baseada no LineSpacing para centralizar.
+            int ascent = lineSpacing; // Simplifica√ß√£o: use o valor de 'ascent' da fonte se dispon√≠vel
             rect.Y = ascent - yValues[i];
 
             rect.Height = heights[i];
@@ -267,14 +267,14 @@ namespace Xna {
         int32_t maxHeightInRow = 0;
 
         for (const auto& bitmap : bitmaps) {
-            // Se estourar a largura, pula para a prÛxima "prateleira" (shelf)
+            // Se estourar a largura, pula para a pr√≥xima "prateleira" (shelf)
             if (currentX + bitmap.Width > atlasWidth) {
                 currentX = 0;
                 currentY += maxHeightInRow + 1;
                 maxHeightInRow = 0;
             }
 
-            // Armazena a posiÁ„o onde o glifo foi colocado
+            // Armazena a posi√ß√£o onde o glifo foi colocado
             Rectangle r = { currentX, currentY, static_cast<int32_t>(bitmap.Width), static_cast<int32_t>(bitmap.Height) };
             glyphRects.push_back(r);
 

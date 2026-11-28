@@ -210,7 +210,7 @@ namespace Xna {
 			T sum = x;
 			const T x2 = x * x;
 
-			// Série de Taylor: sin(x) = x - x^3/3! + x^5/5! - ...
+			// SÃ©rie de Taylor: sin(x) = x - x^3/3! + x^5/5! - ...
 			for (size_t i = 1; i <= 10; ++i) {
 				term *= -x2 / static_cast<T>((2 * i) * (2 * i + 1));
 				sum += term;
@@ -230,7 +230,7 @@ namespace Xna {
 			T sum = T(1.0);
 			const T x2 = x * x;
 
-			// Série de Taylor: cos(x) = 1 - x^2/2! + x^4/4! - ...
+			// SÃ©rie de Taylor: cos(x) = 1 - x^2/2! + x^4/4! - ...
 			for (size_t i = 1; i <= 10; ++i) {
 				term *= -x2 / static_cast<T>((2 * i - 1) * (2 * i));
 				sum += term;

@@ -3,7 +3,7 @@
 
 namespace Xna {
     struct ConsoleColor {
-        // CÛdigos ANSI padr„o
+        // C√≥digos ANSI padr√£o
         static constexpr const char* Reset = "\033[0m";
         static constexpr const char* Red = "\033[31m";
         static constexpr const char* Green = "\033[32m";
@@ -13,12 +13,12 @@ namespace Xna {
         static constexpr const char* Cyan = "\033[36m";
         static constexpr const char* White = "\033[37m";
 
-        // Versıes em negrito/brilhantes
+        // Vers√µes em negrito/brilhantes
         static constexpr const char* BoldRed = "\033[1;31m";
         static constexpr const char* BoldYellow = "\033[1;33m";
         static constexpr const char* BoldGreen = "\033[1;32m";
 
-        // FunÁ„o para habilitar as cores no Windows (no Linux/Mac ela fica vazia e È ignorada)
+        // Fun√ß√£o para habilitar as cores no Windows (no Linux/Mac ela fica vazia e √© ignorada)
         static void EnableVirtualTerminal();
     };    
 }

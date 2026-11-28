@@ -17,7 +17,7 @@ public: \
 
 #ifdef _WIN32
 #ifdef XNPP_STATIC
-// Se for est·tico, n„o usamos import/export
+// Se for est√°tico, n√£o usamos import/export
 #define XNPP_API 
 #else
 // Se for DLL, verificamos se estamos construindo ou consumindo a DLL

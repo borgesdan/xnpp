@@ -1,4 +1,4 @@
-#ifndef XNA_BGFX_GRAPHICS
+Ôªø#ifndef XNA_BGFX_GRAPHICS
 #define XNA_BGFX_GRAPHICS
 
 #include "Xna/Framework/Graphics/Texture2D.hpp"
@@ -38,7 +38,7 @@ namespace Xna {
 			((xnaColor & 0xFF000000) >> 24);  // A
 
 		return bgfxColor;
-	}	
+	}
 
 	constexpr bgfx::TextureFormat::Enum SwapXnaSurfaceFormat(SurfaceFormat f) {
 		switch (f)
@@ -113,7 +113,7 @@ namespace Xna {
 		}
 	}
 
-	//Padr„o do Blend para Bgfx
+	//Padr√£o do Blend para Bgfx
 	struct BgfxBlend {
 		static constexpr uint64_t One = BGFX_STATE_BLEND_ONE;
 		static constexpr uint64_t SourceColor = BGFX_STATE_BLEND_SRC_COLOR;
@@ -177,7 +177,7 @@ namespace Xna {
 		uint64_t value{ 0 };
 	};
 
-	//Padr„o do BlendOperation para Bgfx
+	//Padr√£o do BlendOperation para Bgfx
 	struct BgfxBlendOperation {
 		static constexpr uint64_t Add = BGFX_STATE_BLEND_EQUATION_ADD;
 		static constexpr uint64_t Subtract = BGFX_STATE_BLEND_EQUATION_SUB;
@@ -211,7 +211,7 @@ namespace Xna {
 		uint64_t state{ 0 };
 	};
 
-	//Padr„o do ColorWriterChannel para Bgfx
+	//Padr√£o do ColorWriterChannel para Bgfx
 	struct BgfxColorWriteChannel {
 		static constexpr uint64_t Red = BGFX_STATE_WRITE_R;
 		static constexpr uint64_t Green = BGFX_STATE_WRITE_G;
@@ -239,7 +239,7 @@ namespace Xna {
 		uint64_t state{ 0 };
 	};
 
-	//Padr„o do BlendState para Bgfx
+	//Padr√£o do BlendState para Bgfx
 	struct BgfxBlendState {
 		static constexpr uint64_t OpaqueFlags = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
 
@@ -285,16 +285,16 @@ namespace Xna {
 			state |= BGFX_STATE_BLEND_FUNC_SEPARATE(srcRgb, destRgb, srcAlp, destAlp);
 
 			//XNA suporta ColorWriteChannels0..3
-			//bgfx suporta apenas uma m·scara por draw
+			//bgfx suporta apenas uma m√°scara por draw
 			state |= BgfxColorWriteChannel(b.ColorWriteChannels);
 
 			const BgfxBlendOperation rgbOp = b.ColorBlendFunction;
 			const BgfxBlendOperation alphaOp = b.AlphaBlendFunction;
 
-			// 3: Definir a operaÁ„o
+			// 3: Definir a opera√ß√£o
 			if (rgbOp != alphaOp)
 				state |= BGFX_STATE_BLEND_EQUATION_SEPARATE(rgbOp, alphaOp);
-			else if (rgbOp != BgfxBlendOperation::Add) //Add È o padr„o no bgfx
+			else if (rgbOp != BgfxBlendOperation::Add) //Add √© o padr√£o no bgfx
 				state |= rgbOp;
 
 			blendFactor = SwapXnaColor(b.BlendFactor);
@@ -305,7 +305,7 @@ namespace Xna {
 
 		uint64_t state{ 0 };
 		uint64_t blendFactor{ 0 };
-	};	
+	};
 
 	struct BgfxTextureAddressMode {
 		enum Mode {
@@ -353,7 +353,7 @@ namespace Xna {
 					break;
 				}
 			}
-			
+
 			if (mode == W) {
 				switch (address)
 				{
@@ -372,8 +372,8 @@ namespace Xna {
 				default:
 					break;
 				}
-			}			
-		}		
+			}
+		}
 
 		constexpr BgfxTextureAddressMode() = default;
 		constexpr operator uint32_t() const noexcept { return state; }
@@ -387,15 +387,15 @@ namespace Xna {
 				state |= BGFX_SAMPLER_MIN_POINT | BGFX_SAMPLER_MAG_POINT | BGFX_SAMPLER_MIP_POINT;
 				break;
 			case TextureFilter::Anisotropic:
-				// Nota: No bgfx, o filtro anisotrÛpico geralmente assume linear como base
+				// Nota: No bgfx, o filtro anisotr√≥pico geralmente assume linear como base
 				state |= BGFX_SAMPLER_MIN_ANISOTROPIC | BGFX_SAMPLER_MAG_ANISOTROPIC;
 				break;
 			case TextureFilter::LinearMipPoint:
-				// Min/Mag s„o lineares por padr„o, forÁamos apenas o Mip como Point
+				// Min/Mag s√£o lineares por padr√£o, for√ßamos apenas o Mip como Point
 				state |= BGFX_SAMPLER_MIP_POINT;
 				break;
 			case TextureFilter::PointMipLinear:
-				// Mip È linear por padr„o, forÁamos Min/Mag como Point
+				// Mip √© linear por padr√£o, for√ßamos Min/Mag como Point
 				state |= BGFX_SAMPLER_MIN_POINT | BGFX_SAMPLER_MAG_POINT;
 				break;
 			case TextureFilter::MinLinearMagPointMipLinear:
@@ -422,9 +422,9 @@ namespace Xna {
 	};
 
 	struct BgfxSamplerState {
-		constexpr BgfxSamplerState(SamplerState const& s) {		
+		constexpr BgfxSamplerState(SamplerState const& s) {
 			uint32_t state = 0;
-			
+
 			state |= BgfxTextureAddressMode(s.AddressU, BgfxTextureAddressMode::U);
 			state |= BgfxTextureAddressMode(s.AddressV, BgfxTextureAddressMode::V);
 			state |= BgfxTextureAddressMode(s.AddressW, BgfxTextureAddressMode::W);
@@ -459,7 +459,7 @@ namespace Xna {
 	};
 
 	// Mapeamento de StencilOperation (XNA) para bgfx
-	// O par‚metro 'shift' ajusta se a operaÁ„o È para Fail, ZFail ou Pass
+	// O par√¢metro 'shift' ajusta se a opera√ß√£o √© para Fail, ZFail ou Pass
 	struct BgfxStencilOperation {
 		constexpr BgfxStencilOperation(StencilOperation op, uint32_t shift) {
 			uint32_t val = 0;
@@ -490,14 +490,14 @@ namespace Xna {
 				if (depth.DepthBufferWriteEnable) {
 					depthBuffer |= BGFX_STATE_WRITE_Z;
 				}
-			}	
+			}
 
 			// --- STENCIL SECTION ---
 			if (depth.StencilEnable) {
 				// Front Face
 				uint32_t frontStencil = BGFX_STENCIL_FUNC_REF(depth.ReferenceStencil)
 					| BGFX_STENCIL_FUNC_RMASK(depth.StencilMask)
-					| (uint32_t)BgfxCompareFunction(depth.StencilFunction) // Reutiliza mapeamento de comparaÁ„o
+					| (uint32_t)BgfxCompareFunction(depth.StencilFunction) // Reutiliza mapeamento de compara√ß√£o
 					| BgfxStencilOperation(depth.StencilFail, 0)             // SFail
 					| BgfxStencilOperation(depth.StencilDepthBufferFail, 4)  // ZFail
 					| BgfxStencilOperation(depth.StencilPass, 8);            // Pass
@@ -511,9 +511,9 @@ namespace Xna {
 						| BgfxStencilOperation(depth.CounterClockwiseStencilFail, 0)
 						| BgfxStencilOperation(depth.CounterClockwiseStencilDepthBufferFail, 4)
 						| BgfxStencilOperation(depth.CounterClockwiseStencilPass, 8);
-				}				
+				}
 
-				// Nota: O Write Mask È global para o stencil no bgfx
+				// Nota: O Write Mask √© global para o stencil no bgfx
 				// Talvez precisamos gerenciar o write mask via bgfx::setState se for complexo, 
 				// mas geralmente setStencil deve resolver.
 			}
@@ -521,7 +521,7 @@ namespace Xna {
 
 		constexpr BgfxDepthStencilState() = default;
 		constexpr operator uint64_t() const noexcept { return depthBuffer; }
-		
+
 		//fStencil = Front Face
 		//bStencil = Back Face (CounterClockWise)
 		//bgfx::setStencil(fStencil, bStencil);
@@ -537,7 +537,7 @@ namespace Xna {
 
 			const auto cullMode = rasterizer.CullMode;
 
-			//None: Comportamento padr„o do bgfx.
+			//None: Comportamento padr√£o do bgfx.
 			if (cullMode == CullMode::CullClockwiseFace)
 				state |= BGFX_STATE_CULL_CW;
 			else if (cullMode == CullMode::CullCounterClockwiseFace)
@@ -545,13 +545,13 @@ namespace Xna {
 
 			const auto fillMode = rasterizer.FillMode;
 
-			//Solid: Comportamento padr„o do bgfx.
+			//Solid: Comportamento padr√£o do bgfx.
 			if (fillMode == FillMode::WireFrame)
 				state |= BGFX_STATE_PT_LINES;
 
 			scissorTestEnable = rasterizer.ScissorTestEnable;
 			depthBias = rasterizer.DepthBias;
-			slopeScaleDepthBias = rasterizer.SlopeScaleDepthBias;			
+			slopeScaleDepthBias = rasterizer.SlopeScaleDepthBias;
 		}
 
 		constexpr BgfxRasterizerState() = default;
@@ -565,8 +565,8 @@ namespace Xna {
 		//bgfx::setScissor(); // Chama sem argumentos ou com zeros
 		bool scissorTestEnable{ false };
 
-		//N„o existe uma funÁ„o no bgfx para aplicar o bias
-		//1. aplicar o bias manualmente no Vertex Shader da passagem de sombra ou no Fragment Shader durante a comparaÁ„o.
+		//N√£o existe uma fun√ß√£o no bgfx para aplicar o bias
+		//1. aplicar o bias manualmente no Vertex Shader da passagem de sombra ou no Fragment Shader durante a compara√ß√£o.
 		float depthBias{ 0 };
 		float slopeScaleDepthBias{ 0 };
 	};

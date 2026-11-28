@@ -1,11 +1,11 @@
-#include "Xna/ContentPipeline/BuildCoordinatorSettings.hpp"
+Ôªø#include "Xna/ContentPipeline/BuildCoordinatorSettings.hpp"
 #include "Xna/ContentPipeline/PathUtils.hpp"
 #include <stdexcept>
 
 namespace Xna {
 	void BuildCoordinatorSettings::InitializePaths() {
-		//Em C# ".", aqui deveria obter o path do execut·vel, mas deixa para l·...
-		if (RootDirectory.empty()) 
+		//Em C# ".", aqui deveria obter o path do execut√°vel, mas deixa para l√°...
+		if (RootDirectory.empty())
 			throw std::runtime_error("Root directory is empty.");
 
 		RootDirectory = PathUtils::GetFullDirectoryName(RootDirectory);

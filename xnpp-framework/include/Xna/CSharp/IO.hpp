@@ -233,7 +233,7 @@ namespace Xna {
 		virtual std::vector<char> ReadChars(int32_t count);
 		virtual int32_t Read(std::span<uint8_t> buffer);
 		virtual std::vector<uint8_t> ReadBytes(int32_t count);
-		virtual void ReadExactly(std::span<uint8_t> buffer) { GetStream()->ReadExactly(buffer); }
+		virtual void ReadExactly(std::span<uint8_t> buffer) { auto _ = GetStream()->ReadExactly(buffer); }
 		int32_t Read7BitEncodedInt();
 		int64_t Read7BitEncodedInt64();
 		virtual void FillBuffer(size_t numBytes);

@@ -59,7 +59,7 @@ namespace std
 	{
 		size_t operator()(const Xna::OpaqueDataDictionary& d) const noexcept
 		{
-			// Hash baseado na identidade da implementação
+			// Hash baseado na identidade da implementaÃ§Ã£o
 			return std::hash<const void*>{}(d ? d.impl.get() : nullptr);
 		}
 	};

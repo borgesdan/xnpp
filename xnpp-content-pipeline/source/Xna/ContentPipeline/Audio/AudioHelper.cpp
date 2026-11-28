@@ -63,9 +63,9 @@ namespace Xna {
 		//if (impl->context == nullptr)
 		//	return false;
 		//
-		//// 2. LÍ os fluxos de dados para pegar as informaÁıes
+		//// 2. L√™ os fluxos de dados para pegar as informa√ß√µes
 		//if (avformat_find_stream_info(impl->context.get(), nullptr) >= 0) {
-		//	// Encontra o primeiro stream de ·udio
+		//	// Encontra o primeiro stream de √°udio
 		//	auto streamIndex = av_find_best_stream(impl->context.get(), AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
 
 		//	std::optional<AudioFileType> currentFileType = std::nullopt;
@@ -105,7 +105,7 @@ namespace Xna {
 		//	return -1;
 
 		//int64_t duration{ -1 };
-		//// DuraÁ„o: O FFmpeg retorna em AV_TIME_BASE (microssegundos)
+		//// Dura√ß√£o: O FFmpeg retorna em AV_TIME_BASE (microssegundos)
 		//if (impl->context->duration != AV_NOPTS_VALUE) {
 		//	duration = ((impl->context->duration * 1000) / AV_TIME_BASE);
 		//}
@@ -127,7 +127,7 @@ namespace Xna {
 		//		auto vec = ConvertWmaToWavInMemory();
 		//		auto stream = std::make_shared<MemoryStream>(vec);
 		//		
-		//		//Testamos se a convers„o foi bem realizada
+		//		//Testamos se a convers√£o foi bem realizada
 		//		auto wavFile = WavFile::Open(stream);
 
 		//		audioContent.Format = InternalAudioFormat(*wavFile.Format());
