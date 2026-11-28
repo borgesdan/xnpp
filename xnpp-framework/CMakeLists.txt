@@ -1,8 +1,7 @@
 ﻿# Includes directory
 set(PROJECT_INCLUDES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
-set(XNPP_FRAMEWORK_SRC  
-    "sources/Xna/Framework/FrameworkDispatcher.cpp"          
+set(XNPP_FRAMEWORK_SRC          
     "sources/Xna/Framework/Game/Game.cpp"
     "sources/Xna/Framework/Game/GameClock.cpp"
     "sources/Xna/Framework/Game/GraphicsDeviceManager.cpp"
@@ -20,12 +19,6 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Xna/Framework/Graphics/GraphicsContentHelper.cpp"   
     "sources/Xna/Framework/Input/Input.cpp"    
     "sources/App.cpp"
-    "sources/Xna/Framework/Audio/AudioFormat.cpp"
-    "sources/Xna/Framework/Audio/AudioHelper.cpp"
-    "sources/Xna/Framework/Audio/WavFile.cpp"
-    "sources/Xna/Framework/Audio/SoundEffect.cpp"
-    "sources/Xna/Framework/Audio/SoundEffectInstance.cpp"
-    "sources/Xna/Framework/Audio/DynamicSoundEffectInstance.cpp" 
     "sources/Xna/Framework/Media/Song.cpp" 
     "sources/Xna/Framework/Media/MediaPlayer.cpp"
     "sources/Xna/Framework/Media/MediaQueue.cpp"
@@ -35,7 +28,10 @@ set(XNPP_FRAMEWORK_SRC
     "sources/IO.cpp"
     "sources/TitleContainer.cpp"
     "sources/Log.cpp" 
-    "sources/Content.cpp")
+    "sources/Content.cpp"
+    "sources/Audio.cpp"
+    
+    "sources/MaAudioEngine.cpp")
 
 set(XNPP_PLATFORM_SRC
     "sources/Xna/Platform/Cross/System.cpp" 

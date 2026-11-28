@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.20)
 set(PROJECT_NAME xnpp-csharp)
 
 add_library(${PROJECT_NAME}
-    source/BitConverter.cpp    
+        
     source/Type.cpp
     source/Platform.cpp
 )

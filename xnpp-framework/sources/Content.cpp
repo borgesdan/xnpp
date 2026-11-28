@@ -7,6 +7,7 @@
 #include <Xna/Framework/Content/ContentManager.hpp>
 #include <Xna/Internal/App.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
+#include <Xna/Framework/Audio/Sound.hpp>
 
 //////////////////////////////////////////////////////////////////
 // CONTENT MANAGER												//
@@ -460,7 +461,7 @@ namespace Xna {
 		return Song(input.AssetName().string(), absolutePathToReference, duration);
 	}
 
-	SoundEffect SoundEffectReader::Read(ContentReader& input, SoundEffect& existingInstance) {
+	/*SoundEffect SoundEffectReader::Read(ContentReader& input, SoundEffect& existingInstance) {
 		const auto count1 = input.ReadInt32();
 		const auto format = input.ReadBytes(count1);
 		const auto count2 = input.ReadInt32();
@@ -469,7 +470,7 @@ namespace Xna {
 		const auto loopLength = input.ReadInt32();
 		const auto num = input.ReadInt32();
 		return SoundEffect(format, data, loopStart, loopLength, TimeSpan::FromMilliseconds(static_cast<double>(num)));
-	}
+	}*/
 
 	Texture2D Texture2DReader::Read(ContentReader& input, Texture2D& existingInstance) {
 		SurfaceFormat format = static_cast<SurfaceFormat>(input.ReadInt32());

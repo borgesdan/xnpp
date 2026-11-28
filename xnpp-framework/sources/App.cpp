@@ -1,7 +1,18 @@
 #include "BasicReaders.hpp"
 #include "Xna/Internal/App.hpp"
+#include "MaAudioEngine.hpp"
 
 namespace Xna {
+	void App::InitializeAudioEngine() {
+		auto instance = MaAudioEngine::GetInstance();
+		instance->Initialize();
+	}
+
+	void App::ShutdownAudioEngine() {
+		auto instance = MaAudioEngine::GetInstance();
+		instance->Shutdown();
+	}
+
 	TypeRegistry<ContentTypeReader>& App::GetContentTypeReaderActivator() {
 		static TypeRegistry<ContentTypeReader> ContentTypeReaderActivator1;
 		return ContentTypeReaderActivator1;
@@ -45,7 +56,7 @@ namespace Xna {
 		GetContentTypeReaderActivator().Add(Vector3Reader(), { "Vector3Reader", "Microsoft.Xna.Framework.Content.Vector3Reader" });
 		GetContentTypeReaderActivator().Add(Vector4Reader(), { "Vector4Reader", "Microsoft.Xna.Framework.Content.Vector4Reader" });
 		GetContentTypeReaderActivator().Add(Texture2DReader(), { "Texture2DReader", "Microsoft.Xna.Framework.Content.Texture2DReader" });
-		GetContentTypeReaderActivator().Add(SoundEffectReader(), { "SoundEffectReader", "Microsoft.Xna.Framework.Content.SoundEffectReader" });
+		//GetContentTypeReaderActivator().Add(SoundEffectReader(), { "SoundEffectReader", "Microsoft.Xna.Framework.Content.SoundEffectReader" });
 		GetContentTypeReaderActivator().Add(SongReader(), { "SongReader", "Microsoft.Xna.Framework.Content.SongReader" });
 		GetContentTypeReaderActivator().Add(SpriteFontReader(), { "SpriteFontReader", "Microsoft.Xna.Framework.Content.SongReader" });
 

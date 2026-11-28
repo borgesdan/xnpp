@@ -1,5 +1,4 @@
 #include <Xna/Framework/Content/ContentManager.hpp>
-#include <Xna/Framework/FrameworkDispatcher.hpp>
 #include <Xna/Framework/Game/Game.hpp>
 #include <Xna/Framework/Game/GameHost.hpp>
 #include <Xna/Framework/Game/GameServiceContainer.hpp>
@@ -80,6 +79,8 @@ namespace Xna {
 
 	Game::~Game() {
 		XNPP_ENGINE_INFO("Shutting down game.");
+
+		App::ShutdownAudioEngine();
 		Log::Shutdown();
 	}
 
@@ -112,6 +113,9 @@ namespace Xna {
 	void Game::Run() {
 		try {
 			XNPP_ENGINE_INFO("Starting game loop.");
+
+			XNPP_ENGINE_INFO("Initialize audio engine.");
+			App::InitializeAudioEngine();
 
 			XNPP_ENGINE_INFO("Registering content type readers.");
 			App::RegisterContentTypeReaders();
@@ -238,8 +242,7 @@ namespace Xna {
 
 			impl->drawRunningSlowly = impl->updatesSinceRunningSlowly2 < 20;
 
-			//TODO: FrameworkDispatcher::Update() original fica dentor do bloco Update(GameTime gameTime)
-			FrameworkDispatcher::Update();
+			//TODO: no Xna existe o FrameworkDispatcher que remove as instâncias do pool de SoundEffect e realizar outras operações aqui			
 
 			while (num > 0L && !ShouldExit())
 			{

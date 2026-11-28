@@ -2,7 +2,7 @@
 #include "Xna/ContentPipeline/Audio/WaveFormatEx.hpp"
 #include "Xna/ContentPipeline/Audio/AudioContent.hpp"
 #include <optional>
-#include <Xna/Framework/Audio/WavFile.hpp>
+#include <Xna/Framework/Audio/Sound.hpp>
 #include <Xna/CSharp/IO.hpp>
 
 namespace Xna {

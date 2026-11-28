@@ -1,5 +1,4 @@
-#ifndef XNA_APP_HPP
-#define XNA_APP_HPP
+#pragma once
 
 #include "Xna/Internal/TypeRegistry.hpp"
 #include "Xna/Framework/Content/ContentManager.hpp"
@@ -13,10 +12,11 @@ namespace Xna {
 
 		static TypeRegistry<ContentTypeReader>& GetContentTypeReaderActivator();
 
+		static void InitializeAudioEngine();
+		static void ShutdownAudioEngine();
+
 		App() = delete;
 		App(App&) = delete;
 		App(App&&) = delete;		
 	};
 }
-
-#endif

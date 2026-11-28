@@ -181,6 +181,13 @@ namespace Xna {
 	public:
 		BinaryReader() = default;
 
+		// Desabilita cópia
+		BinaryReader(const BinaryReader&) = delete;
+		BinaryReader& operator=(const BinaryReader&) = delete;
+		// Habilita movimentação
+		BinaryReader(BinaryReader&&) noexcept = default;
+		BinaryReader& operator=(BinaryReader&&) noexcept = default;
+
 		// Construtor Observador: Aceita um ponteiro bruto (ou referência). 
 		// O BinaryReader APENAS LÊ. Ele não fecha o stream e não deleta o ponteiro.
 		explicit BinaryReader(Stream* stream) : _stream(stream) {}

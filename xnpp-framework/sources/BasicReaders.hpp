@@ -3,7 +3,6 @@
 #include <Xna/CSharp/Exception.hpp>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/TimeSpan.hpp>
-#include "Xna/Framework/Audio/SoundEffect.hpp"
 #include "Xna/Framework/Volume.hpp"
 #include "Xna/Framework/Color.hpp"
 #include "Xna/Framework/Content/ContentManager.hpp"
@@ -12,6 +11,7 @@
 #include "Xna/Framework/MathTypes.hpp"
 #include "Xna/Framework/Media/Song.hpp"
 #include "Xna/Framework/Graphics/SpriteFont.hpp"
+#include "Xna/Framework/Audio/Sound.hpp"
 #include <any>
 #include <cstdint>
 #include <string>
@@ -182,10 +182,10 @@ namespace Xna {
 		Song Read(ContentReader& input, Song& existingInstance) override;
 	};
 
-	struct SoundEffectReader : public ContentTypeReaderT<SoundEffect> {
+	/*struct SoundEffectReader : public ContentTypeReaderT<SoundEffect> {
 	protected:
 		SoundEffect Read(ContentReader& input, SoundEffect& existingInstance) override;
-	};
+	};*/
 
 	struct SpriteFontReader : public ContentTypeReaderT<SpriteFont> {
 	protected:
