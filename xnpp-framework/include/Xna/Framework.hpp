@@ -62,7 +62,7 @@
 #include "Framework/Media/VisualizationData.hpp"
 
 //Audio
-#include "Framework/Audio/Sound.hpp"
+#include "Framework/Audio/Audio.hpp"
 
 //Content
 #include "Framework/Content/Content.hpp"

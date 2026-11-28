@@ -5,7 +5,7 @@
 #include "TitleLocation.hpp"
 #include "Xna/Framework/Graphics/GraphicsContentHelper.hpp"
 #include <Xna/CSharp/Path.hpp>
-#include <Xna/Framework/Audio/Sound.hpp>
+#include <Xna/Framework/Audio/Audio.hpp>
 #include <Xna/Framework/Content/Content.hpp>
 #include <Xna/Internal/App.hpp>
 #include <Xna/Macros/CoreAssert.hpp>

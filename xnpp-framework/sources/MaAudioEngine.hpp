@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include <Xna/Framework/Audio/Sound.hpp>
+#include <Xna/Framework/Audio/Audio.hpp>
 
 #include "Xna/Platform/Cross/third-party/miniaudio/miniaudio.h"
 

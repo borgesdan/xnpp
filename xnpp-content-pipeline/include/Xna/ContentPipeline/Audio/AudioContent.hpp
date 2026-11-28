@@ -6,7 +6,7 @@
 #include <optional>
 #include <vector>
 #include <cstdint>
-#include <Xna/Framework/Audio/Sound.hpp>
+#include <Xna/Framework/Audio/Audio.hpp>
 #include "Xna/ContentPipeline/Audio/AudioFormat.hpp"
 #include "Shared.hpp"
 

@@ -11,7 +11,7 @@
 #include "Xna/Framework/MathTypes.hpp"
 #include "Xna/Framework/Media/Song.hpp"
 #include "Xna/Framework/Graphics/SpriteFont.hpp"
-#include "Xna/Framework/Audio/Sound.hpp"
+#include "Xna/Framework/Audio/Audio.hpp"
 #include <any>
 #include <cstdint>
 #include <string>

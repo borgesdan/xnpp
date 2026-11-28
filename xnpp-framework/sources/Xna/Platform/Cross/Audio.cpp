@@ -6,7 +6,7 @@
 */
 
 #include "Xna/Platform/Platform.hpp"
-#include "Xna/Framework/Audio/Sound.hpp"
+#include "Xna/Framework/Audio/Audio.hpp"
 #include "Internal.hpp"
 #include <functional>
 #include <cstddef>

@@ -4,7 +4,7 @@
 #include <vector>
 #include <cstdint>
 #include <span>
-#include <Xna/Framework/Audio/Sound.hpp>
+#include <Xna/Framework/Audio/Audio.hpp>
 #include "WaveFormatEx.hpp"
 #include <Xna/Macros/Api.hpp>
 

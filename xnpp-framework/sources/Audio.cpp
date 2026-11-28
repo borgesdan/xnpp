@@ -1,4 +1,4 @@
-#include <Xna/Framework/Audio/Sound.hpp>
+#include <Xna/Framework/Audio/Audio.hpp>
 #include <Xna/CSharp/TimeSpan.hpp>
 #include "pch.hpp"
 #include <Xna/Macros/CoreAssert.hpp>

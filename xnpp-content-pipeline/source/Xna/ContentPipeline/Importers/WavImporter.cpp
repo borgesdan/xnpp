@@ -1,5 +1,5 @@
 #include "Xna/ContentPipeline/Importers/WavImporter.hpp"
-#include <Xna/Framework/Audio/Sound.hpp>
+#include <Xna/Framework/Audio/Audio.hpp>
 #include <Xna/CSharp/IO.hpp>
 #include <stdexcept>
 
