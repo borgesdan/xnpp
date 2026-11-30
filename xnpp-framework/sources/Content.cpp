@@ -459,7 +459,7 @@ namespace Xna {
 		const auto absolutePathToReference = input.GetAbsolutePathToReference(referenceName);
 		const auto duration = input.ReadObject<int32_t>();
 
-		return Song(input.AssetName().string(), absolutePathToReference, duration);
+		return Song(absolutePathToReference, duration);
 	}
 
 	std::shared_ptr<SoundEffect> SoundEffectReader::Read(ContentReader& input, std::shared_ptr<SoundEffect>& existingInstance) {

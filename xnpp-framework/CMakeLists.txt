@@ -18,10 +18,7 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Xna/Framework/Graphics/SpriteFont.cpp"
     "sources/Xna/Framework/Graphics/GraphicsContentHelper.cpp"   
     "sources/Xna/Framework/Input/Input.cpp"    
-    "sources/App.cpp"
-    "sources/Xna/Framework/Media/Song.cpp" 
-    "sources/Xna/Framework/Media/MediaPlayer.cpp"
-    "sources/Xna/Framework/Media/MediaQueue.cpp"
+    "sources/App.cpp"    
     "sources/Xna/Framework/Graphics/Model.cpp"
     "sources/Xna/Framework/Game/SdlGameHost.cpp"
     "sources/Xna/Framework/Game/SdlGameWindow.cpp"    
@@ -29,9 +26,9 @@ set(XNPP_FRAMEWORK_SRC
     "sources/TitleContainer.cpp"
     "sources/Log.cpp" 
     "sources/Content.cpp"
-    "sources/Audio.cpp"
-    
-    "sources/MaAudioEngine.cpp")
+    "sources/Audio.cpp"    
+    "sources/MaAudioEngine.cpp" 
+    "sources/Media.cpp")
 
 set(XNPP_PLATFORM_SRC
     "sources/Xna/Platform/Cross/System.cpp" 

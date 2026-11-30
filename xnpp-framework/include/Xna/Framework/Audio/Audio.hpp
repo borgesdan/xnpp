@@ -61,7 +61,7 @@ namespace Xna {
 	struct LoopRegion
 	{
 		constexpr LoopRegion() noexcept = default;
-		constexpr LoopRegion(int32_t start, int32_t len) noexcept: Start(start), Length(len){}
+		constexpr LoopRegion(int32_t start, int32_t len) noexcept : Start(start), Length(len) {}
 
 		int32_t Start;
 		int32_t Length;
@@ -305,8 +305,8 @@ namespace Xna {
 
 	//Provides a single playing, paused, or stopped instance of a SoundEffect sound.
 	class SoundEffectInstance {
-	public:		
-		SoundEffectInstance(SoundEffect* parentEffect) : m_parentEffect(parentEffect){}
+	public:
+		SoundEffectInstance(SoundEffect* parentEffect) : m_parentEffect(parentEffect) {}
 
 		virtual ~SoundEffectInstance() = default;
 
@@ -347,7 +347,7 @@ namespace Xna {
 		float m_currentVolume{ 1 };
 		float m_currentPitch{ 0 };
 		float m_currentPan{ 0 };
-		Xna::SoundEffect* m_parentEffect;		
+		Xna::SoundEffect* m_parentEffect;
 	};
 }
 
@@ -363,7 +363,7 @@ namespace Xna {
 	public:
 
 		//Creates a new SoundEffectInstance for this SoundEffect.
-		std::unique_ptr<SoundEffectInstance> CreateInstance() {	return CreateSoundEffectInstance(); }
+		std::unique_ptr<SoundEffectInstance> CreateInstance() { return CreateSoundEffectInstance(); }
 		void StopAllPooled();
 
 		//Plays a sound.
@@ -372,25 +372,24 @@ namespace Xna {
 		XNPP_API bool Play(float volume, float pitch, float pan);
 
 		//Returns the size of the audio sample based on duration, sample rate, and audio channels.
-		XNPP_API static int32_t GetSampleSizeInBytes(TimeSpan duration,	int32_t sampleRate,	AudioChannels channels);
+		XNPP_API static int32_t GetSampleSizeInBytes(TimeSpan duration, int32_t sampleRate, AudioChannels channels);
 
 		//Returns the sample duration based on the specified sample size and sample rate.
-		XNPP_API static TimeSpan GetSampleDuration(int32_t sizeInBytes,	int32_t sampleRate,	AudioChannels channels);
+		XNPP_API static TimeSpan GetSampleDuration(int32_t sizeInBytes, int32_t sampleRate, AudioChannels channels);
 
 		//Gets or sets the asset name of the SoundEffect.
 		const std::string& Name() const noexcept { return effectName; }
 		//Gets or sets the duration of the SoundEffect.
-		constexpr TimeSpan Duration() const noexcept { return duration; }		
-		
+		constexpr TimeSpan Duration() const noexcept { return duration; }
+
+		// TODO
 		// Função removidas e não implementadas:
 		// MasterVolume(float value);
 		// SpeedOfSound(float value); 
 		// DopplerScale(float value);
 		// DistanceScale(float value);
 
-	protected:
-		virtual std::unique_ptr<SoundEffectInstance> CreateSoundEffectInstance() = 0;		
-
+		//TODO: deixar static
 		void FromBuffer(
 			std::vector<uint8_t> const& buffer,
 			size_t offset,
@@ -400,6 +399,9 @@ namespace Xna {
 			size_t loopStart,
 			size_t loopLength);
 
+	protected:
+		virtual std::unique_ptr<SoundEffectInstance> CreateSoundEffectInstance() = 0;
+
 		virtual void Create(
 			std::vector<uint8_t> format,
 			std::vector<uint8_t> data,
@@ -408,11 +410,11 @@ namespace Xna {
 			size_t loopStart,
 			size_t loopLength,
 			TimeSpan duration) = 0;
-		
+
 	private:
 		LoopRegion loopInfo{};
 		TimeSpan duration;
-		std::string effectName;			
+		std::string effectName;
 
 		// Pool de instâncias reutilizáveis
 		std::vector<std::unique_ptr<SoundEffectInstance>> instancePool;
