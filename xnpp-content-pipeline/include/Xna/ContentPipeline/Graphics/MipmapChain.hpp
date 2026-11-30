@@ -5,13 +5,13 @@
 #include "BitmapContent.hpp"
 
 namespace Xna {
-	class MipmapChain : public CSharp::Collection<std::shared_ptr<BitmapContent>>{
+	class MipmapChain : public Collection<std::shared_ptr<BitmapContent>>{
 	public:
-		inline MipmapChain(): CSharp::Collection<std::shared_ptr<BitmapContent>>() {}
+		inline MipmapChain(): Collection<std::shared_ptr<BitmapContent>>() {}
 
-		inline MipmapChain(std::shared_ptr<BitmapContent> const& bitmap) : CSharp::Collection<std::shared_ptr<BitmapContent>>() {
+		inline MipmapChain(std::shared_ptr<BitmapContent> const& bitmap) : Collection<std::shared_ptr<BitmapContent>>() {
 			Add(bitmap);
-		}	
+		}			
 	};
 }
 

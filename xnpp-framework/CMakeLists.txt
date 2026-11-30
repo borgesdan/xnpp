@@ -19,7 +19,7 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Xna/Framework/Graphics/GraphicsContentHelper.cpp"   
     "sources/Xna/Framework/Input/Input.cpp"    
     "sources/App.cpp"    
-    "sources/Xna/Framework/Graphics/Model.cpp"
+    
     "sources/Xna/Framework/Game/SdlGameHost.cpp"
     "sources/Xna/Framework/Game/SdlGameWindow.cpp"    
     "sources/IO.cpp"

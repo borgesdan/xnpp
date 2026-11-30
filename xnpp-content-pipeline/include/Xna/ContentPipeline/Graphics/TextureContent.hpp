@@ -23,7 +23,7 @@ namespace Xna {
 	
 	private:
 		struct Implementation {
-			MipmapChainCollection faces{ nullptr };
+			MipmapChainCollection faces{ };
 		};
 		
 		std::shared_ptr<Implementation> impl;

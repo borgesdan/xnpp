@@ -33,7 +33,7 @@ namespace Xna {
 		std::filesystem::path filename;
 	};
 
-	struct SongCollection final : public CSharp::Collection<Song> {
+	struct SongCollection final : public Collection<Song> {
 		~SongCollection() override = default;
 	};
 }
@@ -58,7 +58,7 @@ namespace Xna {
 	public:
 		MediaQueue() = default;
 
-		size_t Count() const noexcept { return m_songCollection ? m_songCollection.Count() : 0; }
+		size_t Count() const noexcept { return m_songCollection.Count(); }
 		constexpr int32_t ActiveSongIndex() const noexcept { return m_activeSongIndex; }
 		//Gets the current Song in the queue of playing songs.
 		constexpr const Song& ActiveSong() const noexcept { return m_activeSong; }

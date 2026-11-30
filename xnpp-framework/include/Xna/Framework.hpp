@@ -27,7 +27,6 @@
 #include "Framework/Graphics/GraphicsResource.hpp"
 #include "Framework/Graphics/IGraphicsDeviceService.hpp"
 #include "Framework/Graphics/IVertexType.hpp"
-#include "Framework/Graphics/Model.hpp"
 #include "Framework/Graphics/OcclusionQuery.hpp"
 #include "Framework/Graphics/PresentationParameters.hpp"
 #include "Framework/Graphics/RasterizerState.hpp"

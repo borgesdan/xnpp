@@ -222,7 +222,7 @@ namespace Xna {
 	};
 
 	//A collection of game components.
-	class GameComponentCollection final : public CSharp::Collection<std::shared_ptr<IGameComponent>> {
+	class GameComponentCollection final : public Collection<std::shared_ptr<IGameComponent>> {
 	public:
 		inline GameComponentCollection() {
 			impl = std::make_shared<Implementation>();

@@ -44,7 +44,7 @@ namespace Xna {
 	}
 
 	void MediaQueue::MoveNext() {
-		if (m_songCollection && m_songCollection.Count() == 0)
+		if (m_songCollection.Count() == 0)
 			return;
 
 		if (m_activeSongIndex < m_songCollection.Count() - 1)
@@ -59,7 +59,7 @@ namespace Xna {
 	}
 
 	void MediaQueue::MovePrevious() {
-		if (m_songCollection && m_songCollection.Count() == 0)
+		if (m_songCollection.Count() == 0)
 			return;		
 
 		if (m_activeSongIndex > 0)

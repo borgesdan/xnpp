@@ -142,7 +142,7 @@ namespace Xna {
     }
 
     BuildItemCollection BuildItemCollection::Load(std::filesystem::path const& filename, std::string& rebuildReason) {
-        BuildItemCollection buildItemCollection{nullptr};
+        BuildItemCollection buildItemCollection{};
         try
         {
             if (std::filesystem::exists(filename)) {

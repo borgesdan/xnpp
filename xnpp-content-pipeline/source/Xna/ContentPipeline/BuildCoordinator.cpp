@@ -88,14 +88,12 @@ namespace Xna {
 		return impl->contentCompiler;
 	}
 
-	void BuildCoordinator::Dispose() {
-		if (impl->buildItems == nullptr)
-			return;
+	void BuildCoordinator::Dispose() {		
 		if (impl->buildItemsChanged) {
 			impl->buildItems.DeleteStaleOutputFiles();
 			impl->buildItems.Save(impl->settings.CacheFilename());
 		}
-		impl->buildItems = nullptr;
+		impl->buildItems.Clear();
 	}
 
 	void BuildCoordinator::RequestBuild(

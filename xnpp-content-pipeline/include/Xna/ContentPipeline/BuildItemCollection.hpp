@@ -14,7 +14,7 @@
 #include <Xna/Macros/Api.hpp>
 
 namespace Xna {
-	class BuildItemCollection final : public CSharp::Collection<BuildItem> {
+	class BuildItemCollection final : public Collection<BuildItem> {
 	public:
 		BuildItemCollection() : Collection() { impl = std::make_shared<Implementation>(); }
 
@@ -36,11 +36,6 @@ namespace Xna {
 		XNPP_API void GetAssemblyTimestamps(std::unordered_map<std::filesystem::path, TimePoint>& timestamps);
 		XNPP_API void DeleteStaleOutputFiles();
 		XNPP_API std::vector<std::pair<std::filesystem::path, std::string>> GetDuplicateWarnings();
-
-		inline BuildItemCollection(std::nullptr_t) : Collection(nullptr ){ impl = nullptr; }
-		inline bool operator==(BuildItemCollection const& other) const noexcept { return impl == other.impl; }
-		inline bool operator==(std::nullptr_t) const noexcept { return impl == nullptr; }
-		inline explicit operator bool() const noexcept { return impl != nullptr; }
 
 	protected:
 		XNPP_API void InsertItem(size_t index, BuildItem const& item) override;

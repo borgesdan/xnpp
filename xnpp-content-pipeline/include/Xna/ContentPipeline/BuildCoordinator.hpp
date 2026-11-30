@@ -91,7 +91,7 @@ namespace Xna {
 			std::vector<BuildItem> incrementalRecurseDetector;
 			Xna::ImporterManager importerManager{nullptr};
 			Xna::ProcessorManager processorManager{nullptr};
-			BuildItemCollection buildItems{ nullptr };
+			BuildItemCollection buildItems{ };
 			bool buildItemsChanged{ false };
 		};
 

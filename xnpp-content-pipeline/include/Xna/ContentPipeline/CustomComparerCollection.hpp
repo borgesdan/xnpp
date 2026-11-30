@@ -5,7 +5,7 @@
 
 namespace Xna {
 	template <typename T>
-	class CustomComparerCollection : public CSharp::Collection<T> {
+	class CustomComparerCollection : public Collection<T> {
 
 	};
 }
