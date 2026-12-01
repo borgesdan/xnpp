@@ -1,7 +1,5 @@
 #pragma once
 
-#include "Xna/Macros/Api.hpp"
-#include "Xna/Macros/Utils.hpp"
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -9,6 +7,8 @@
 #include <Xna/CSharp/Collection.hpp>
 #include <Xna/CSharp/Event.hpp>
 #include <Xna/CSharp/TimeSpan.hpp>
+#include <Xna/Macros/Api.hpp>
+#include <Xna/Macros/Utils.hpp>
 
 namespace Xna {	
 	class ContentManager;
@@ -212,48 +212,43 @@ namespace Xna {
 
 	struct GameComponentCollectionEventArgs : public EventArgs {
 	public:
-		std::shared_ptr<IGameComponent> GameComponent() const { return gameComponent; }
+		GameComponentCollectionEventArgs(IGameComponent* gameComponent)
+			: gameComponent(gameComponent) {}
 
-		GameComponentCollectionEventArgs(std::shared_ptr<IGameComponent> gameComponent) :
-			gameComponent(gameComponent) {}
+		IGameComponent* GameComponent() const { return gameComponent; }	
 
 	private:
-		std::shared_ptr<IGameComponent> gameComponent;
+		IGameComponent* gameComponent;
 	};
 
 	//A collection of game components.
-	class GameComponentCollection final : public Collection<std::shared_ptr<IGameComponent>> {
+	class GameComponentCollection final : public Collection<IGameComponent*> {
+		using base = Collection<IGameComponent*>;
 	public:
-		inline GameComponentCollection() {
-			impl = std::make_shared<Implementation>();
-		}
+		GameComponentCollection() = default;
 
 		~GameComponentCollection() override = default;
 
-		IEvent<GameComponentCollectionEventArgs>& ComponentAdded() const { return impl->componentAdded; }
-		IEvent<GameComponentCollectionEventArgs>& ComponentRemoved() const { return impl->componentRemoved; }
-
-		inline GameComponentCollection(std::nullptr_t) { impl = nullptr; }
-		inline bool operator==(GameComponentCollection const& other) const noexcept { return impl == other.impl; }
-		inline bool operator==(std::nullptr_t) const noexcept { return impl == nullptr; }
-		inline explicit operator bool() const noexcept { return impl != nullptr; }
+		IEvent<GameComponentCollectionEventArgs>& ComponentAdded() { return componentAdded; }
+		IEvent<GameComponentCollectionEventArgs>& ComponentRemoved() { return componentRemoved; }		
 
 	protected:
-		XNPP_API void InsertItem(size_t index, std::shared_ptr<IGameComponent> const& item);
+		XNPP_API void InsertItem(size_t index, IGameComponent* item);
 		XNPP_API void RemoveItem(size_t index) override;
-		XNPP_API void SetItem(size_t index, std::shared_ptr<IGameComponent> const& item);
+		XNPP_API void SetItem(size_t index, IGameComponent* item);
 		XNPP_API void ClearItems() override;
 
 	private:
-		XNPP_API void OnComponentAdded(GameComponentCollectionEventArgs const& eventArgs);
-		XNPP_API void OnComponentRemoved(GameComponentCollectionEventArgs const& eventArgs);
+		void OnComponentAdded(GameComponentCollectionEventArgs eventArgs) {
+			componentAdded.Invoke(this, eventArgs);
+		}
 
-		struct Implementation {
-			Event<GameComponentCollectionEventArgs> componentAdded;
-			Event<GameComponentCollectionEventArgs> componentRemoved;
-		};
+		void OnComponentRemoved(GameComponentCollectionEventArgs eventArgs) {
+			componentRemoved.Invoke(this, eventArgs);
+		}
 
-		std::shared_ptr<Implementation> impl;
+		Event<GameComponentCollectionEventArgs> componentAdded;
+		Event<GameComponentCollectionEventArgs> componentRemoved;
 	};
 
 	//////////////////////////////////////////////////////////////////
@@ -268,7 +263,7 @@ namespace Xna {
 		XNPP_API virtual ~Game();
 
 		//Gets the collection of GameComponents owned by the game.
-		XNPP_API [[nodiscard]] GameComponentCollection Components() const noexcept;
+		XNPP_API [[nodiscard]] GameComponentCollection& Components() noexcept;
 		//Gets the current ContentManager.
 		XNPP_API [[nodiscard]] ContentManager* Content() const noexcept;
 		//Gets the current GraphicsDevice.

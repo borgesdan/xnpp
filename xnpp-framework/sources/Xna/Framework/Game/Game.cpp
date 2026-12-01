@@ -54,10 +54,10 @@ namespace Xna {
 
 		Xna::GameTime gameTime;
 
-		std::vector<std::shared_ptr<IGameComponent>> notYetInitialized;
-		std::vector<std::shared_ptr<IUpdateable>> updateableComponents;
-		std::vector<std::shared_ptr<IDrawable>> drawableComponents;
-		std::vector<std::shared_ptr<IDrawable>> currentlyDrawingComponents;
+		std::vector<IGameComponent*> notYetInitialized;
+		std::vector<IUpdateable*> updateableComponents;
+		std::vector<IDrawable*> drawableComponents;
+		std::vector<IDrawable*> currentlyDrawingComponents;
 
 		// Ponteiros observadores
 		IGraphicsDeviceManager* graphicsDeviceManager;
@@ -97,7 +97,7 @@ namespace Xna {
 			});
 	}
 
-	GameComponentCollection Game::Components() const noexcept { return impl->gameComponents; }
+	GameComponentCollection& Game::Components() noexcept { return impl->gameComponents; }
 	ContentManager* Game::Content() const noexcept { return impl->content.get(); }
 	GameServiceContainer* Game::Services() const noexcept { return impl->gameServices.get(); }
 
@@ -549,7 +549,7 @@ namespace Xna {
 			impl->notYetInitialized.push_back(e.GameComponent());
 
 		const auto gc = e.GameComponent();
-		const auto updateable = dynamic_pointer_cast<IUpdateable>(gc);
+		const auto updateable = dynamic_cast<IUpdateable*>(gc);
 
 		if (updateable) {
 			// Busca a posição correta usando lower_bound (equivalente ao BinarySearch)
@@ -558,7 +558,7 @@ namespace Xna {
 				impl->updateableComponents.begin(),
 				impl->updateableComponents.end(),
 				updateable,
-				[](const std::shared_ptr<IUpdateable>& a, const std::shared_ptr<IUpdateable>& b) {
+				[](const IUpdateable* a, const IUpdateable* b) {
 					return a->UpdateOrder() < b->UpdateOrder();
 				});
 
@@ -573,7 +573,7 @@ namespace Xna {
 			//gameComponent1.UpdateOrderChanged += new EventHandler<EventArgs>(this.UpdateableUpdateOrderChanged);
 		}
 
-		const auto drawable = dynamic_pointer_cast<IDrawable>(gc);
+		const auto drawable = dynamic_cast<IDrawable*>(gc);
 
 		if (!drawable)
 			return;
@@ -582,7 +582,7 @@ namespace Xna {
 			impl->drawableComponents.begin(),
 			impl->drawableComponents.end(),
 			drawable,
-			[](const std::shared_ptr<IDrawable>& a, const std::shared_ptr<IDrawable>& b) {
+			[](const IDrawable* a, const IDrawable* b) {
 				return a->DrawOrder() < b->DrawOrder();
 			});
 
@@ -603,7 +603,7 @@ namespace Xna {
 			impl->notYetInitialized.erase(it);
 		}
 		const auto gc = e.GameComponent();
-		const auto updateable = dynamic_pointer_cast<IUpdateable>(gc);
+		const auto updateable = dynamic_cast<IUpdateable*>(gc);
 
 		if (updateable) {
 			auto it = std::find(impl->updateableComponents.begin(), impl->updateableComponents.end(), updateable);
@@ -612,7 +612,7 @@ namespace Xna {
 			//gameComponent1.UpdateOrderChanged -= new EventHandler<EventArgs>(this.UpdateableUpdateOrderChanged);
 		}
 
-		const auto drawable = dynamic_pointer_cast<IDrawable>(gc);
+		const auto drawable = dynamic_cast<IDrawable*>(gc);
 
 		if (!drawable)
 			return;

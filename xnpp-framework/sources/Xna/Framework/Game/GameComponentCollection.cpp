@@ -3,14 +3,11 @@
 #include <algorithm>
 
 namespace Xna {
-	void GameComponentCollection::InsertItem(size_t index, std::shared_ptr<IGameComponent> const& item) {
-		if (Collection<std::shared_ptr<IGameComponent>>::IndexOf(item) != -1)
-			throw CSharp::ArgumentException("CannotAddSameComponentMultipleTimes");
-		
-		Collection<std::shared_ptr<IGameComponent>>::InsertItem(index, item);
-
-		if (item == nullptr)
+	void GameComponentCollection::InsertItem(size_t index, IGameComponent* item) {
+		if (base::IndexOf(item) != -1)
 			return;
+		
+		base::InsertItem(index, item);		
 
 		OnComponentAdded(GameComponentCollectionEventArgs(item));
 	}
@@ -18,15 +15,12 @@ namespace Xna {
 	void GameComponentCollection::RemoveItem(size_t index) {
 		auto gameComponent = (*this)[index];
 
-		Collection<std::shared_ptr<IGameComponent>>::RemoveItem(index);
-
-		if (gameComponent == nullptr)
-			return;
+		base::RemoveItem(index);	
 
 		OnComponentRemoved(GameComponentCollectionEventArgs(gameComponent));
 	}
-	void GameComponentCollection::SetItem(size_t index, std::shared_ptr<IGameComponent> const& item) {
-		throw CSharp::NotSupportedException("CannotSetItemsIntoGameComponentCollection");
+	void GameComponentCollection::SetItem(size_t index, IGameComponent* item) {
+		return;
 	}
 
 	void GameComponentCollection::ClearItems() {
@@ -34,13 +28,5 @@ namespace Xna {
 			OnComponentRemoved(GameComponentCollectionEventArgs((*this)[index]));
 
 		ClearItems();
-	}
-
-	void GameComponentCollection::OnComponentAdded(GameComponentCollectionEventArgs const& eventArgs) {
-		impl->componentAdded.Invoke(this, eventArgs);
-	}
-
-	void GameComponentCollection::OnComponentRemoved(GameComponentCollectionEventArgs const& eventArgs) {
-		impl->componentRemoved.Invoke(this, eventArgs);
-	}
+	}	
 }

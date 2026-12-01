@@ -4,6 +4,7 @@
 #include <vector>
 #include <mutex>
 #include <algorithm>
+#include <type_traits>
 
 namespace Xna {
 
@@ -14,10 +15,19 @@ namespace Xna {
         }
     };
 
-    template<typename TEventArgs>
-    using EventHandler = std::function<void(void* sender, const TEventArgs& args)>;    
+    // Se T já for referência (&) ou ponteiro (*), mantém como está.
+    // Caso contrário, assume const T& por padrão.
+    template<typename T>
+    using EventArgParam = std::conditional_t<
+        std::is_reference_v<T> || std::is_pointer_v<T>,
+        T,
+        const T&
+    >;
 
-    // Public Interface: Exposes only the ability to subscribe and unsubscribe
+    template<typename TEventArgs>
+    using EventHandler = std::function<void(void* sender, EventArgParam<TEventArgs> args)>;
+
+    // Public Interface
     template<typename TEventArgs>
     class IEvent {
     public:
@@ -25,18 +35,18 @@ namespace Xna {
         virtual int Add(const EventHandler<TEventArgs>& handler) = 0;
         virtual void Remove(int token) = 0;
 
-        // Operator overloading in the interface to enable polymorphism
         int operator+=(const EventHandler<TEventArgs>& handler) { return this->Add(handler); }
         void operator-=(int token) { this->Remove(token); }
     };
 
-    // Internal Interface: Exposes only the ability to trigger the event
+    // Internal Interface
     template<typename TEventArgs>
     class IEventInvoker {
     public:
         virtual ~IEventInvoker() = default;
-        virtual void Invoke(void* sender, const TEventArgs& args) = 0;
-    };    
+        // Usa EventArgParam<TEventArgs> em vez de const TEventArgs& fixo
+        virtual void Invoke(void* sender, EventArgParam<TEventArgs> args) = 0;
+    };
 
     // Optimized Event class (Few listeners - n <= 10, per event)
     template<typename TEventArgs>
@@ -92,14 +102,13 @@ namespace Xna {
         }        
 
         // Triggers the event in a way that is safe against reactive deadlocks
-        void Invoke(void* sender, const TEventArgs& args) override {           
+        void Invoke(void* sender, EventArgParam<TEventArgs> args) override {
             std::vector<Handler> handlersToInvoke;
 
-            // Lock scope: Reduced to the minimum necessary to copy only the valid delegates
             {
                 std::lock_guard<std::mutex> lock(m_mutex);
                 if (m_handlers.empty()) {
-                    return; // Optimization for fast paths (Fast Path) with no listeners
+                    return;
                 }
 
                 handlersToInvoke.reserve(m_handlers.size());
@@ -108,9 +117,8 @@ namespace Xna {
                         handlersToInvoke.push_back(rh.handler);
                     }
                 }
-			} // The m_mutex is released here, allowing handlers to add/remove themselves or others without deadlocks
+            }
 
-            // Safe invocation outside the critical section (Mutex unlocked)
             for (const auto& handler : handlersToInvoke) {
                 handler(sender, args);
             }
