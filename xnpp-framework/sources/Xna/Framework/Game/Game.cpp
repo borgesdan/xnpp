@@ -8,15 +8,157 @@
 #include <Xna/Framework/Graphics/IGraphicsDeviceService.hpp>
 #include <Xna/Internal/App.hpp>
 #include <Xna/Platform/Platform.hpp>
-#include <exception>
-#include <limits>
-#include <vector>
+#include "../../../pch.hpp"
 #include <Xna/Macros/CoreAssert.hpp>
 #include <Xna/CSharp/Exception.hpp>
 #include "SdlGameHost.hpp"
 
-using Xna::TimeSpan;
+//////////////////////////////////////////////////////////////////
+// GAME CLOCK													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	constexpr int64_t TicksPerSecond = 10000000; // 1 tick = 100 nanossegundos (padrão XNA/.NET)
 
+	struct GameClock {
+	public:
+		GameClock() noexcept { Reset(); }
+
+		[[nodiscard]] constexpr TimeSpan CurrentTime() const noexcept { return currentTimeBase + currentTimeOffset; }
+		[[nodiscard]] constexpr TimeSpan ElapsedTime() const noexcept { return elapsedTime; }
+		[[nodiscard]] constexpr TimeSpan ElapsedAdjustedTime() const noexcept { return elapsedAdjustedTime; }
+
+		constexpr void Reset() noexcept {
+			currentTimeBase = TimeSpan::Zero();
+			currentTimeOffset = TimeSpan::Zero();
+			baseRealTime = GameClock::Counter();
+			lastRealTimeValid = false;
+		}
+
+		constexpr void Step() noexcept {
+			const int64_t counter = GameClock::Counter();
+			if (!lastRealTimeValid) {
+				lastRealTime = counter;
+				lastRealTimeValid = true;
+			}
+
+			if (!TryCounterToTimeSpan(counter - baseRealTime, currentTimeOffset)) {
+				currentTimeBase = currentTimeBase.Add(currentTimeOffset);
+				baseRealTime = lastRealTime;
+
+				if (!TryCounterToTimeSpan(counter - baseRealTime, currentTimeOffset)) {
+					baseRealTime = counter;
+					currentTimeOffset = TimeSpan::Zero();
+				}
+			}
+
+			if (!TryCounterToTimeSpan(counter - lastRealTime, elapsedTime)) {
+				elapsedTime = TimeSpan::Zero();
+			}
+
+			const int64_t adjustedLastTime = lastRealTime + timeLostToSuspension;
+			if (TryCounterToTimeSpan(counter - adjustedLastTime, elapsedAdjustedTime)) {
+				timeLostToSuspension = 0;
+			}
+			else {
+				elapsedAdjustedTime = TimeSpan::Zero();
+			}
+
+			lastRealTime = counter;
+		}
+		
+		constexpr void Suspend() noexcept {
+			++suspendCount;
+			if (suspendCount != 1)
+				return;
+			suspendStartTime = GameClock::Counter();
+		}
+
+		constexpr void Resume() noexcept {
+			--suspendCount;
+			if (suspendCount > 0)
+				return;
+			timeLostToSuspension += GameClock::Counter() - suspendStartTime;
+			suspendStartTime = 0;
+		}
+
+		[[nodiscard]] constexpr static int64_t Counter() noexcept {
+			using Clock = std::chrono::steady_clock;
+			return static_cast<int64_t>(Clock::now().time_since_epoch().count());
+		}
+
+		[[nodiscard]] constexpr static int64_t Frequency() noexcept {
+			using Period = std::chrono::steady_clock::period;
+			return static_cast<int64_t>(Period::den / Period::num);
+		}
+
+		[[nodiscard]] static constexpr TimeSpan CounterToTimeSpan(int64_t delta) noexcept {
+			TimeSpan result{};
+			if (TryCounterToTimeSpan(delta, result)) {
+				return result;
+			}
+			return delta >= 0
+				? TimeSpan::FromTicks(std::numeric_limits<int64_t>::max())
+				: TimeSpan::FromTicks(std::numeric_limits<int64_t>::min());
+		}
+
+	private:
+		static constexpr bool TryCounterToTimeSpan(int64_t delta, TimeSpan& outTimeSpan) noexcept {
+			const int64_t freq = GameClock::Frequency();
+			if (freq <= 0) {
+				outTimeSpan = TimeSpan::Zero();
+				return false;
+			}
+
+			constexpr int64_t maxInt64 = std::numeric_limits<int64_t>::max();
+			constexpr int64_t minInt64 = std::numeric_limits<int64_t>::min();
+
+			// Separa segundos inteiros do resto para evitar overflow prematuro em (delta * TicksPerSecond)
+			const int64_t wholeSeconds = delta / freq;
+			const int64_t remainder = delta % freq;
+
+			if (wholeSeconds > maxInt64 / TicksPerSecond || wholeSeconds < minInt64 / TicksPerSecond) {
+				return false;
+			}
+
+			const int64_t wholeTicks = wholeSeconds * TicksPerSecond;
+
+			int64_t remainderTicks = 0;
+			if (remainder > maxInt64 / TicksPerSecond || remainder < minInt64 / TicksPerSecond) {
+				// Fallback seguro caso a frequência do relógio seja extremamente alta
+				remainderTicks = static_cast<int64_t>(
+					(static_cast<long double>(remainder) * TicksPerSecond) / static_cast<long double>(freq)
+					);
+			}
+			else {
+				remainderTicks = (remainder * TicksPerSecond) / freq;
+			}
+
+			// Verifica se a soma final ultrapassa os limites de int64_t
+			if ((remainderTicks > 0 && wholeTicks > maxInt64 - remainderTicks) ||
+				(remainderTicks < 0 && wholeTicks < minInt64 - remainderTicks)) {
+				return false;
+			}
+
+			outTimeSpan = TimeSpan::FromTicks(wholeTicks + remainderTicks);
+			return true;
+		}
+
+		bool lastRealTimeValid{ false };
+		int32_t suspendCount{ 0 };
+		int64_t baseRealTime{ 0 };
+		int64_t lastRealTime{ 0 };
+		int64_t suspendStartTime{ 0 };
+		int64_t timeLostToSuspension{ 0 };
+		TimeSpan currentTimeOffset{};
+		TimeSpan currentTimeBase{};
+		TimeSpan elapsedTime{};
+		TimeSpan elapsedAdjustedTime{};
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// GAME															//
+//////////////////////////////////////////////////////////////////
 namespace Xna {
 	struct Game::Implementation {
 		//Eventos

@@ -3,7 +3,7 @@ set(PROJECT_INCLUDES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 set(XNPP_FRAMEWORK_SRC          
     "sources/Xna/Framework/Game/Game.cpp"
-    "sources/Xna/Framework/Game/GameClock.cpp"
+    
     "sources/Xna/Framework/Game/GraphicsDeviceManager.cpp"
     "sources/Xna/Framework/Game/GameComponentCollection.cpp"
     "sources/Xna/Framework/Graphics/GraphicsResource.cpp"

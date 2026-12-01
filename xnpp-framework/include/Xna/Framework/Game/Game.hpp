@@ -16,44 +16,7 @@ namespace Xna {
 	class GameServiceContainer;
 	class GameWindow;
 
-	class Game;
-
-	//////////////////////////////////////////////////////////////////
-	// GAME CLOCK													//
-	//////////////////////////////////////////////////////////////////
-
-	struct GameClock {
-	public:
-		GameClock() noexcept { Reset(); }
-
-		[[nodiscard]] constexpr TimeSpan CurrentTime() const noexcept { return currentTimeBase + currentTimeOffset; }
-		[[nodiscard]] constexpr TimeSpan ElapsedTime() const noexcept { return elapsedTime; }
-		[[nodiscard]] constexpr TimeSpan ElapsedAdjustedTime() const noexcept { return elapsedAdjustedTime; }
-
-		XNPP_API void Reset() noexcept;
-		XNPP_API void Step() noexcept;
-		XNPP_API void Suspend() noexcept;
-		XNPP_API void Resume() noexcept;
-
-		XNPP_API [[nodiscard]]  static int64_t Counter() noexcept;
-		XNPP_API [[nodiscard]] static int64_t Frequency() noexcept;
-
-		XNPP_API [[nodiscard]] static TimeSpan CounterToTimeSpan(int64_t delta) noexcept;
-
-	private:
-		static bool TryCounterToTimeSpan(int64_t delta, TimeSpan& outTimeSpan) noexcept;
-		
-		bool lastRealTimeValid{ false };
-		int32_t suspendCount{ 0 };
-		int64_t baseRealTime{ 0 };
-		int64_t lastRealTime{ 0 };
-		int64_t suspendStartTime{ 0 };
-		int64_t timeLostToSuspension{ 0 };
-		TimeSpan currentTimeOffset{};
-		TimeSpan currentTimeBase{};
-		TimeSpan elapsedTime{};
-		TimeSpan elapsedAdjustedTime{};
-	};
+	class Game;	
 
 	//////////////////////////////////////////////////////////////////
 	// GAME TIME													//
