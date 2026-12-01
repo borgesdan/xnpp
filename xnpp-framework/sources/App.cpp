@@ -6,11 +6,15 @@ namespace Xna {
 	void App::InitializeAudioEngine() {
 		auto instance = MaAudioEngine::GetInstance();
 		instance->Initialize();
+
+		MaMediaPlayer::Initialize();
 	}
 
 	void App::ShutdownAudioEngine() {
 		auto instance = MaAudioEngine::GetInstance();
 		instance->Shutdown();
+
+		MaMediaPlayer::Shutdown();
 	}
 
 	TypeRegistry<ContentTypeReader>& App::GetContentTypeReaderActivator() {

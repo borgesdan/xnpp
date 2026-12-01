@@ -191,6 +191,8 @@ namespace Xna {
 // MEDIA PLAYER													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
+	std::unique_ptr<MediaPlayer> MaMediaPlayer::s_instance = nullptr;
+
 	void MaMediaPlayer::OnPlay(const Song& song) {
 		auto audioEngine = MaAudioEngine::GetInstance();
 		auto& nativeEngine = audioEngine->GetNative();

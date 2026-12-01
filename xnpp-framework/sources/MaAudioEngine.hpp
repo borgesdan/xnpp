@@ -164,6 +164,10 @@ namespace Xna {
 			s_instance = std::unique_ptr<MediaPlayer>(new MaMediaPlayer());
 		}
 
+		static void Shutdown() {
+			s_instance.reset();
+		}
+
 		void OnPlay(const Song& song) override;
 		void OnPause() override;
 		void OnResume() override;
