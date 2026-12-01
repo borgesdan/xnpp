@@ -37,6 +37,13 @@ public:
 	}
 
 	void Update(Xna::GameTime& gameTime) override {
+		oldState = curState;
+		curState = Keyboard::GetState();
+
+		if (curState.IsKeyDown(Keys::Space) && oldState.IsKeyUp(Keys::Space)) {
+			Exit();
+		}
+
 		base::Update(gameTime);
 	}
 
@@ -53,6 +60,8 @@ public:
 private:
 	Xna::SpriteBatch spriteBatch = nullptr;
 	Xna::GraphicsDeviceManager graphics = nullptr;
+	KeyboardState oldState{};
+	KeyboardState curState{};
 
 	Texture2D blocks{nullptr};
 };

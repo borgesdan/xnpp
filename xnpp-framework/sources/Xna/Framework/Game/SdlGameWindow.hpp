@@ -6,6 +6,7 @@
 namespace Xna {
 	struct SdlGameWindow final : public GameWindow {
 		SDL_Window* window;
+		static SDL_Window* CurrentWindow;
 
 		intptr_t Handle() const noexcept override { return reinterpret_cast<intptr_t>(window); }
 

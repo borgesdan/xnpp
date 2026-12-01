@@ -12,8 +12,8 @@ namespace Xna {
 
 		static TypeRegistry<ContentTypeReader>& GetContentTypeReaderActivator();
 
-		static void InitializeAudioEngine();
-		static void ShutdownAudioEngine();
+		static void InitSubSystems();
+		static void ShutdownSubSystems();
 
 		App() = delete;
 		App(App&) = delete;

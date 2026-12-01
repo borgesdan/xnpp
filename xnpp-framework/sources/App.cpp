@@ -1,20 +1,29 @@
 #include "BasicReaders.hpp"
 #include "Xna/Internal/App.hpp"
 #include "MaAudioEngine.hpp"
+#include "SdlInput.hpp"
 
 namespace Xna {
-	void App::InitializeAudioEngine() {
+	void App::InitSubSystems() {
 		auto instance = MaAudioEngine::GetInstance();
 		instance->Initialize();
 
 		MaMediaPlayer::Initialize();
+
+		SdlKeyboard::Initialize();
+		SdlMouse::Initialize();
+		SdlGamePad::Initialize();		
 	}
 
-	void App::ShutdownAudioEngine() {
-		auto instance = MaAudioEngine::GetInstance();
-		instance->Shutdown();
+	void App::ShutdownSubSystems() {
+		SdlGamePad::Shutdown();
+		SdlMouse::Shutdown();
+		SdlKeyboard::Shutdown();
 
 		MaMediaPlayer::Shutdown();
+
+		auto instance = MaAudioEngine::GetInstance();
+		instance->Shutdown();
 	}
 
 	TypeRegistry<ContentTypeReader>& App::GetContentTypeReaderActivator() {

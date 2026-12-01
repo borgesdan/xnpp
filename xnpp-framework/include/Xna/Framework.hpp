@@ -2,6 +2,19 @@
 #include "CSharp/Event.hpp"
 #include "CSharp/IO.hpp"
 #include "CSharp/TimeSpan.hpp"
+#include "CSharp/Collection.hpp"
+
+//Input
+#include "Framework/Input/Input.hpp"
+
+//Media
+#include "Framework/Media/Media.hpp"
+
+//Audio
+#include "Framework/Audio/Audio.hpp"
+
+//Content
+#include "Framework/Content/Content.hpp"
 
 //Framework
 #include "Framework/Volume.hpp"
@@ -46,17 +59,4 @@
 #include "Framework/Graphics/VertexElement.hpp"
 #include "Framework/Graphics/Viewport.hpp"
 
-//Input
-#include "Framework/Input/GamePad.hpp"
-#include "Framework/Input/Keyboard.hpp"
-#include "Framework/Input/Mouse.hpp"
-#include "Framework/Input/Shared.hpp"
 
-//Media
-#include "Framework/Media/Media.hpp"
-
-//Audio
-#include "Framework/Audio/Audio.hpp"
-
-//Content
-#include "Framework/Content/Content.hpp"

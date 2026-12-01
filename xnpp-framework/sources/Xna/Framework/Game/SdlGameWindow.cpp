@@ -2,6 +2,8 @@
 #include <Xna/Macros/CoreAssert.hpp>
 
 namespace Xna {
+	SDL_Window* SdlGameWindow::CurrentWindow = nullptr;
+
 	using base = GameWindow;
 
 	static SDL_WindowFlags ConvertStyleToSdlWindowFlags(GameWindowStyle style) {
@@ -49,6 +51,8 @@ namespace Xna {
 	void SdlGameWindow::Close() {
 		SDL_DestroyWindow(window);
 
+		CurrentWindow = nullptr;
+
 		base::Close();
 	}
 
@@ -74,6 +78,8 @@ namespace Xna {
 		window = handle;
 
 		XNPP_ENGINE_INFO("Window created successfully.");
+
+		CurrentWindow = window;
 		base::Create();
 	}
 

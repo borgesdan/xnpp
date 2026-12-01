@@ -80,7 +80,7 @@ namespace Xna {
 	Game::~Game() {
 		XNPP_ENGINE_INFO("Shutting down game.");
 
-		App::ShutdownAudioEngine();
+		App::ShutdownSubSystems();
 		Log::Shutdown();
 	}
 
@@ -115,7 +115,7 @@ namespace Xna {
 			XNPP_ENGINE_INFO("Starting game loop.");
 
 			XNPP_ENGINE_INFO("Initialize audio engine.");
-			App::InitializeAudioEngine();
+			App::InitSubSystems();
 
 			XNPP_ENGINE_INFO("Registering content type readers.");
 			App::RegisterContentTypeReaders();
