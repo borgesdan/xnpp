@@ -8,7 +8,7 @@
 
 namespace Xna {
 	// Trait auxiliar: passa por valor (T) se for ponteiro ou tipo primitivo/trivial pequeno;
-	// caso contrário, passa por referência constante (const T&).
+	// caso contrÃ¡rio, passa por referÃªncia constante (const T&).
 	template <typename T>
 	using CollectionParam = std::conditional_t<
 		std::is_pointer_v<T> || (std::is_trivially_copyable_v<T> && sizeof(T) <= sizeof(void*)),

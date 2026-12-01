@@ -31,7 +31,7 @@ set(XNPP_FRAMEWORK_SRC
 
 set(XNPP_PLATFORM_SRC
     "sources/Xna/Platform/Cross/System.cpp" 
-    "sources/Xna/Platform/Cross/Input.cpp" 
+     
     "sources/Xna/Platform/Cross/Audio.cpp"
     "sources/Xna/Platform/Cross/Graphics/Device.cpp"
     "sources/Xna/Platform/Cross/Graphics/Texture.cpp"
