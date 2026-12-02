@@ -27,7 +27,7 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Audio.cpp"    
     "sources/MaAudioEngine.cpp" 
     "sources/Media.cpp"
-    "sources/SdlInput.cpp")
+    "sources/SdlInput.cpp"  "sources/Graphics/BgfxGraphics.cpp" "sources/Graphics/Graphics.cpp")
 
 set(XNPP_PLATFORM_SRC
     "sources/Xna/Platform/Cross/System.cpp" 

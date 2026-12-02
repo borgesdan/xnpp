@@ -7,6 +7,7 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include <Xna/Macros/CoreAssert.hpp>
 
 namespace Xna {
 	// A collection of game services.
@@ -22,24 +23,18 @@ namespace Xna {
 
 		// 1. Transfere a posse de um std::unique_ptr<T> para o container
 		template <typename T>
-		void AddService(std::unique_ptr<T> item) {
-			if (!item)
-				throw std::invalid_argument("Service pointer cannot be null.");
-
-			if (ContainsService<T>())
-				throw std::invalid_argument("A service of this type is already registered.");
+		void AddService(std::unique_ptr<T> item) {			
+			XNPP_CORE_ASSERT(item != nullptr, "Service pointer cannot be null.");
+			XNPP_CORE_ASSERT(ContainsService<T>() == false, "A service of this type is already registered.");
 
 			items.push_back(std::make_unique<GameServiceItem<T>>(std::move(item)));
 		}
 
 		// 2. Transfere a posse de um std::unique_ptr<TDerived> registrado como TBase
 		template <typename TBase, std::derived_from<TBase> TDerived>
-		void AddService(std::unique_ptr<TDerived> item) {
-			if (!item)
-				throw std::invalid_argument("Service pointer cannot be null.");
-
-			if (ContainsService<TBase>())
-				throw std::invalid_argument("A service of this type is already registered.");
+		void AddService(std::unique_ptr<TDerived> item) {			
+			XNPP_CORE_ASSERT(item != nullptr, "Service pointer cannot be null.");
+			XNPP_CORE_ASSERT(ContainsService<TBase>() == false, "A service of this type is already registered.");
 
 			std::unique_ptr<TBase> basePtr = std::move(item);
 			items.push_back(std::make_unique<GameServiceItem<TBase>>(std::move(basePtr)));
@@ -48,11 +43,8 @@ namespace Xna {
 		// 3. Registra um ponteiro cru nao-proprietario (o ciclo de vida pertence a quem chamou, ex: Game)
 		template <typename T>
 		void AddService(T* item) {
-			if (!item)
-				throw std::invalid_argument("Service pointer cannot be null.");
-
-			if (ContainsService<T>())
-				throw std::invalid_argument("A service of this type is already registered.");
+			XNPP_CORE_ASSERT(item != nullptr, "Service pointer cannot be null.");
+			XNPP_CORE_ASSERT(ContainsService<TBase>() == false, "A service of this type is already registered.");
 
 			items.push_back(std::make_unique<GameServiceItem<T>>(item));
 		}
@@ -60,11 +52,8 @@ namespace Xna {
 		// 4. Registra um ponteiro cru derivado TDerived* como TBase (nao-proprietario)
 		template <typename TBase, std::derived_from<TBase> TDerived>
 		void AddService(TDerived* item) {
-			if (!item)
-				throw std::invalid_argument("Service pointer cannot be null.");
-
-			if (ContainsService<TBase>())
-				throw std::invalid_argument("A service of this type is already registered.");
+			XNPP_CORE_ASSERT(item != nullptr, "Service pointer cannot be null.");
+			XNPP_CORE_ASSERT(ContainsService<TBase>() == false, "A service of this type is already registered.");
 
 			items.push_back(std::make_unique<GameServiceItem<TBase>>(static_cast<TBase*>(item)));
 		}

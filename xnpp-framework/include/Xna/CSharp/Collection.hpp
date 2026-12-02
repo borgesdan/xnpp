@@ -57,6 +57,7 @@ namespace Xna {
 
 		Collection() = default;
 		Collection(std::vector<T> vec) : m_items(std::move(vec)) {}
+		Collection(size_t count) : m_items(count) {}
 
 		bool operator==(const Collection<T>& other) const noexcept {
 			return m_items == other.m_items;

@@ -1,0 +1,41 @@
+#include "Impls.hpp"
+#include <variant>
+#include <bgfx/bgfx.h>
+
+//////////////////////////////////////////////////////////////////
+// INDEX BUFFER													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    struct BgfxIndexBufferImpl final : IndexBuffer::Impl {
+        ~BgfxIndexBufferImpl();
+        
+        void Init() override;
+        void Bind() const override;
+
+        void SetData(size_t offsetInBytes,
+            const void* data,
+            size_t startIndex,
+            size_t elementCount,
+            size_t dataElementSize,
+            SetDataOptions options) override;
+
+        std::variant<bgfx::IndexBufferHandle, bgfx::DynamicIndexBufferHandle> m_handle;
+    };
+}
+
+//////////////////////////////////////////////////////////////////
+// VERTEX BUFFER												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    struct BgfxVertexBufferImpl final : VertexBuffer::Impl {
+        ~BgfxVertexBufferImpl() override;
+
+        void Init() override;
+        void Bind(uint8_t stream) const override;
+        void SetData(size_t offsetInBytes, const void* data, size_t startIndex,
+            size_t elementCount, size_t vertexStride, SetDataOptions options) override;
+
+        bgfx::VertexLayout m_bgfxLayout;
+        std::variant<bgfx::VertexBufferHandle, bgfx::DynamicVertexBufferHandle> m_handle;
+    };
+}

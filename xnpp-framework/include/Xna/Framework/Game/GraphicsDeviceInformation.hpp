@@ -1,9 +1,8 @@
-#ifndef XNA_FRAMEWORK_GAME_GRAPHICSDEVICEINFORMATION_HPP
-#define XNA_FRAMEWORK_GAME_GRAPHICSDEVICEINFORMATION_HPP
+#pragma once
 
-#include "Xna/Framework/Graphics/GraphicsAdapter.hpp"
-#include "Xna/Framework/Graphics/Shared.hpp"
-#include "Xna/Framework/Graphics/PresentationParameters.hpp"
+#include <Xna/Framework/Graphics/GraphicsAdapter.hpp>
+#include <Xna/Framework/Graphics/Shared.hpp>
+#include <Xna/Framework/Graphics/PresentationParameters.hpp>
 
 namespace Xna {
 	//Holds the settings for creating a graphics device on Windows.
@@ -38,5 +37,3 @@ namespace Xna {
 		friend struct GraphicsDeviceInformationComparer;
 	};
 }
-
-#endif

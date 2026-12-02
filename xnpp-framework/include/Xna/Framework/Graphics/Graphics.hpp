@@ -1,0 +1,733 @@
+#pragma once
+
+#include <cstdint>
+#include <vector>
+#include <span>
+#include <string>
+#include <Xna/Framework/Color.hpp>
+#include <Xna/CSharp/Collection.hpp>
+#include <Xna/Framework/MathHelper.hpp>
+#include <Xna/Macros/CoreAssert.hpp>
+
+//////////////////////////////////////////////////////////////////
+// VIEWPORT														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Defines the window dimensions of a render-target surface onto which a 3D volume projects. 
+	struct Viewport final {
+		//Gets or sets the pixel coordinate of the upper-left corner of the viewport on the render-target surface.
+		float X{ 0 };
+		//Gets or sets the pixel coordinate of the upper-left corner of the viewport on the render-target surface.
+		float Y{ 0 };
+		//Gets or sets the width dimension of the viewport on the render-target surface, in pixels.
+		float Width{ 0 };
+		//Gets or sets the height dimension of the viewport on the render-target surface, in pixels.
+		float Height{ 0 };
+		//Gets or sets the minimum depth of the clip volume.
+		float MinDepth{ 0 };
+		//Gets or sets the maximum depth of the clip volume.
+		float MaxDepth{ 1.0F };
+
+		//Initializes a new instance of Viewport.
+		constexpr Viewport() = default;
+
+		//Initializes a new instance of Viewport.
+		constexpr Viewport(float X, float Y, float Width, float Height, float MinDepth, float MaxDepth)
+			: X(X), Y(Y), Width(Width), Height(Height), MinDepth(MinDepth), MaxDepth(MaxDepth) {}
+
+		//Initializes a new instance of Viewport.
+		constexpr Viewport(Rectangle const& bounds)
+			: X(static_cast<float>(bounds.X)), Y(static_cast<float>(bounds.Y)), Width(static_cast<float>(bounds.Width)), Height(static_cast<float>(bounds.Height)) {}
+
+		constexpr bool operator==(const Viewport& other) const = default;
+
+		//Gets or sets the size of this resource.
+		constexpr Rectangle Bounds() const {
+			return {
+				static_cast<int32_t>(X),
+				static_cast<int32_t>(Y),
+				static_cast<int32_t>(Width),
+				static_cast<int32_t>(Height),
+			};
+		}
+
+		//Gets or sets the size of this resource.
+		constexpr void Bounds(Rectangle const& value) {
+			X = static_cast<float>(value.X);
+			Y = static_cast<float>(value.Y);
+			Width = static_cast<float>(value.Width);
+			Height = static_cast<float>(value.Height);
+		}
+
+		//Projects a 3D vector from object space into screen space.
+		constexpr Vector3 Project(Vector3 const& source, Matrix const& projection, Matrix const& view, Matrix const& world) const {
+			const auto matrix = Matrix::Multiply(Matrix::Multiply(world, view), projection);
+			auto vector3 = Vector3::Transform(source, matrix);
+
+			const auto a = (source.X * matrix.M14 + source.Y * matrix.M24 + source.Z * matrix.M34) + matrix.M44;
+
+			if (!Viewport::WithinEpsilon(a, 1.0f))
+				vector3 = vector3 / a;
+
+			vector3.X = ((vector3.X + 1.0f) * 0.5f) * Width + X;
+			vector3.Y = ((-vector3.Y + 1.0f) * 0.5f) * Height + Y;
+			vector3.Z = vector3.Z * (MaxDepth - MinDepth) + MinDepth;
+			return vector3;
+		}
+
+		//Converts a screen space point into a corresponding point in world space.
+		constexpr Vector3 Unproject(Vector3 source, Matrix projection, Matrix view, Matrix world) const {
+			const auto matrix = Matrix::Invert(Matrix::Multiply(Matrix::Multiply(world, view), projection));
+			source.X = ((source.X - X) / Width * 2.0f - 1.0f);
+			source.Y = -((source.Y - Y) / Height * 2.0f - 1.0f);
+			source.Z = ((source.Z - MinDepth) / (MaxDepth - MinDepth));
+			auto vector3 = Vector3::Transform(source, matrix);
+
+			const auto a = (source.X * matrix.M14 + source.Y * matrix.M24 + source.Z * matrix.M34) + matrix.M44;
+
+			if (!Viewport::WithinEpsilon(a, 1.0f))
+				vector3 = vector3 / a;
+
+			return vector3;
+		}
+
+	private:
+		static constexpr bool WithinEpsilon(float a, float b) {
+			const auto num = a - b;
+			return -1.4012984643248171E-45 <= static_cast<double>(num)
+				&& static_cast<double>(num) <= 1.4012984643248171E-45;
+		}
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// BLEND STATE													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Defines color blending factors.
+	enum class Blend {
+		//Each component of the color is multiplied by (0, 0, 0, 0). 
+		Zero,
+		//Each component of the color is multiplied by (1, 1, 1, 1)
+		One,
+		//Each component of the color is multiplied by the source color. This can be represented as (Rs, Gs, Bs, As), 
+		// where R, G, B, and A respectively stand for the red, green, blue, and alpha source values. 
+		SourceColor,
+		//Each component of the color is multiplied by the inverse of the source color. 
+		//This can be represented as (1 − Rs, 1 − Gs, 1 − Bs, 1 − As) where R, G, B, and A respectively stand for the red, green, blue, and alpha destination values. 
+		InverseSourceColor,
+		//Each component of the color is multiplied by the alpha value of the source. 
+		//This can be represented as (As, As, As, As), where As is the alpha source value. 
+		SourceAlpha,
+		//Each component of the color is multiplied by the inverse of the alpha value of the source. 
+		//This can be represented as (1 − As, 1 − As, 1 − As, 1 − As), where As is the alpha destination value. 
+		InverseSourceAlpha,
+		//Each component of the color is multiplied by the alpha value of the destination.
+		//This can be represented as (Ad, Ad, Ad, Ad), where Ad is the destination alpha value. 
+		DestinationAlpha,
+		//Each component of the color is multiplied by the inverse of the destination color.
+		//This can be represented as (1 − Rd, 1 − Gd, 1 − Bd, 1 − Ad), where Rd, Gd, Bd, and Ad respectively stand for the red, green, blue, and alpha destination values.
+		InverseDestinationAlpha,
+		//Each component color is multiplied by the destination color.
+		//This can be represented as (Rd, Gd, Bd, Ad), where R, G, B, and A respectively stand for red, green, blue, and alpha destination values. 
+		DestinationColor,
+		//Each component of the color is multiplied by the inverse of the destination color.
+		// This can be represented as (1 − Rd, 1 − Gd, 1 − Bd, 1 − Ad), where Rd, Gd, Bd, and Ad respectively stand for the red, green, blue, and alpha destination values. 
+		InverseDestinationColor,
+		//Each component of the color is multiplied by either the alpha of the source color, or the inverse of the alpha of the source color, whichever is greater.
+		// This can be represented as (f, f, f, 1), where f = min(A, 1 − Ad). 
+		SourceAlphaSaturation,
+		//Each component of the color is multiplied by a constant set in BlendFactor. 
+		BlendFactor,
+		//Each component of the color is multiplied by the inverse of a constant set in BlendFactor. 
+		InverseBlendFactor,
+	};
+
+	//Defines how to combine a source color with the destination color already on the render target for color blending.
+	enum class BlendFunction {
+		//The result is the destination added to the source.
+		//Result = (Source Color * Source Blend) + (Destination Color * Destination Blend)
+		Add = 0,
+		//The result is the destination subtracted from the source.
+		//Result = (Source Color * Source Blend) −(Destination Color * Destination Blend)
+		Subtract = 1,
+		//The result is the source subtracted from the destination.
+		//Result = (Destination Color * Destination Blend) −(Source Color * Source Blend)
+		ReverseSubtract = 2,
+		//The result is the minimum of the source and destination.
+		//Result = min((Source Color * Source Blend), (Destination Color * Destination Blend))
+		Min = 3,
+		//The result is the maximum of the source and destination.
+		//Result = max((Source Color * Source Blend), (Destination Color * Destination Blend))
+		Max = 4,
+	};
+
+	//Defines the color channels that can be chosen for a per-channel write to a render target color buffer. 
+	enum class ColorWriteChannels {
+		//No channel selected.
+		None = 1 << 0,
+		//Red channel of a buffer.
+		Red = 1 << 1,
+		//Green channel of a buffer.
+		Green = 1 << 2,
+		//Blue channel of a buffer.
+		Blue = 1 << 3,
+		//Alpha channel of a buffer.
+		Alpha = 1 << 4,
+		//All buffer channels.
+		All = Red | Green | Blue | Alpha,
+	};
+
+	//Contains blend state for the device. 
+	struct BlendState {
+	public:
+		//Creates an instance of the BlendState class with default values, using additive color and alpha blending.
+		constexpr BlendState() = default;
+
+		//A built-in state object with settings for opaque blend,
+		//that is overwriting the source with the destination data.
+		static constexpr BlendState Opaque() noexcept {
+			return BlendState(Blend::One, Blend::Zero, Blend::One, Blend::Zero);
+		}
+		//A built-in state object with settings for alpha blend, 
+		//that is blending the source and destination data using alpha.
+		static constexpr BlendState AlphaBlend() noexcept {
+			return BlendState(Blend::One, Blend::InverseSourceAlpha, Blend::One, Blend::InverseSourceAlpha);
+		}
+
+		//A built-in state object with settings for additive blend, 
+		//that is adding the destination data to the source data without using alpha.
+		static constexpr BlendState Additive() noexcept {
+			return BlendState(Blend::One, Blend::One, Blend::One, Blend::One);
+		}
+
+		//A built-in state object with settings for blending with non-premultipled alpha, 
+		//that is blending source and destination data using alpha while assuming the color data contains no alpha information.
+		static constexpr BlendState NonPremultiplied() noexcept {
+			return BlendState(Blend::SourceAlpha, Blend::InverseSourceAlpha, Blend::SourceAlpha, Blend::InverseSourceAlpha);
+		}
+
+		//Gets or sets the arithmetic operation when blending alpha values. The default is BlendFunction.Add. 
+		BlendFunction AlphaBlendFunction{ BlendFunction::Add };
+		//Gets or sets the blend factor for the destination alpha, which is the percentage of the destination alpha included
+		//in the blended result. The default is Blend.One. 
+		Blend AlphaDestinationBlend{ Blend::One };
+		//Gets or sets the alpha blend factor. The default is Blend.One. 
+		Blend AlphaSourceBlend{ Blend::One };
+		//Gets or sets the arithmetic operation when blending color values. The default is BlendFunction.Add. 
+		BlendFunction ColorBlendFunction{ BlendFunction::Add };
+		//Gets or sets the blend factor for the destination color. The default is Blend.One. 
+		Blend ColorDestinationBlend{ Blend::One };
+		//Gets or sets the blend factor for the source color. The default is Blend.One. 
+		Blend ColorSourceBlend{ Blend::One };
+
+		//Gets or sets which color channels (RGBA) are enabled for writing during color blending. 
+		// The default value is ColorWriteChannels.All.
+		Xna::ColorWriteChannels ColorWriteChannels{ ColorWriteChannels::All };
+		//Gets or sets which color channels (RGBA) are enabled for writing during color blending. 
+		// The default value is ColorWriteChannels.All.
+		Xna::ColorWriteChannels ColorWriteChannels1{ ColorWriteChannels::All };
+		//Gets or sets which color channels (RGBA) are enabled for writing during color blending. 
+		// The default value is ColorWriteChannels.All.
+		Xna::ColorWriteChannels ColorWriteChannels2{ ColorWriteChannels::All };
+		//Gets or sets which color channels (RGBA) are enabled for writing during color blending. 
+		// The default value is ColorWriteChannels.All.
+		Xna::ColorWriteChannels ColorWriteChannels3{ ColorWriteChannels::All };
+		//Gets or sets a bitmask which defines which samples can be written during multisampling. The default is 0xffffffff.
+		int32_t MultiSampleMask{ static_cast<int32_t>(0xffffffff) };
+		//Gets or sets the four-component (RGBA) blend factor for alpha blending.
+		Color BlendFactor{ Color::White() };
+
+		constexpr bool operator==(BlendState const& other) const noexcept = default;
+
+		constexpr bool IsOpaque() const noexcept {
+			return ColorSourceBlend == Blend::One
+				&& ColorDestinationBlend == Blend::Zero
+				&& AlphaSourceBlend == Blend::One
+				&& AlphaDestinationBlend == Blend::Zero;
+		}
+
+		constexpr bool IsAlphaBlend() const noexcept {
+			return ColorSourceBlend == Blend::One
+				&& ColorDestinationBlend == Blend::InverseSourceAlpha
+				&& AlphaSourceBlend == Blend::One
+				&& AlphaDestinationBlend == Blend::InverseSourceAlpha;
+		}
+
+		constexpr bool IsAdditive() const noexcept {
+			return ColorSourceBlend == Blend::SourceAlpha
+				&& ColorDestinationBlend == Blend::One
+				&& AlphaSourceBlend == Blend::SourceAlpha
+				&& AlphaDestinationBlend == Blend::One;
+		}
+
+		constexpr bool IsNonPremultiplied() const noexcept {
+			return ColorSourceBlend == Blend::SourceAlpha
+				&& ColorDestinationBlend == Blend::InverseSourceAlpha
+				&& AlphaSourceBlend == Blend::SourceAlpha
+				&& AlphaDestinationBlend == Blend::InverseSourceAlpha;
+		}
+
+	private:
+		constexpr BlendState(Blend colorSrcBlend, Blend colorDestBlend, Blend alphaSrcBlend, Blend alphaDestBlend)
+			noexcept : ColorSourceBlend(colorSrcBlend), ColorDestinationBlend(colorDestBlend),
+			AlphaSourceBlend(alphaSrcBlend), AlphaDestinationBlend(alphaDestBlend) {}
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// DEPTH STENCIL STATE											//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Defines stencil buffer operations.
+	enum class StencilOperation
+	{
+		//Does not update the stencil-buffer entry. This is the default value.
+		Keep,
+		//Sets the stencil-buffer entry to 0.
+		Zero,
+		//Replaces the stencil-buffer entry with a reference value.
+		Replace,
+		//Increments the stencil-buffer entry, clamping to the maximum value.
+		IncrementSaturation,
+		//Decrements the stencil-buffer entry, clamping to 0.
+		DecrementSaturation,
+		//Inverts the bits in the stencil-buffer entry.
+		Invert,
+		//Increments the stencil-buffer entry, wrapping to 0 if the new value exceeds the maximum value.
+		Increment,
+		//Decrements the stencil-buffer entry, wrapping to the maximum value if the new value is less than 0.
+		Decrement,
+	};
+
+	//Defines comparison functions that can be chosen for alpha, stencil, or depth-buffer tests. 
+	enum class CompareFunction {
+		//Always fail the test.
+		Never,
+		//Accept the new pixel if its value is less than the value of the current pixel.
+		Less,
+		//Accept the new pixel if its value is equal to the value of the current pixel.
+		Equal,
+		//Accept the new pixel if its value is less than or equal to the value of the current pixel.
+		LessEqual,
+		//Accept the new pixel if its value is greater than the value of the current pixel. 
+		Greater,
+		//Accept the new pixel if its value does not equal the value of the current pixel.
+		NotEqual,
+		//Accept the new pixel if its value is greater than or equal to the value of the current pixel.
+		GreaterEqual,
+		//Always pass the test.
+		Always
+	};
+
+	//Contains depth-stencil state for the device. 
+	struct DepthStencilState {
+	public:
+		//Creates an instance of DepthStencilState with default values.
+		constexpr DepthStencilState() = default;
+
+		//A built-in state object with default settings for using a depth stencil buffer.
+		static constexpr DepthStencilState Default() {
+			return DepthStencilState(false, false);
+		}
+		//A built-in state object with settings for enabling a read-only depth stencil buffer.
+		static constexpr DepthStencilState DepthRead() {
+			return DepthStencilState(true, true);
+		}
+		//A built-in state object with settings for not using a depth stencil buffer.
+		static constexpr DepthStencilState None() {
+			return DepthStencilState(true, false);
+		}
+
+		//Gets or sets the stencil operation to perform if the stencil test passes and the depth-buffer test fails for a counterclockwise triangle.
+		//The default is StencilOperation.Keep. 
+		StencilOperation CounterClockwiseStencilDepthBufferFail{ StencilOperation::Keep };
+		//Gets or sets the stencil operation to perform if the stencil test fails for a counterclockwise triangle. 
+		//The default is StencilOperation.Keep.
+		StencilOperation CounterClockwiseStencilFail{ StencilOperation::Keep };
+		//Gets or sets the comparison function to use for counterclockwise stencil tests. The default is CompareFunction.Always. 
+		CompareFunction CounterClockwiseStencilFunction{ CompareFunction::Always };
+		//Gets or sets the stencil operation to perform if the stencil and depth-tests pass for a counterclockwise triangle. 
+		//The default is StencilOperation.Keep. 
+		StencilOperation CounterClockwiseStencilPass{ StencilOperation::Keep };
+		//Enables or disables depth buffering. The default is true.
+		bool DepthBufferEnable{ true };
+		//Gets or sets the comparison function for the depth-buffer test. The default is CompareFunction.LessEqual
+		CompareFunction DepthBufferFunction{ CompareFunction::LessEqual };
+		//Enables or disables writing to the depth buffer. The default is true. 
+		bool DepthBufferWriteEnable{ true };
+		//Specifies a reference value to use for the stencil test. The default is 0.
+		int32_t ReferenceStencil{ 0 };
+		//Gets or sets stencil enabling. The default is false.
+		bool StencilEnable{ false };
+		//Gets or sets the stencil operation to perform if the stencil test fails. The default is StencilOperation.Keep. 
+		StencilOperation StencilFail{ StencilOperation::Keep };
+		//Gets or sets the comparison function for the stencil test. The default is CompareFunction.Always. 
+		CompareFunction StencilFunction{ CompareFunction::Always };
+		//Gets or sets the mask applied to the reference value and each stencil buffer entry to determine the significant bits for the stencil test.
+		//The default mask is Int32.MaxValue. 
+		int32_t StencilMask{ 0x7FFFFFFF };
+		//Gets or sets the write mask applied to values written into the stencil buffer. The default mask is Int32.MaxValue. 
+		int32_t StencilWriteMask{ 0x7FFFFFFF };
+		//Gets or sets the stencil operation to perform if the stencil test passes. The default is StencilOperation.Keep. 
+		StencilOperation StencilPass{ StencilOperation::Keep };
+		//Gets or sets the stencil operation to perform if the stencil test passes and the depth-test fails. The default is StencilOperation.Keep. 
+		StencilOperation StencilDepthBufferFail{ StencilOperation::Keep };
+		//Enables or disables two-sided stenciling. The default is false.
+		bool TwoSidedStencilMode{ true };
+
+		constexpr bool operator==(DepthStencilState const& other) const noexcept = default;
+
+	private:
+		constexpr DepthStencilState(bool dbEnable, bool dbwEnable)
+			:DepthBufferEnable(dbEnable), DepthBufferWriteEnable(dbwEnable) {}
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// RASTERIZER STATE												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Defines winding orders that may be used to identify back faces for culling. 
+	enum class CullMode {
+		//Do not cull back faces. 
+		None,
+		//Cull back faces with clockwise vertices. 
+		CullClockwiseFace,
+		//Cull back faces with counterclockwise vertices. 
+		CullCounterClockwiseFace,
+	};
+
+	//Describes options for filling the vertices and lines that define a primitive. 
+	enum class FillMode
+	{
+		//Draw lines connecting the vertices that define a primitive face.
+		WireFrame,
+		//Draw solid faces for each primitive.
+		Solid,
+	};
+
+	//Contains rasterizer state, which determines how to convert vector data (shapes) into raster data (pixels). 
+	class RasterizerState {
+	public:
+		constexpr RasterizerState() = default;
+
+		//Specifies the conditions for culling or removing triangles. The default value is CullMode.CounterClockwise. 
+		Xna::CullMode CullMode{ Xna::CullMode::None };
+		//The fill mode, which defines how a triangle is filled during rendering. The default is FillMode.Solid. 
+		Xna::FillMode FillMode{ Xna::FillMode::Solid };
+		//Enables or disables multisample antialiasing. The default is true. 
+		bool MultiSampleAntiAlias{ true };
+		//Sets or retrieves the depth bias for polygons, which is the amount of bias to apply to the depth of a primitive
+		//to alleviate depth testing problems for primitives of similar depth. The default value is 0. 
+		float DepthBias{ 0 };
+		//Gets or sets a bias value that takes into account the slope of a polygon. This bias value is applied to coplanar primitives 
+		// to reduce aliasing and other rendering artifacts caused by z-fighting. The default is 0. 
+		float SlopeScaleDepthBias{ 0 };
+		//Enables or disables scissor testing. The default is false. 
+		bool ScissorTestEnable{ false };
+
+		//A built-in state object with settings for not culling any primitives.
+		static constexpr RasterizerState CullNone() {
+			return RasterizerState(Xna::CullMode::None, Xna::FillMode::Solid);
+		}
+		//A built-in state object with settings for culling primitives with clockwise winding order.
+		static constexpr RasterizerState CullClockwise() {
+			return RasterizerState(Xna::CullMode::CullClockwiseFace, Xna::FillMode::Solid);
+		}
+		//A built-in state object with settings for culling primitives with counter-clockwise winding order.
+		static constexpr RasterizerState CullCounterClockwise() {
+			return RasterizerState(Xna::CullMode::CullCounterClockwiseFace, Xna::FillMode::Solid);
+		}
+
+		constexpr bool operator==(RasterizerState const& other) const noexcept = default;
+
+	private:
+		constexpr RasterizerState(Xna::CullMode cullMode, Xna::FillMode fillMode)
+			: CullMode(cullMode), FillMode(fillMode) {}
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// SAMPLER STATE												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Defines filtering types during texture sampling. 
+	enum class TextureFilter {
+		//Use linear filtering.
+		Linear,
+		//Use point filtering.
+		Point,
+		//Use anisotropic filtering.
+		Anisotropic,
+		//Use linear filtering to shrink or expand, and point filtering between mipmap levels (mip).
+		LinearMipPoint,
+		//Use point filtering to shrink (minify) or expand (magnify), and linear filtering between mipmap levels.
+		PointMipLinear,
+		//Use linear filtering to shrink, point filtering to expand, and linear filtering between mipmap levels.
+		MinLinearMagPointMipLinear,
+		//Use linear filtering to shrink, point filtering to expand, and point filtering between mipmap levels.
+		MinLinearMagPointMipPoint,
+		//Use point filtering to shrink, linear filtering to expand, and linear filtering between mipmap levels.
+		MinPointMagLinearMipLinear,
+		//Use point filtering to shrink, linear filtering to expand, and point filtering between mipmap levels.
+		MinPointMagLinearMipPoint,
+	};
+
+	//Defines modes for addressing texels using texture coordinates that are outside of the typical range of 0.0 to 1.0.
+	enum class TextureAddressMode {
+		//Tile the texture at every integer junction.
+		//For example, for u values between 0 and 3, the texture is repeated three times; no mirroring is performed. 
+		Wrap,
+		//Similar to Wrap, except that the texture is flipped at every integer junction. 
+		//For u values between 0 and 1, for example, the texture is addressed normally; between 1 and 2, the texture is flipped (mirrored); between 2 and 3, the texture is normal again, and so on.
+		Mirror,
+		//Texture coordinates outside the range [0.0, 1.0] are set to the texture color at 0.0 or 1.0, respectively.
+		Clamp,
+		//Texture coordinates outside the range [0.0, 1.0] are set to the border color specified.
+		Border,
+	};
+
+	//Contains sampler state, which determines how to sample texture data. 
+	struct SamplerState {
+	public:
+		constexpr SamplerState() = default;
+
+		//Gets or sets the maximum anisotropy. The default value is 0.
+		uint32_t MaxAnisotropy{ 0 };
+		//Gets or sets the type of filtering during sampling.
+		TextureFilter Filter{ TextureFilter::Linear };
+		//Gets or sets the texture-address mode for the u-coordinate.
+		TextureAddressMode AddressU{ TextureAddressMode::Wrap };
+		//Gets or sets the texture-address mode for the v-coordinate.
+		TextureAddressMode AddressV{ TextureAddressMode::Wrap };
+		//Gets or sets the texture-address mode for the w-coordinate.
+		TextureAddressMode AddressW{ TextureAddressMode::Wrap };
+		//Gets or sets the mipmap LOD bias. The default value is 0. 
+		float MipMapLevelOfDetailBias{ 0 };
+		//Gets or sets the level of detail (LOD) index of the largest map to use. 
+		float MaxMipLevel{ 0 };
+		//Gets or sets the level of detail (LOD) index of the smaller map to use. 
+		float MinMipLevel{ 0 };
+
+		//Contains default state for point filtering and texture coordinate wrapping.
+		static constexpr SamplerState PointWrap() {
+			return SamplerState(TextureFilter::Point, TextureAddressMode::Wrap);
+		}
+		//Contains default state for point filtering and texture coordinate clamping.
+		static constexpr SamplerState PointClamp() {
+			return SamplerState(TextureFilter::Point, TextureAddressMode::Clamp);
+		}
+		//Contains default state for linear filtering and texture coordinate wrapping.
+		static constexpr SamplerState LinearWrap() {
+			return SamplerState(TextureFilter::Linear, TextureAddressMode::Wrap);
+		}
+		//Contains default state for linear filtering and texture coordinate clamping.
+		static constexpr SamplerState LinearClamp() {
+			return SamplerState(TextureFilter::Linear, TextureAddressMode::Clamp);
+		}
+		//Contains default state for anisotropic filtering and texture coordinate wrapping.
+		static constexpr SamplerState AnisotropicWrap() {
+			return SamplerState(TextureFilter::Anisotropic, TextureAddressMode::Wrap);
+		}
+		//Contains default state for anisotropic filtering and texture coordinate clamping.
+		static constexpr SamplerState AnisotropicClamp() {
+			return SamplerState(TextureFilter::Anisotropic, TextureAddressMode::Clamp);
+		}
+
+	private:
+		constexpr SamplerState(TextureFilter filter, TextureAddressMode uvw)
+			:Filter(filter), AddressU(uvw), AddressV(uvw), AddressW(uvw) {}
+
+		friend class SamplerStateCollection;
+		friend struct _SamplerState;
+	};
+
+	//Collection of SamplerState objects. 
+	class SamplerStateCollection : Collection<SamplerState> {
+	public:
+		SamplerStateCollection() = default;
+		SamplerStateCollection(size_t maxSamplers) : Collection(maxSamplers) {}
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// INDEX BUFFER													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Specifies special usage of the buffer contents.
+	enum class BufferUsage
+	{
+		//Indicates that the vertex buffer is not used.
+		None = 0,
+		//Indicates that the application only writes to the vertex buffer. 
+		//If specified, the driver chooses the best memory location for efficient writing and rendering. 
+		//Attempts to read from a write-only vertex buffer fail.
+		WriteOnly = 1,
+	};
+
+	enum class IndexElementSize
+	{
+		SixteenBits = 2,
+		ThirtyTwoBits = 4,
+	};
+
+	enum class SetDataOptions
+	{
+		None = 0,
+		Discard = 1,
+		NoOverwrite = 2,
+	};
+
+	// Forward declarations / stubs esperados da sua engine
+	class GraphicsDevice;
+	
+	class IndexBuffer {
+	public:		
+		IndexBuffer() = default;
+
+		IndexBuffer(GraphicsDevice& device, size_t sizeOfIndexType, size_t indexCount, Xna::BufferUsage usage)
+			: IndexBuffer(device,
+				sizeOfIndexType == 4 ? IndexElementSize::ThirtyTwoBits : IndexElementSize::SixteenBits,
+				indexCount, usage, false) {}
+
+		IndexBuffer(GraphicsDevice& device, Xna::IndexElementSize indexElementSize, size_t indexCount, Xna::BufferUsage usage)
+			: IndexBuffer(device, indexElementSize, indexCount, usage, false) {}
+
+		virtual ~IndexBuffer() = default;
+
+		// Equivalente ao GraphicsResource.Dispose() do XNA para liberação imediata
+		void Dispose() { m_impl.reset(); }
+		bool IsDisposed() const { return m_impl == nullptr; }
+
+		void Bind() const;
+
+		Xna::BufferUsage BufferUsage() const;
+		Xna::IndexElementSize IndexElementSize() const;
+		size_t IndexCount() const;
+
+		template<typename T>
+		void SetData(size_t offsetInBytes, std::span<const T> data, size_t startIndex, size_t elementCount) {
+			InternalSetData(offsetInBytes, data.data(), startIndex, elementCount, sizeof(T), SetDataOptions::None);
+		}
+
+		template<typename T>
+		void GetData(size_t offsetInBytes, std::span<T> data, size_t startIndex, size_t elementCount) const {
+			InternalGetData(offsetInBytes, data.data(), startIndex, elementCount, sizeof(T));
+		}
+
+		//Público para permitir poliformismo
+		struct Impl;
+	protected:
+		explicit IndexBuffer(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+
+		IndexBuffer(
+			GraphicsDevice& device,
+			Xna::IndexElementSize elementSize,
+			size_t indexCount,
+			Xna::BufferUsage usage,
+			bool isDynamic);
+
+		void InternalSetData(size_t offsetInBytes, const void* data, size_t startIndex, size_t elementCount, size_t dataElementSize, SetDataOptions options);
+		void InternalGetData(size_t offsetInBytes, void* data, size_t startIndex, size_t elementCount, size_t dataElementSize) const;
+
+		std::shared_ptr<Impl> m_impl;
+	};
+
+	class DynamicIndexBuffer final : public IndexBuffer {
+	public:
+		DynamicIndexBuffer() = default;
+
+		DynamicIndexBuffer(GraphicsDevice& graphicsDevice, size_t sizeOfIndexType, size_t indexCount, Xna::BufferUsage usage)
+			: IndexBuffer(graphicsDevice,
+				sizeOfIndexType == 4 ? IndexElementSize::ThirtyTwoBits : IndexElementSize::SixteenBits,
+				indexCount, usage, true) {}
+
+		DynamicIndexBuffer(GraphicsDevice& graphicsDevice, Xna::IndexElementSize indexElementSize, size_t indexCount, Xna::BufferUsage usage)
+			: IndexBuffer(graphicsDevice, indexElementSize, indexCount, usage, true) {}
+
+		template<typename T>
+		void SetData(size_t offsetInBytes, std::span<const T> data, size_t startIndex, size_t elementCount, SetDataOptions options) {
+			InternalSetData(offsetInBytes, data.data(), startIndex, elementCount, sizeof(T), options);
+		}
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// VERTEX BUFFER												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+
+
+	struct VertexDeclaration {
+		size_t VertexStride = 0;
+	};
+
+	class VertexBuffer {
+	public:
+		VertexBuffer() = default;
+
+		VertexBuffer(const Xna::GraphicsDevice& graphicsDevice, const Xna::VertexDeclaration& vertexDeclaration, size_t vertexCount, Xna::BufferUsage usage)
+			: VertexBuffer(graphicsDevice, vertexDeclaration, vertexCount, usage, false) {}
+
+		virtual ~VertexBuffer() = default;
+
+		Xna::BufferUsage BufferUsage() const;
+		size_t VertexCount() const;
+		const Xna::VertexDeclaration& VertexDeclaration() const;
+
+		void Bind(uint8_t stream = 0) const;
+
+		template<typename T>
+		void SetData(std::span<const T> data) {
+			SetDataInternal(0, data.data(), 0, data.size(), VertexDeclaration().VertexStride, SetDataOptions::None);
+		}
+
+		template<typename T>
+		void SetData(size_t offsetInBytes, std::span<const T> data, size_t startIndex, size_t elementCount, size_t vertexStride) {
+			SetDataInternal(offsetInBytes, data.data(), startIndex, elementCount, vertexStride, SetDataOptions::None);
+		}
+
+		template<typename T>
+		void GetData(size_t offsetInBytes, std::span<T> data, size_t startIndex, size_t elementCount, size_t vertexStride) const {
+			GetDataInternal(offsetInBytes, data.data(), startIndex, elementCount, vertexStride);
+		}
+
+		//Público para permitir poliformismo
+		struct Impl;
+	protected:
+		explicit VertexBuffer(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+
+		VertexBuffer(const Xna::GraphicsDevice& device, const Xna::VertexDeclaration& vertexDeclaration, size_t vertexCount, Xna::BufferUsage usage, bool isDynamic);
+				
+		void SetDataInternal(size_t offsetInBytes, const void* data, size_t startIndex, size_t elementCount, size_t vertexStride, SetDataOptions options);
+		void GetDataInternal(size_t offsetInBytes, void* data, size_t startIndex, size_t elementCount, size_t vertexStride) const;
+
+		std::shared_ptr<Impl> m_impl;
+	};
+
+	class DynamicVertexBuffer final : public VertexBuffer {
+	public:
+		DynamicVertexBuffer() = default;
+
+		DynamicVertexBuffer(const GraphicsDevice& graphicsDevice, const Xna::VertexDeclaration& vertexDeclaration, size_t vertexCount, Xna::BufferUsage usage)
+			: VertexBuffer(graphicsDevice, vertexDeclaration, vertexCount, usage, true) {}
+
+		~DynamicVertexBuffer() override = default;
+
+		template<typename T>
+		void SetData(std::span<const T> data, SetDataOptions options = SetDataOptions::Discard) {
+			SetDataInternal(0, data.data(), 0, data.size(), VertexDeclaration().VertexStride, options);
+		}
+
+		template<typename T>
+		void SetData(std::span<const T> data, size_t startIndex, size_t elementCount, SetDataOptions options) {
+			SetDataInternal(0, data.data(), startIndex, elementCount, VertexDeclaration().VertexStride, options);
+		}
+
+		template<typename T>
+		void SetData(size_t offsetInBytes, std::span<const T> data, size_t startIndex, size_t elementCount, size_t vertexStride, SetDataOptions options) {
+			SetDataInternal(offsetInBytes, data.data(), startIndex, elementCount, vertexStride, options);
+		}
+	};
+}
