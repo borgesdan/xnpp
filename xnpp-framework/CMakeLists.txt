@@ -8,7 +8,7 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Xna/Framework/Game/GameComponentCollection.cpp"
     "sources/Xna/Framework/Graphics/GraphicsResource.cpp"
     "sources/Xna/Framework/Graphics/Texture3D.cpp"
-    "sources/Xna/Framework/Graphics/Texture2D.cpp"        
+            
     "sources/Xna/Framework/Graphics/GraphicsDevice.cpp"
     "sources/Xna/Framework/Graphics/RenderTarget2D.cpp"
     "sources/Xna/Framework/Graphics/IndexBuffer.cpp"    
@@ -34,7 +34,7 @@ set(XNPP_PLATFORM_SRC
      
     "sources/Xna/Platform/Cross/Audio.cpp"
     "sources/Xna/Platform/Cross/Graphics/Device.cpp"
-    "sources/Xna/Platform/Cross/Graphics/Texture.cpp"
+    
     "sources/Xna/Platform/Cross/Graphics/SpriteBatch.cpp"
     "sources/Xna/Platform/Cross/Graphics/Adapter.cpp"
     "sources/Xna/Platform/Cross/Graphics/Buffer.cpp"

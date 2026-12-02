@@ -409,3 +409,138 @@ namespace Xna {
         return result;
     }
 }
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE2D													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    namespace {
+        bgfx::TextureFormat::Enum ToBgfxTextureFormat(SurfaceFormat format) {
+            switch (format) {
+            case SurfaceFormat::Color:           return bgfx::TextureFormat::RGBA8;
+            case SurfaceFormat::Bgr565:          return bgfx::TextureFormat::B5G6R5;
+            case SurfaceFormat::Bgra5551:        return bgfx::TextureFormat::BGR5A1;
+            case SurfaceFormat::Bgra4444:        return bgfx::TextureFormat::BGRA4;
+            case SurfaceFormat::Dxt1:            return bgfx::TextureFormat::BC1;
+            case SurfaceFormat::Dxt3:            return bgfx::TextureFormat::BC2;
+            case SurfaceFormat::Dxt5:            return bgfx::TextureFormat::BC3;
+            case SurfaceFormat::NormalizedByte2: return bgfx::TextureFormat::RG8S;
+            case SurfaceFormat::NormalizedByte4: return bgfx::TextureFormat::RGBA8S;
+            case SurfaceFormat::Rgba1010102:     return bgfx::TextureFormat::RGB10A2;
+            case SurfaceFormat::Rg32:            return bgfx::TextureFormat::RG16;
+            case SurfaceFormat::Rgba64:          return bgfx::TextureFormat::RGBA16;
+            case SurfaceFormat::Alpha8:          return bgfx::TextureFormat::A8;
+            case SurfaceFormat::Single:          return bgfx::TextureFormat::R32F;
+            case SurfaceFormat::Vector2:         return bgfx::TextureFormat::RG32F;
+            case SurfaceFormat::Vector4:         return bgfx::TextureFormat::RGBA32F;
+            case SurfaceFormat::HalfSingle:      return bgfx::TextureFormat::R16F;
+            case SurfaceFormat::HalfVector2:     return bgfx::TextureFormat::RG16F;
+            case SurfaceFormat::HalfVector4:
+            case SurfaceFormat::HdrBlendable:    return bgfx::TextureFormat::RGBA16F;
+            default:
+                XNPP_CORE_ASSERT(false, "SurfaceFormat nao mapeado para bgfx.");
+                return bgfx::TextureFormat::Unknown;
+            }
+        }
+    }
+
+    BgfxTexture2DImpl::~BgfxTexture2DImpl() {
+        if (bgfx::isValid(m_handle)) {
+            bgfx::destroy(m_handle);
+        }
+    }
+
+    void BgfxTexture2DImpl::Init() {
+        m_levelCount = m_mipMap ? CalculateMipLevels(m_width, m_height) : 1;
+        const size_t texelSize = GetFormatBytesPerPixel(m_format);
+
+        // Aloca os buffers de CPU para cada nivel de mipmap
+        // Só aloca cópia espelho na RAM se o usuário habilitar leitura via BufferUsage::None
+        if (m_usage == BufferUsage::None) {
+            const size_t texelSize = GetFormatBytesPerPixel(m_format);
+            m_mipBuffers.resize(m_levelCount);
+
+            for (int32_t level = 0; level < m_levelCount; ++level) {
+                const size_t w = std::max<size_t>(1, m_width >> level);
+                const size_t h = std::max<size_t>(1, m_height >> level);
+                m_mipBuffers[level].resize(w * h * texelSize, 0);
+            }
+        }
+
+        // Passar nullptr no ultimo parametro cria uma textura mutavel no bgfx
+        m_handle = bgfx::createTexture2D(
+            static_cast<uint16_t>(m_width),
+            static_cast<uint16_t>(m_height),
+            m_mipMap,
+            1, // numLayers
+            ToBgfxTextureFormat(m_format),
+            BGFX_TEXTURE_NONE,
+            nullptr
+        );
+
+        XNPP_CORE_ASSERT(bgfx::isValid(m_handle), "Falha ao criar Texture2D no bgfx.");
+    }
+
+    void BgfxTexture2DImpl::Bind(uint8_t stage, uint16_t samplerHandle) const {
+        XNPP_CORE_ASSERT(bgfx::isValid(m_handle), "Tentativa de fazer Bind em Texture2D invalida.");
+        bgfx::UniformHandle uniform{ samplerHandle };
+        bgfx::setTexture(stage, uniform, m_handle);
+    }
+
+    void BgfxTexture2DImpl::SetData(
+        size_t level, const Rectangle* rect,
+        const void* data, size_t startIndex,
+        size_t elementCount, size_t dataElementSize) {
+
+        XNPP_CORE_ASSERT(data != nullptr, "Ponteiro de dados nulo.");
+        XNPP_CORE_ASSERT(level < static_cast<size_t>(m_levelCount), "Nivel de mipmap fora dos limites.");
+        XNPP_CORE_ASSERT(bgfx::isValid(m_handle), "Texture2D invalida.");
+
+        const size_t mipWidth = std::max<size_t>(1, m_width >> level);
+        const size_t mipHeight = std::max<size_t>(1, m_height >> level);
+        const size_t texelSize = GetFormatBytesPerPixel(m_format);
+        const size_t copyBytes = elementCount * dataElementSize;
+
+        const Rectangle targetRect = rect ? *rect : Rectangle{ 0, 0, static_cast<int32_t>(mipWidth), static_cast<int32_t>(mipHeight) };
+
+        XNPP_CORE_ASSERT(targetRect.X >= 0 && targetRect.Y >= 0, "Rectangle fora dos limites.");
+        XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.X + targetRect.Width) <= mipWidth, "Rectangle excede largura.");
+        XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.Y + targetRect.Height) <= mipHeight, "Rectangle excede altura.");
+        XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.Width * targetRect.Height) * texelSize == copyBytes, "Tamanho dos dados incompativel com o Rectangle.");
+
+        const uint8_t* srcPtr = static_cast<const uint8_t*>(data) + (startIndex * dataElementSize);
+        const size_t rowBytes = static_cast<size_t>(targetRect.Width) * texelSize;
+
+        // 1. Atualiza a cópia espelho apenas se BufferUsage::None estiver ativo
+        if (m_usage == BufferUsage::None) {
+            auto& dstMip = m_mipBuffers[level];
+            if (!rect || (targetRect.X == 0 && targetRect.Y == 0 &&
+                static_cast<size_t>(targetRect.Width) == mipWidth &&
+                static_cast<size_t>(targetRect.Height) == mipHeight)) {
+                std::memcpy(dstMip.data(), srcPtr, copyBytes);
+            }
+            else {
+                const size_t dstPitch = mipWidth * texelSize;
+                for (int32_t y = 0; y < targetRect.Height; ++y) {
+                    const size_t dstOffset = ((targetRect.Y + y) * dstPitch) + (targetRect.X * texelSize);
+                    const size_t srcOffset = y * rowBytes;
+                    std::memcpy(dstMip.data() + dstOffset, srcPtr + srcOffset, rowBytes);
+                }
+            }
+        }
+
+        // 2. Envia os dados atualizados para a GPU via bgfx
+        const bgfx::Memory* mem = bgfx::copy(srcPtr, static_cast<uint32_t>(copyBytes));
+        bgfx::updateTexture2D(
+            m_handle,
+            0, // layer
+            static_cast<uint8_t>(level),
+            static_cast<uint16_t>(targetRect.X),
+            static_cast<uint16_t>(targetRect.Y),
+            static_cast<uint16_t>(targetRect.Width),
+            static_cast<uint16_t>(targetRect.Height),
+            mem,
+            static_cast<uint16_t>(rowBytes)
+        );
+    }
+}

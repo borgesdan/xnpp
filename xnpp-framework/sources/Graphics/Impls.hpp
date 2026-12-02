@@ -1,4 +1,8 @@
 #include <Xna/Framework/Graphics/Graphics.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <vector>
 
 //////////////////////////////////////////////////////////////////
 // INDEX BUFFER													//
@@ -77,4 +81,114 @@ namespace Xna {
         AdapterDescription m_description;
         DisplayModeCollection m_supportedDisplayModes;
     };
+}
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE2D													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct Texture2D::Impl {
+		virtual ~Impl() = default;
+
+		virtual void Init() = 0;
+		virtual void Bind(uint8_t stage, uint16_t samplerHandle) const = 0;
+
+		virtual void SetData(
+			size_t level, const Rectangle* rect,
+			const void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) = 0;
+
+		virtual void GetData(
+			size_t level, const Rectangle* rect,
+			void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) const {
+
+			XNPP_CORE_ASSERT(m_usage == BufferUsage::None, "Nao e possivel chamar GetData em uma Texture2D criada com BufferUsage::WriteOnly.");
+			XNPP_CORE_ASSERT(data != nullptr, "Ponteiro de destino nulo.");
+			XNPP_CORE_ASSERT(level < m_mipBuffers.size(), "Nivel de mipmap invalido.");
+
+			XNPP_CORE_ASSERT(data != nullptr, "Ponteiro de destino nulo.");
+			XNPP_CORE_ASSERT(level < m_mipBuffers.size(), "Nivel de mipmap invalido.");
+
+			const size_t mipWidth = std::max<size_t>(1, m_width >> level);
+			const size_t mipHeight = std::max<size_t>(1, m_height >> level);
+			const size_t texelSize = GetFormatBytesPerPixel(m_format);
+			const size_t copyBytes = elementCount * dataElementSize;
+
+			const Rectangle targetRect = rect ? *rect : Rectangle{ 0, 0, static_cast<int32_t>(mipWidth), static_cast<int32_t>(mipHeight) };
+			XNPP_CORE_ASSERT(targetRect.X >= 0 && targetRect.Y >= 0, "Rectangle fora dos limites.");
+			XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.X + targetRect.Width) <= mipWidth, "Rectangle excede largura do mip.");
+			XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.Y + targetRect.Height) <= mipHeight, "Rectangle excede altura do mip.");
+			XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.Width * targetRect.Height) * texelSize == copyBytes, "Tamanho de destino incompativel com o Rectangle.");
+
+			uint8_t* dstPtr = static_cast<uint8_t*>(data) + (startIndex * dataElementSize);
+			const auto& srcMip = m_mipBuffers[level];
+
+			// Se for a textura inteira, copia em bloco unico
+			if (!rect || (targetRect.X == 0 && targetRect.Y == 0 &&
+				static_cast<size_t>(targetRect.Width) == mipWidth &&
+				static_cast<size_t>(targetRect.Height) == mipHeight)) {
+				std::memcpy(dstPtr, srcMip.data(), copyBytes);
+				return;
+			}
+
+			// Copia linha por linha para sub-retangulos
+			const size_t srcPitch = mipWidth * texelSize;
+			const size_t rowBytes = static_cast<size_t>(targetRect.Width) * texelSize;
+
+			for (int32_t y = 0; y < targetRect.Height; ++y) {
+				const size_t srcOffset = ((targetRect.Y + y) * srcPitch) + (targetRect.X * texelSize);
+				const size_t dstOffset = y * rowBytes;
+				std::memcpy(dstPtr + dstOffset, srcMip.data() + srcOffset, rowBytes);
+			}
+		}
+
+		static size_t GetFormatBytesPerPixel(SurfaceFormat format) {
+			switch (format) {
+			case SurfaceFormat::Alpha8:
+				return 1;
+			case SurfaceFormat::Bgr565:
+			case SurfaceFormat::Bgra5551:
+			case SurfaceFormat::Bgra4444:
+			case SurfaceFormat::NormalizedByte2:
+			case SurfaceFormat::HalfSingle:
+				return 2;
+			case SurfaceFormat::Color:
+			case SurfaceFormat::NormalizedByte4:
+			case SurfaceFormat::Rgba1010102:
+			case SurfaceFormat::Rg32:
+			case SurfaceFormat::Single:
+			case SurfaceFormat::HalfVector2:
+				return 4;
+			case SurfaceFormat::Rgba64:
+			case SurfaceFormat::Vector2:
+			case SurfaceFormat::HalfVector4:
+				return 8;
+			case SurfaceFormat::Vector4:
+			case SurfaceFormat::HdrBlendable:
+				return 16;
+			default:
+				XNPP_CORE_ASSERT(false, "SurfaceFormat nao suportado para calculo linear de bytes.");
+				return 4;
+			}
+		}
+
+		static int32_t CalculateMipLevels(size_t width, size_t height) {
+			int32_t levels = 1;
+			while (width > 1 || height > 1) {
+				width = std::max<size_t>(1, width >> 1);
+				height = std::max<size_t>(1, height >> 1);
+				++levels;
+			}
+			return levels;
+		}
+
+		size_t m_width{ 0 };
+		size_t m_height{ 0 };
+		bool m_mipMap{ false };
+		int32_t m_levelCount{ 1 };
+		Xna::BufferUsage m_usage{ BufferUsage::WriteOnly };
+		SurfaceFormat m_format{ SurfaceFormat::Color };
+		std::vector<std::vector<uint8_t>> m_mipBuffers;
+	};
 }

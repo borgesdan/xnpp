@@ -1,16 +1,16 @@
 #pragma once
 
 #include <cstdint>
-#include <vector>
 #include <span>
 #include <string>
-#include <Xna/Framework/Color.hpp>
+#include <vector>
 #include <Xna/CSharp/Collection.hpp>
+#include <Xna/CSharp/IO.hpp>
+#include <Xna/Framework/Color.hpp>
 #include <Xna/Framework/MathHelper.hpp>
 #include <Xna/Framework/MathTypes.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
 #include <Xna/Macros/Utils.hpp>
-#include <Xna/CSharp/Collection.hpp>
 
 //////////////////////////////////////////////////////////////////
 // ENUMS														//
@@ -666,18 +666,18 @@ namespace Xna {
 
 	// Forward declarations / stubs esperados da sua engine
 	class GraphicsDevice;
-	
+
 	//Describes the rendering order of the vertices in a vertex buffer.
 	class IndexBuffer {
-	public:		
+	public:
 		IndexBuffer() = default;
 
-		IndexBuffer(GraphicsDevice& device, size_t sizeOfIndexType, size_t indexCount, Xna::BufferUsage usage)
+		IndexBuffer(GraphicsDevice& device, size_t sizeOfIndexType, size_t indexCount, Xna::BufferUsage usage = Xna::BufferUsage::WriteOnly)
 			: IndexBuffer(device,
 				sizeOfIndexType == 4 ? IndexElementSize::ThirtyTwoBits : IndexElementSize::SixteenBits,
 				indexCount, usage, false) {}
 
-		IndexBuffer(GraphicsDevice& device, Xna::IndexElementSize indexElementSize, size_t indexCount, Xna::BufferUsage usage)
+		IndexBuffer(GraphicsDevice& device, Xna::IndexElementSize indexElementSize, size_t indexCount, Xna::BufferUsage usage = Xna::BufferUsage::WriteOnly)
 			: IndexBuffer(device, indexElementSize, indexCount, usage, false) {}
 
 		virtual ~IndexBuffer() = default;
@@ -705,7 +705,7 @@ namespace Xna {
 		//Público para permitir poliformismo
 		struct Impl;
 		explicit IndexBuffer(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
-	
+
 	protected:
 		IndexBuffer(
 			GraphicsDevice& device,
@@ -726,12 +726,12 @@ namespace Xna {
 	public:
 		DynamicIndexBuffer() = default;
 
-		DynamicIndexBuffer(GraphicsDevice& graphicsDevice, size_t sizeOfIndexType, size_t indexCount, Xna::BufferUsage usage)
+		DynamicIndexBuffer(GraphicsDevice& graphicsDevice, size_t sizeOfIndexType, size_t indexCount, Xna::BufferUsage usage = Xna::BufferUsage::WriteOnly)
 			: IndexBuffer(graphicsDevice,
 				sizeOfIndexType == 4 ? IndexElementSize::ThirtyTwoBits : IndexElementSize::SixteenBits,
 				indexCount, usage, true) {}
 
-		DynamicIndexBuffer(GraphicsDevice& graphicsDevice, Xna::IndexElementSize indexElementSize, size_t indexCount, Xna::BufferUsage usage)
+		DynamicIndexBuffer(GraphicsDevice& graphicsDevice, Xna::IndexElementSize indexElementSize, size_t indexCount, Xna::BufferUsage usage = Xna::BufferUsage::WriteOnly)
 			: IndexBuffer(graphicsDevice, indexElementSize, indexCount, usage, true) {}
 
 		template<typename T>
@@ -832,7 +832,7 @@ namespace Xna {
 	struct VertexElementValidator {
 		XNPP_STATIC_CLASS(VertexElementValidator)
 
-		static constexpr size_t GetTypeSize(VertexElementFormat format) noexcept {
+			static constexpr size_t GetTypeSize(VertexElementFormat format) noexcept {
 			switch (format)
 			{
 			case VertexElementFormat::Single:
@@ -888,7 +888,7 @@ namespace Xna {
 	};
 
 	//A vertex declaration, which defines per-vertex data.
-	class VertexDeclaration {	
+	class VertexDeclaration {
 	public:
 		//Initializes a new instance of the VertexDeclaration class.
 		constexpr VertexDeclaration() = default;
@@ -901,7 +901,7 @@ namespace Xna {
 
 		//Initializes a new instance of the VertexDeclaration class.
 		constexpr VertexDeclaration(std::vector<VertexElement> elements)
-			: elements(std::move(elements)), vertexStride(VertexElementValidator::GetVertexStride(this->elements)) {	
+			: elements(std::move(elements)), vertexStride(VertexElementValidator::GetVertexStride(this->elements)) {
 			VertexElementValidator::Validate(vertexStride, this->elements);
 		}
 
@@ -923,7 +923,7 @@ namespace Xna {
 	concept VertexType = requires {
 		{ T::GetVertexDeclaration() } -> std::convertible_to<const Xna::VertexDeclaration&>;
 	};
-	
+
 	// VertexPositionColor (16 bytes)
 	// Describes a custom vertex format structure that contains position and color information.
 	struct VertexPositionColor {
@@ -950,7 +950,7 @@ namespace Xna {
 	};
 
 	static_assert(sizeof(VertexPositionColor) == 16, "VertexPositionColor deve ter exatamente 16 bytes (sem padding).");
-		
+
 	// VertexPositionColorTexture (24 bytes)
 	// Describes a custom vertex format structure that contains position, color, and one set of texture coordinates.
 	struct VertexPositionColorTexture {
@@ -978,7 +978,7 @@ namespace Xna {
 	};
 
 	static_assert(sizeof(VertexPositionColorTexture) == 24, "VertexPositionColorTexture deve ter exatamente 24 bytes (sem padding).");
-		
+
 	// VertexPositionNormalTexture (32 bytes)
 	// Describes a custom vertex format structure that contains position, normal data, and one set of texture coordinates.
 	struct VertexPositionNormalTexture {
@@ -1006,7 +1006,7 @@ namespace Xna {
 	};
 
 	static_assert(sizeof(VertexPositionNormalTexture) == 32, "VertexPositionNormalTexture deve ter exatamente 32 bytes (sem padding).");
-		
+
 	// VertexPositionTexture (20 bytes)
 	// Describes a custom vertex format structure that contains position and one set of texture coordinates.
 	struct VertexPositionTexture {
@@ -1038,7 +1038,7 @@ namespace Xna {
 	public:
 		VertexBuffer() = default;
 
-		VertexBuffer(const Xna::GraphicsDevice& graphicsDevice, const Xna::VertexDeclaration& vertexDeclaration, size_t vertexCount, Xna::BufferUsage usage)
+		VertexBuffer(const Xna::GraphicsDevice& graphicsDevice, const Xna::VertexDeclaration& vertexDeclaration, size_t vertexCount, Xna::BufferUsage usage = Xna::BufferUsage::WriteOnly)
 			: VertexBuffer(graphicsDevice, vertexDeclaration, vertexCount, usage, false) {}
 
 		virtual ~VertexBuffer() = default;
@@ -1067,10 +1067,10 @@ namespace Xna {
 		//Público para permitir poliformismo
 		struct Impl;
 		explicit VertexBuffer(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
-	
+
 	protected:
 		VertexBuffer(const Xna::GraphicsDevice& device, const Xna::VertexDeclaration& vertexDeclaration, size_t vertexCount, Xna::BufferUsage usage, bool isDynamic);
-				
+
 		void SetDataInternal(size_t offsetInBytes, const void* data, size_t startIndex, size_t elementCount, size_t vertexStride, SetDataOptions options);
 		void GetDataInternal(size_t offsetInBytes, void* data, size_t startIndex, size_t elementCount, size_t vertexStride) const;
 
@@ -1124,7 +1124,7 @@ namespace Xna {
 		size_t InstanceFrequency() const noexcept { return instanceFrequency; }
 
 	private:
-		Xna::VertexBuffer* vertexBuffer{nullptr};
+		Xna::VertexBuffer* vertexBuffer{ nullptr };
 		uint32_t vertexOffset{ 0 };
 		uint32_t instanceFrequency{ 0 };
 	};
@@ -1141,7 +1141,7 @@ namespace Xna {
 		constexpr DisplayMode(int32_t width, int32_t height, SurfaceFormat format) : Width(width), Height(height), Format(format) {}
 
 		//Gets the aspect ratio used by the graphics device.
-		constexpr float AspectRatio() const noexcept{
+		constexpr float AspectRatio() const noexcept {
 			if (Height == 0 || Width == 0)
 				return 0;
 
@@ -1196,7 +1196,7 @@ namespace Xna {
 		//Gets the current display mode.
 		DisplayMode CurrentDisplayMode() const;
 		//Gets the default adapter. 
-		static GraphicsAdapter* DefaultAdapter();		
+		static GraphicsAdapter* DefaultAdapter();
 		//Determines if the graphics adapter is in widescreen mode.
 		bool IsWideScreen() const {
 			return CurrentDisplayMode().AspectRatio() > 1.6000000238418579;
@@ -1215,7 +1215,7 @@ namespace Xna {
 
 		struct Impl;
 		explicit GraphicsAdapter(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
-	
+
 	private:
 		std::shared_ptr<Impl> m_impl;
 	};
@@ -1226,7 +1226,7 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 namespace Xna {
 	//Defines flags that describe the relationship between the adapter refresh rate and the rate at which Present operations are completed. 
-	enum class PresentInterval {
+	enum class PresentationInterval {
 		//Equivalent to setting One.
 		Default,
 		//The driver waits for the vertical retrace period (the runtime will beam trace to prevent tearing).
@@ -1242,6 +1242,7 @@ namespace Xna {
 		//This option is always available for both windowed and full-screen swap chains.
 		Immediate
 	};
+
 	//Contains presentation parameters. 
 	struct PresentationParameters {
 		//Gets or sets a value indicating the width of the new swap chain's back buffer.
@@ -1257,10 +1258,124 @@ namespace Xna {
 		//Gets or sets a value indicating the number of sample locations during multisampling.
 		int32_t MultiSampleCount{ 0 };
 		//Gets or sets the maximum rate at which the swap chain's back buffers can be presented to the front buffer.
-		PresentInterval PresentationInterval{ PresentInterval::Default };
+		Xna::PresentationInterval PresentationInterval{ Xna::PresentationInterval::Default };
 		//Gets or sets the depth stencil data format.
 		DepthFormat DepthStencilFormat{ DepthFormat::None };
 
 		constexpr bool operator==(const PresentationParameters& other) const noexcept = default;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE2D													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Represents a texture resource. 
+	class Texture {
+	public:
+		virtual ~Texture() = default;
+
+		//Gets the format of the texture data.
+		virtual SurfaceFormat Format() const { return SurfaceFormat::Color; }
+		//Gets the number of texture levels in a multilevel texture. 
+		virtual int32_t LevelCount() const { return 0; }
+
+	protected:
+		Texture() = default;
+	};
+
+	//Represents a 2D grid of texels. 
+	class Texture2D final : public Texture {
+	public:
+		Texture2D() = default;
+		//Creates a new instance of this object.
+		Texture2D(GraphicsDevice& device, size_t width, size_t height, Xna::BufferUsage usage = BufferUsage::WriteOnly)
+			: Texture2D(device, width, height, false, SurfaceFormat::Color, usage) {}
+		//Creates a new instance of this object.
+		Texture2D(GraphicsDevice& device, size_t width, size_t height, bool mipMap, SurfaceFormat format, Xna::BufferUsage usage = BufferUsage::WriteOnly);
+
+		~Texture2D() override {}
+
+		void Bind(uint8_t stage, uint16_t samplerHandle) const;
+		Xna::BufferUsage BufferUsage() const;
+
+		//Gets the format of the texture data.
+		SurfaceFormat Format() const override;
+		//Gets the number of texture levels in a multilevel texture. 
+		int32_t LevelCount() const override;
+
+		//Gets the size of this resource.
+		Rectangle Bounds() const;
+		//Gets the height of this texture resource, in pixels.
+		size_t Height() const;
+		//Gets the width of this texture resource, in pixels.
+		size_t Width() const;
+
+		//Gets a copy of 2D texture data.
+		template <typename T>
+		void GetData(std::span<T> data) { GetData(data, 0, data.size()); }
+
+		//Gets a copy of 2D texture data, specifying a start index and number of elements.
+		template <typename T>
+		void GetData(std::span<T> data, size_t startIndex, size_t elementCount) {
+			GetData(0, std::nullopt, data, startIndex, elementCount);
+		}
+
+		//Gets a copy of 2D texture data, specifying a mimap level, source rectangle, start index, and number of elements.
+		template <typename T>
+		void GetData(size_t level, const Rectangle* rect, std::span<T> data, size_t startIndex, size_t elementCount) {	
+			InternalGetData(level, rect, data.data(), startIndex, elementCount, sizeof(T));
+		}
+
+		//Sets data to the texture.
+		template <typename T>
+		void SetData(std::span<T> const& data) {
+			SetData(data, 0, data.size());
+		}
+
+		//Sets data to the texture.
+		template <typename T>
+		void SetData(std::span<T> const& data, size_t startIndex, size_t elementCount) {
+			SetData(0, std::nullopt, data, startIndex, elementCount);
+		}
+
+		//Sets 2D texture data, specifying a mipmap level, source rectangle, start index, and number of elements.
+		template <typename T>
+		void SetData(size_t level, const Rectangle* rect, std::vector<T> const& data, size_t startIndex, size_t elementCount) {
+			InternalSetData(level, rect, data.data(), startIndex, elementCount, sizeof(T));
+		}
+
+		//Saves texture data as a .jpg.
+		void SaveAsJpeg(Stream& stream, size_t width, size_t height);
+		//Saves texture data as a .png.
+		void SaveAsPng(Stream& stream, size_t width, size_t height);
+
+		//Loads texture data from a stream. 
+		static Texture2D FromStream(GraphicsDevice* device, Stream& stream) { 
+			return FromStream(device, stream, 0, 0, false); 
+		}
+
+		//Loads texture data from a data. 
+		static Texture2D FromStream(GraphicsDevice* device, Stream& stream, size_t width, size_t height, bool zoom);
+
+		struct Impl;
+		Texture2D(std::shared_ptr<Impl> impl) : impl(std::move(impl)) {}
+
+	private:
+		void InternalSetData(
+			size_t level, const Rectangle* rect,
+			const void* data,
+			size_t startIndex,
+			size_t elementCount,
+			size_t dataElementSize);
+
+		void InternalGetData(
+			size_t level, const Rectangle* rect,
+			void* data,
+			size_t startIndex,
+			size_t elementCount,
+			size_t dataElementSize) const;
+
+		std::shared_ptr<Impl> impl;
 	};
 }

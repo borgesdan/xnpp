@@ -60,3 +60,22 @@ namespace Xna {
         bool m_hardwareInfoLoaded{ false };
     };
 }
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE2D													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    struct BgfxTexture2DImpl final : Texture2D::Impl {
+        ~BgfxTexture2DImpl() override;
+
+        void Init() override;
+        void Bind(uint8_t stage, uint16_t samplerHandle) const override;
+
+        void SetData(
+            size_t level, const Rectangle* rect,
+            const void* data, size_t startIndex,
+            size_t elementCount, size_t dataElementSize) override;
+
+        bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
+    };
+}

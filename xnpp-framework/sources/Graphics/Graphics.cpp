@@ -146,3 +146,80 @@ namespace Xna {
         return m_impl->m_description;
     }
 }
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE2D													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    Texture2D::Texture2D(GraphicsDevice& /*device*/, size_t width, size_t height, bool mipMap, SurfaceFormat format, Xna::BufferUsage usage) {
+        auto bgfxImpl = std::make_shared<BgfxTexture2DImpl>();
+        bgfxImpl->m_width = width;
+        bgfxImpl->m_height = height;
+        bgfxImpl->m_mipMap = mipMap;
+        bgfxImpl->m_format = format;
+        bgfxImpl->m_usage = usage;
+        bgfxImpl->Init();
+
+        impl = std::move(bgfxImpl);
+    }
+
+    SurfaceFormat Texture2D::Format() const {
+        return impl ? impl->m_format : SurfaceFormat::Unknown;
+    }
+
+    int32_t Texture2D::LevelCount() const {
+        return impl ? impl->m_levelCount : 0;
+    }
+
+    Rectangle Texture2D::Bounds() const {
+        return impl ? Rectangle{ 0, 0, static_cast<int32_t>(impl->m_width), static_cast<int32_t>(impl->m_height) } : Rectangle{};
+    }
+
+    size_t Texture2D::Width() const {
+        return impl ? impl->m_width : 0;
+    }
+
+    size_t Texture2D::Height() const {
+        return impl ? impl->m_height : 0;
+    }
+
+    void Texture2D::Bind(uint8_t stage, uint16_t samplerHandle) const {
+        if (impl) {
+            impl->Bind(stage, samplerHandle);
+        }
+    }
+
+    Xna::BufferUsage Texture2D::BufferUsage() const {
+        return impl ? impl->m_usage : BufferUsage::WriteOnly;
+    }
+
+    void Texture2D::InternalSetData(
+        size_t level, const Rectangle* rect,
+        const void* data, size_t startIndex,
+        size_t elementCount, size_t dataElementSize) {
+        XNPP_CORE_ASSERT(impl != nullptr, "Texture2D nao inicializada ou ja descartada.");
+        impl->SetData(level, rect, data, startIndex, elementCount, dataElementSize);
+    }
+
+    void Texture2D::InternalGetData(
+        size_t level, const Rectangle* rect,
+        void* data, size_t startIndex,
+        size_t elementCount, size_t dataElementSize) const {
+        XNPP_CORE_ASSERT(impl != nullptr, "Texture2D nao inicializada ou ja descartada.");
+        impl->GetData(level, rect, data, startIndex, elementCount, dataElementSize);
+    }
+
+    // Pendentes (podem usar stb_image / stb_image_write posteriormente)
+    void Texture2D::SaveAsJpeg(Stream& /*stream*/, size_t /*width*/, size_t /*height*/) {
+        XNPP_CORE_ASSERT(false, "Texture2D::SaveAsJpeg ainda nao implementado.");
+    }
+
+    void Texture2D::SaveAsPng(Stream& /*stream*/, size_t /*width*/, size_t /*height*/) {
+        XNPP_CORE_ASSERT(false, "Texture2D::SaveAsPng ainda nao implementado.");
+    }
+
+    Texture2D Texture2D::FromStream(GraphicsDevice* /*device*/, Stream& /*stream*/, size_t /*width*/, size_t /*height*/, bool /*zoom*/) {
+        XNPP_CORE_ASSERT(false, "Texture2D::FromStream ainda nao implementado.");
+        return Texture2D{};
+    }
+}
