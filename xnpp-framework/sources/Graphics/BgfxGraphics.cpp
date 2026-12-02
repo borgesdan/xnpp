@@ -140,9 +140,9 @@ namespace Xna {
         XNPP_CORE_ASSERT(data != nullptr, "O ponteiro de dados nao pode ser nulo.");
         XNPP_CORE_ASSERT(elementCount > 0, "elementCount deve ser maior que zero.");
 
-        const size_t stride = (vertexStride == 0) ? m_vertexDeclaration.VertexStride : vertexStride;
+        const size_t stride = (vertexStride == 0) ? m_vertexDeclaration.VertexStride() : vertexStride;
         const size_t byteLength = elementCount * stride;
-        const size_t totalBufferBytes = m_vertexCount * m_vertexDeclaration.VertexStride;
+        const size_t totalBufferBytes = m_vertexCount * m_vertexDeclaration.VertexStride();
 
         XNPP_CORE_ASSERT(offsetInBytes % stride == 0, "offsetInBytes deve ser multiplo do VertexStride.");
         XNPP_CORE_ASSERT(offsetInBytes + byteLength <= totalBufferBytes, "Escrita alem do tamanho do VertexBuffer.");

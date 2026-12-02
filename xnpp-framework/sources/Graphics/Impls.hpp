@@ -48,7 +48,7 @@ namespace Xna {
             size_t elementCount, size_t vertexStride) const {
             XNPP_CORE_ASSERT(m_usage != BufferUsage::WriteOnly, "Nao e possivel chamar GetData em buffer WriteOnly.");
 
-            const size_t stride = (vertexStride == 0) ? m_vertexDeclaration.VertexStride : vertexStride;
+            const size_t stride = (vertexStride == 0) ? m_vertexDeclaration.VertexStride() : vertexStride;
             const size_t copyBytes = elementCount * stride;
             XNPP_CORE_ASSERT(offsetInBytes + copyBytes <= m_cpuShadowBuffer.size(), "Leitura alem do tamanho do VertexBuffer.");
 

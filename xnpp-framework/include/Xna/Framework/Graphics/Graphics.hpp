@@ -8,6 +8,7 @@
 #include <Xna/CSharp/Collection.hpp>
 #include <Xna/Framework/MathHelper.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
+#include <Xna/Macros/Utils.hpp>
 
 //////////////////////////////////////////////////////////////////
 // VIEWPORT														//
@@ -657,10 +658,173 @@ namespace Xna {
 // VERTEX BUFFER												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
+	//Defines vertex element formats.
+	enum class VertexElementFormat
+	{
+		//Single - component, 32 - bit floating - point, expanded to(float, 0, 0, 1).
+		Single,
+		//Two-component, 32-bit floating-point, expanded to (float, Float32 value, 0, 1).
+		Vector2,
+		//Three-component, 32-bit floating point, expanded to (float, float, float, 1).
+		Vector3,
+		//Four-component, 32-bit floating point, expanded to (float, float, float, float).
+		Vector4,
+		//Four-component, packed, unsigned byte, mapped to 0 to 1 range. Input is in Int32 format (ARGB) expanded to (R, G, B, A).
+		Color,
+		//Four-component, unsigned byte.
+		Byte4,
+		//Two-component, signed short expanded to (value, value, 0, 1).
+		Short2,
+		//Four-component, signed short expanded to (value, value, value, value).
+		Short4,
+		//Normalized, two-component, signed short, expanded to (first short/32767.0, second short/32767.0, 0, 1). This type is valid for vertex shader version 2.0 or higher.
+		NormalizedShort2,
+		//Normalized, four-component, signed short, expanded to (first short/32767.0, second short/32767.0, third short/32767.0, fourth short/32767.0). This type is valid for vertex shader version 2.0 or higher.
+		NormalizedShort4,
+		//Two-component, 16-bit floating point expanded to (value, value, value, value). This type is valid for vertex shader version 2.0 or higher.
+		HalfVector2,
+		//Four-component, 16-bit floating-point expanded to (value, value, value, value). This type is valid for vertex shader version 2.0 or higher.
+		HalfVector4,
+	};
 
+	//Defines usage for vertex elements.
+	enum class VertexElementUsage
+	{
+		//Position data. (Position with UsageIndex = 0 ) specifies the nontransformed position in fixed-function vertex processing and the N-patch tessellator. (Position with UsageIndex = 1) specifies the nontransformed position in the fixed-function vertex shader for skinning.
+		Position,
+		//Vertex data contains diffuse or specular color. (Color with UsageIndex = 0) specifies the diffuse color in the fixed-function vertex shader and in pixel shaders prior to ps_3_0. (Color with UsageIndex = 1) specifies the specular color in the fixed-function vertex shader and in pixel shaders prior to ps_3_0.
+		Color,
+		//Texture coordinate data. (TextureCoordinate, n) specifies texture coordinates in fixed-function vertex processing and in pixel shaders prior to ps_3_0. These coordinates can be used to pass user-defined data.
+		TextureCoordinate,
+		//Vertex normal data. (Normal with UsageIndex = 0) specifies vertex normals for fixed-function vertex processing and the N-patch tessellator. (Normal with UsageIndex = 1) specifies vertex normals for fixed-function vertex processing for skinning.
+		Normal,
+		//Vertex binormal data.
+		Binormal,
+		//Vertex tangent data.
+		Tangent,
+		//Blending indices data. (BlendIndices with UsageIndex = 0) specifies matrix indices for fixed-function vertex processing using indexed paletted skinning.
+		BlendIndices,
+		//Blending weight data. (BlendWeight with UsageIndex = 0) specifies the blend weights in fixed-function vertex processing.
+		BlendWeight,
+		//Vertex data contains depth data.
+		Depth,
+		//Vertex data contains fog data. (Fog with UsageIndex = 0) specifies a fog blend value to use after pixel shading is finished. This flag applies to pixel shaders prior to version ps_3_0.
+		Fog,
+		//Point size data. (PointSize with UsageIndex = 0) specifies the point-size attribute used by the setup engine of the rasterizer to expand a point into a quad for the point-sprite functionality.
+		PointSize,
+		// 	Vertex data contains sampler data. (Sample with UsageIndex = 0) specifies the displacement value to look up.
+		Sample,
+		//Single, positive floating-point value. (TessellateFactor with UsageIndex = 0) specifies a tessellation factor used in the tessellation unit to control the rate of tessellation.
+		TessellateFactor,
+	};
 
-	struct VertexDeclaration {
-		size_t VertexStride = 0;
+	//Defines input vertex data to the pipeline.
+	struct VertexElement {
+		//Initializes a new instance of the VertexElement class.
+		constexpr VertexElement(
+			uint32_t offset,
+			Xna::VertexElementFormat elementFormat,
+			Xna::VertexElementUsage elementUsage,
+			uint32_t usageIndex) noexcept : Offset(offset), VertexElementFormat(elementFormat),
+			VertexElementUsage(elementUsage), UsageIndex(usageIndex) {}
+
+		constexpr VertexElement() noexcept = default;
+
+		constexpr bool operator==(const VertexElement& other) const noexcept = default;
+
+		//Retrieves or sets the offset (if any) from the beginning of the stream to the beginning of the vertex data.
+		uint32_t Offset{ 0 };
+		//Gets or sets the format of this vertex element.
+		Xna::VertexElementFormat VertexElementFormat{ Xna::VertexElementFormat::Single };
+		//Gets or sets a value describing how the vertex element is to be used.
+		Xna::VertexElementUsage VertexElementUsage{ Xna::VertexElementUsage::Position };
+		//Modifies the usage data to allow the user to specify multiple usage types.
+		uint32_t UsageIndex{ 0 };
+	};
+
+	struct VertexElementValidator final {
+		XNPP_STATIC_CLASS(VertexElementValidator)
+
+		static constexpr size_t GetTypeSize(VertexElementFormat format) noexcept {
+			switch (format)
+			{
+			case VertexElementFormat::Single:
+			case VertexElementFormat::Color:
+			case VertexElementFormat::Byte4:
+			case VertexElementFormat::Short2:
+			case VertexElementFormat::NormalizedShort2:
+			case VertexElementFormat::HalfVector2:
+				return 4;
+			case VertexElementFormat::Vector2:
+			case VertexElementFormat::Short4:
+			case VertexElementFormat::NormalizedShort4:
+			case VertexElementFormat::HalfVector4:
+				return 8;
+			case VertexElementFormat::Vector3:
+				return 12;
+			case VertexElementFormat::Vector4:
+				return 16;
+			default:
+				return 0;
+			}
+		}
+
+		constexpr static size_t GetVertexStride(std::vector<VertexElement> const& elements) {
+			size_t vertexStride = 0;
+			const auto size = elements.size();
+
+			for (size_t index = 0; index < size; ++index) {
+				const auto num = elements[index].Offset + GetTypeSize(elements[index].VertexElementFormat);
+
+				if (vertexStride < num)
+					vertexStride = num;
+			}
+			return vertexStride;
+		}
+
+		constexpr static void Validate(uint32_t vertexStride, std::vector<VertexElement> const& elements) {
+			XNPP_CORE_ASSERT(!(vertexStride <= 0), "vertexString <= 0");
+			XNPP_CORE_ASSERT(!((vertexStride & 3) != 0), "(vertexStride & 3) != 0");
+
+			for (const auto& element : elements) {
+				XNPP_CORE_ASSERT(!((int)element.VertexElementUsage < (int)VertexElementUsage::Position || (int)element.VertexElementUsage >(int)VertexElementUsage::TessellateFactor), "Vertex element has bad usage");
+
+				const auto offset = element.Offset;
+				const auto typeSize = GetTypeSize(element.VertexElementFormat);
+
+				XNPP_CORE_ASSERT(!(offset < 0 || offset + typeSize > vertexStride), "Vertex element outside stride");
+				XNPP_CORE_ASSERT(!((offset & 3) != 0), "Vertex element offset not multiple of four");
+			}
+		}		
+	};
+
+	//A vertex declaration, which defines per-vertex data.
+	struct VertexDeclaration final {
+	public:
+		//Initializes a new instance of the VertexDeclaration class.
+		constexpr VertexDeclaration() = default;
+
+		//Initializes a new instance of the VertexDeclaration class.
+		constexpr VertexDeclaration(size_t vertexStride, std::vector<VertexElement> elements)
+			: vertexStride(vertexStride), elements(std::move(elements)) {
+		}
+
+		//Initializes a new instance of the VertexDeclaration class.
+		constexpr VertexDeclaration(std::vector<VertexElement> elements)
+			: elements(std::move(elements)), vertexStride(VertexElementValidator::GetVertexStride(this->elements)) {			
+		}
+
+		//The number of bytes from one vertex to the next.
+		constexpr size_t VertexStride() const noexcept { return vertexStride; }
+
+		//Gets the vertex shader declaration.
+		const std::vector<VertexElement>& GetVertexElements() const {
+			return elements;
+		}
+
+	private:
+		std::vector<VertexElement> elements;
+		size_t vertexStride{ 0 };
 	};
 
 	class VertexBuffer {
