@@ -10,6 +10,87 @@
 #include <Xna/Framework/MathTypes.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
 #include <Xna/Macros/Utils.hpp>
+#include <Xna/CSharp/Collection.hpp>
+
+//////////////////////////////////////////////////////////////////
+// ENUMS														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Identifies the set of supported devices for the game based on device capabilities.
+	enum class GraphicsProfile {
+		//Use a limited set of graphic features and capabilities, allowing the game to support the widest variety of devices, including all Windows-based computers and Windows Phone.
+		Reach,
+		//Use the largest available set of graphic features and capabilities to target devices, such as an Xbox 360 console and a Windows-based computer, that have more enhanced graphic capabilities.
+		HiDef,
+	};
+
+	//Defines the format of data in a depth-stencil buffer. 
+	enum class DepthFormat {
+		//Do not create a depth buffer.
+		None,
+		//A buffer that contains 16-bits of depth data.
+		Depth16,
+		//A buffer that contains 24-bits of depth data.
+		Depth24,
+		//A 32 bit buffer that contains 24 bits of depth data and 8 bits of stencil data.
+		Depth24Stencil8,
+
+		//A 32 bit buffer, greater accuracy (floating point) and better depth distribution (reduces z-fighting at longer distances)
+		Depth32
+	};
+
+	//Defines various types of surface formats. 
+	enum class SurfaceFormat {
+		//(Unsigned format) 32-bit ARGB pixel format with alpha, using 8 bits per channel.
+		Color = 0,
+		//(Unsigned format) 16-bit BGR pixel format with 5 bits for blue, 6 bits for green, and 5 bits for red.
+		Bgr565 = 1,
+		//(Unsigned format) 16-bit BGRA pixel format where 5 bits are reserved for each color and 1 bit is reserved for alpha.
+		Bgra5551 = 2,
+		//(Unsigned format) 16-bit BGRA pixel format with 4 bits for each channel.
+		Bgra4444 = 3,
+		//DXT1 compression texture format. 
+		//The runtime will not allow an application to create a surface using a DXTn format unless the surface dimensions are multiples of 4.
+		//This applies to offscreen-plain surfaces, render targets, 2D textures, cube textures, and volume textures.
+		Dxt1 = 4,
+		//DXT3 compression texture format.
+		//The runtime will not allow an application to create a surface using a DXTn format unless the surface dimensions are multiples of 4.
+		//This applies to offscreen-plain surfaces, render targets, 2D textures, cube textures, and volume textures.
+		Dxt3 = 5,
+		//DXT5 compression texture format.
+		//The runtime will not allow an application to create a surface using a DXTn format unless the surface dimensions are multiples of 4.
+		//This applies to offscreen-plain surfaces, render targets, 2D textures, cube textures, and volume textures.
+		Dxt5 = 6,
+		//Signed format) 16-bit bump-map format using 8 bits each for u and v data.
+		NormalizedByte2 = 7,
+		//Signed format) 32-bit bump-map format using 8 bits for each channel.
+		NormalizedByte4 = 8,
+		//(Unsigned format) 32-bit RGBA pixel format using 10 bits for each color and 2 bits for alpha.
+		Rgba1010102 = 9,
+		//Unsigned format) 32-bit pixel format using 16 bits each for red and green. 
+		Rg32 = 10,
+		//(Unsigned format) 64-bit RGBA pixel format using 16 bits for each component.
+		Rgba64 = 11,
+		//(Unsigned format) 8-bit alpha only.
+		Alpha8 = 12,
+		//(IEEE format) 32-bit float format using 32 bits for the red channel.
+		Single = 13,
+		//(IEEE format) 64-bit float format using 32 bits for the red channel and 32 bits for the green channel.
+		Vector2 = 14,
+		//(IEEE format) 128-bit float format using 32 bits for each channel (alpha, blue, green, red).
+		Vector4 = 15,
+		//(Floating-point format) 16-bit float format using 16 bits for the red channel.
+		HalfSingle = 16,
+		//(Floating-point format) 32-bit float format using 16 bits for the red channel and 16 bits for the green channel.
+		HalfVector2 = 17,
+		//(Floating-point format) 64-bit float format using 16 bits for each channel (alpha, blue, green, red).
+		HalfVector4 = 18,
+		//(Floating-point format) for high dynamic range data.
+		HdrBlendable = 19,
+		//Not implemented.
+		Unknown,
+	};
+}
 
 //////////////////////////////////////////////////////////////////
 // VIEWPORT														//
@@ -546,10 +627,12 @@ namespace Xna {
 	};
 
 	//Collection of SamplerState objects. 
-	class SamplerStateCollection : Collection<SamplerState> {
+	class SamplerStateCollection : public Collection<SamplerState> {
 	public:
 		SamplerStateCollection() = default;
 		SamplerStateCollection(size_t maxSamplers) : Collection(maxSamplers) {}
+
+		~SamplerStateCollection() override = default;
 	};
 }
 
@@ -621,9 +704,9 @@ namespace Xna {
 
 		//Público para permitir poliformismo
 		struct Impl;
-	protected:
 		explicit IndexBuffer(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
-
+	
+	protected:
 		IndexBuffer(
 			GraphicsDevice& device,
 			Xna::IndexElementSize elementSize,
@@ -983,9 +1066,9 @@ namespace Xna {
 
 		//Público para permitir poliformismo
 		struct Impl;
-	protected:
 		explicit VertexBuffer(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
-
+	
+	protected:
 		VertexBuffer(const Xna::GraphicsDevice& device, const Xna::VertexDeclaration& vertexDeclaration, size_t vertexCount, Xna::BufferUsage usage, bool isDynamic);
 				
 		void SetDataInternal(size_t offsetInBytes, const void* data, size_t startIndex, size_t elementCount, size_t vertexStride, SetDataOptions options);
@@ -1044,5 +1127,96 @@ namespace Xna {
 		Xna::VertexBuffer* vertexBuffer{nullptr};
 		uint32_t vertexOffset{ 0 };
 		uint32_t instanceFrequency{ 0 };
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// DISPLAY MODE													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Describes the display mode. 
+	struct DisplayMode {
+	public:
+		constexpr DisplayMode() = default;
+		constexpr DisplayMode(int32_t width, int32_t height, SurfaceFormat format) : Width(width), Height(height), Format(format) {}
+
+		//Gets the aspect ratio used by the graphics device.
+		constexpr float AspectRatio() const noexcept{
+			if (Height == 0 || Width == 0)
+				return 0;
+
+			return static_cast<float>(Width) / static_cast<float>(Height);
+		}
+
+		//Returns the title safe area of the display.
+		constexpr Rectangle TitleSafeArea() const { return { 0,0,Width, Height }; }
+
+		int32_t Width{ 0 };
+		int32_t Height{ 0 };
+		SurfaceFormat Format{ SurfaceFormat::Unknown };
+	};
+
+	//Manipulates a collection of DisplayMode structures. 
+	struct DisplayModeCollection : public Collection<DisplayMode> {
+		~DisplayModeCollection() override = default;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// GRAPHICS ADAPTER												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct AdapterDescription {
+		//Retrieves a string used for presentation to the user.
+		std::string description;
+		//Retrieves a value that is used to help identify a particular chip set. 
+		uint32_t deviceId{ 0 };
+		//Retrieves a string that contains the device name.
+		std::string deviceName;
+		//Determines if this instance of GraphicsAdapter is the default adapter.
+		bool isDefaultAdapter{ false };
+		//Retrieves the handle of the monitor
+		intptr_t monitorHandle{ 0 };
+		//Retrieves a value used to help identify the revision level of a particular chip set.
+		uint32_t revision{ 0 };
+		//Retrieves a value used to identify the subsystem.
+		uint32_t subSystemId{ 0 };
+		//Retrieves a value used to identify the manufacturer.
+		uint32_t vendorId{ 0 };
+	};
+
+	//Provides methods to retrieve and manipulate graphics adapters.
+	class GraphicsAdapter {
+	public:
+		GraphicsAdapter() = default;
+
+		//Collection of available adapters on the system.
+		static std::vector<GraphicsAdapter*> Adapters();
+
+		//Gets the current display mode.
+		DisplayMode CurrentDisplayMode() const;
+		//Gets the default adapter. 
+		static GraphicsAdapter* DefaultAdapter();		
+		//Determines if the graphics adapter is in widescreen mode.
+		bool IsWideScreen() const {
+			return CurrentDisplayMode().AspectRatio() > 1.6000000238418579;
+		}
+		//Returns a collection of supported display modes for the current adapter.
+		const DisplayModeCollection& SupportedDisplayModes() const;
+		//Retrieves the adapter description.
+		const AdapterDescription& Description() const;
+
+		//Gets or sets a NULL device. 
+		//bgfx: init.type = bgfx::RendererType::Noop;
+		static inline bool UseNullDevice = false;
+		//Gets or sets a NULL device. 
+		//bgfx: init.vendorId = BGFX_PCI_ID_SOFTWARE_RASTERIZER;
+		static inline bool UseReferenceDevice = false;
+
+		struct Impl;
+		explicit GraphicsAdapter(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+	
+	private:
+		std::shared_ptr<Impl> m_impl;
 	};
 }

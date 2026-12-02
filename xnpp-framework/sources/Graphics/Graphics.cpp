@@ -82,3 +82,67 @@ namespace Xna {
         m_impl->GetData(offsetInBytes, data, startIndex, elementCount, vertexStride);
     }
 }
+
+//////////////////////////////////////////////////////////////////
+// GRAPHICS ADAPTER												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+
+    namespace {
+        std::vector<GraphicsAdapter>& GetCachedAdapters() {
+            static std::vector<GraphicsAdapter> s_adapters = []() {
+                std::vector<GraphicsAdapter> list;
+                auto impls = BgfxGraphicsAdapterImpl::EnumerateAdapters();
+                list.reserve(impls.size());
+
+                for (auto& impl : impls) {
+                    list.push_back(GraphicsAdapter(std::move(impl)));
+                }
+                return list;
+                }();
+
+            return s_adapters;
+        }
+    }
+
+    std::vector<GraphicsAdapter*> GraphicsAdapter::Adapters() {
+        auto& cached = GetCachedAdapters();
+        std::vector<GraphicsAdapter*> ptrs;
+        ptrs.reserve(cached.size());
+
+        for (auto& adapter : cached) {
+            ptrs.push_back(&adapter);
+        }
+        return ptrs;
+    }
+
+    GraphicsAdapter* GraphicsAdapter::DefaultAdapter() {
+        auto& cached = GetCachedAdapters();
+        if (cached.empty()) {
+            return nullptr;
+        }
+
+        for (auto& adapter : cached) {
+            if (adapter.Description().isDefaultAdapter) {
+                return &adapter;
+            }
+        }
+
+        return &cached.front();
+    }
+
+    DisplayMode GraphicsAdapter::CurrentDisplayMode() const {
+        return m_impl ? m_impl->GetCurrentDisplayMode() : DisplayMode{};
+    }
+
+    const DisplayModeCollection& GraphicsAdapter::SupportedDisplayModes() const {
+        return m_impl->m_supportedDisplayModes;
+    }
+
+    const AdapterDescription& GraphicsAdapter::Description() const {
+        if (m_impl) {
+            m_impl->RefreshHardwareInfo();
+        }
+        return m_impl->m_description;
+    }
+}

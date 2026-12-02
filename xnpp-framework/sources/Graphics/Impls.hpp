@@ -63,3 +63,18 @@ namespace Xna {
         Xna::VertexDeclaration m_vertexDeclaration;
     };
 }
+
+//////////////////////////////////////////////////////////////////
+// GRAPHICS ADAPTER												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    struct GraphicsAdapter::Impl {
+        virtual ~Impl() = default;
+
+        virtual DisplayMode GetCurrentDisplayMode() const = 0;
+        virtual void RefreshHardwareInfo() {}
+
+        AdapterDescription m_description;
+        DisplayModeCollection m_supportedDisplayModes;
+    };
+}

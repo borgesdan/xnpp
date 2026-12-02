@@ -271,3 +271,141 @@ namespace Xna {
         }
     }
 }
+
+//////////////////////////////////////////////////////////////////
+// GRAPHICS ADAPTER												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+
+    namespace {
+        SurfaceFormat MapSDLFormatToSurface(SDL_PixelFormat sdlFormat) {
+            switch (sdlFormat) {
+            case SDL_PIXELFORMAT_RGBA8888:
+            case SDL_PIXELFORMAT_XRGB8888:
+                return SurfaceFormat::Color;
+            case SDL_PIXELFORMAT_BGR565:
+                return SurfaceFormat::Bgr565;
+            case SDL_PIXELFORMAT_BGRA5551:
+                return SurfaceFormat::Bgra5551;
+            case SDL_PIXELFORMAT_BGRA4444:
+                return SurfaceFormat::Bgra4444;
+            default:
+                return SurfaceFormat::Unknown;
+            }
+        }
+    }
+
+    BgfxGraphicsAdapterImpl::BgfxGraphicsAdapterImpl(SDL_DisplayID displayId, bool isPrimary)
+        : m_displayId(displayId) {
+
+        const char* name = SDL_GetDisplayName(displayId);
+        m_description.deviceName = name ? name : "Unknown Display";
+        m_description.description = m_description.deviceName;
+        m_description.isDefaultAdapter = isPrimary;
+        m_description.monitorHandle = static_cast<intptr_t>(displayId);
+
+        // Enumera modos fullscreen via SDL3
+        int modeCount = 0;
+        SDL_DisplayMode** modes = SDL_GetFullscreenDisplayModes(displayId, &modeCount);
+
+        if (modes != nullptr) {
+            for (int i = 0; i < modeCount; ++i) {
+                const SDL_DisplayMode* sdlMode = modes[i];
+                if (!sdlMode) continue;
+
+                const SurfaceFormat format = MapSDLFormatToSurface(sdlMode->format);
+                if (format == SurfaceFormat::Unknown) continue;
+
+                DisplayMode mode(sdlMode->w, sdlMode->h, format);
+
+                // Evita duplicatas causadas por taxas de atualizacao diferentes (60Hz, 120Hz, 144Hz)
+                const bool alreadyExists = std::any_of(
+                    m_supportedDisplayModes.begin(),
+                    m_supportedDisplayModes.end(),
+                    [&mode](const DisplayMode& existing) {
+                        return existing.Width == mode.Width
+                            && existing.Height == mode.Height
+                            && existing.Format == mode.Format;
+                    });
+
+                if (!alreadyExists) {
+                    m_supportedDisplayModes.Add(mode);
+                }
+            }
+            SDL_free(modes);
+        }
+
+        // Garante que o modo atual esteja presente na colecao
+        DisplayMode current = GetCurrentDisplayMode();
+        if (current.Width > 0 && current.Height > 0) {
+            const bool hasCurrent = std::any_of(
+                m_supportedDisplayModes.begin(),
+                m_supportedDisplayModes.end(),
+                [&current](const DisplayMode& existing) {
+                    return existing.Width == current.Width
+                        && existing.Height == current.Height
+                        && existing.Format == current.Format;
+                });
+
+            if (!hasCurrent) {
+                m_supportedDisplayModes.Add(current);
+            }
+        }
+    }
+
+    DisplayMode BgfxGraphicsAdapterImpl::GetCurrentDisplayMode() const {
+        const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(m_displayId);
+        if (!mode) {
+            return DisplayMode{};
+        }
+
+        SurfaceFormat format = MapSDLFormatToSurface(mode->format);
+        if (format == SurfaceFormat::Unknown) {
+            format = SurfaceFormat::Color; // Fallback seguro para desktops modernos (32-bit)
+        }
+
+        return DisplayMode(mode->w, mode->h, format);
+    }
+
+    void BgfxGraphicsAdapterImpl::RefreshHardwareInfo() {
+        if (m_hardwareInfoLoaded) return;
+
+        // bgfx::getCaps() so possui dados validos apos bgfx::init()
+        if (bgfx::getRendererType() == bgfx::RendererType::Count) {
+            return;
+        }
+
+        const bgfx::Caps* caps = bgfx::getCaps();
+        if (caps) {
+            m_description.vendorId = caps->vendorId;
+            m_description.deviceId = caps->deviceId;
+
+            const char* rendererName = bgfx::getRendererName(caps->rendererType);
+            if (rendererName) {
+                m_description.description = std::string(rendererName) + " (" + m_description.deviceName + ")";
+            }
+
+            m_hardwareInfoLoaded = true;
+        }
+    }
+
+    std::vector<std::shared_ptr<GraphicsAdapter::Impl>> BgfxGraphicsAdapterImpl::EnumerateAdapters() {
+        std::vector<std::shared_ptr<GraphicsAdapter::Impl>> result;
+
+        int displayCount = 0;
+        SDL_DisplayID* displays = SDL_GetDisplays(&displayCount);
+        const SDL_DisplayID primaryDisplay = SDL_GetPrimaryDisplay();
+
+        if (displays != nullptr && displayCount > 0) {
+            result.reserve(displayCount);
+            for (int i = 0; i < displayCount; ++i) {
+                const SDL_DisplayID id = displays[i];
+                const bool isPrimary = (id == primaryDisplay) || (primaryDisplay == 0 && i == 0);
+                result.push_back(std::make_shared<BgfxGraphicsAdapterImpl>(id, isPrimary));
+            }
+            SDL_free(displays);
+        }
+
+        return result;
+    }
+}
