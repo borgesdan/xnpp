@@ -27,6 +27,9 @@ namespace Xna {
 // VERTEX BUFFER												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
+    // Helper interno para converter Xna::VertexDeclaration -> bgfx::VertexLayout
+    bgfx::VertexLayout ConvertToBgfxLayout(const Xna::VertexDeclaration& declaration);
+
     struct BgfxVertexBufferImpl final : VertexBuffer::Impl {
         ~BgfxVertexBufferImpl() override;
 

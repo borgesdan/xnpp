@@ -7,6 +7,7 @@
 #include <Xna/Framework/Color.hpp>
 #include <Xna/CSharp/Collection.hpp>
 #include <Xna/Framework/MathHelper.hpp>
+#include <Xna/Framework/MathTypes.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
 #include <Xna/Macros/Utils.hpp>
 
@@ -583,6 +584,7 @@ namespace Xna {
 	// Forward declarations / stubs esperados da sua engine
 	class GraphicsDevice;
 	
+	//Describes the rendering order of the vertices in a vertex buffer.
 	class IndexBuffer {
 	public:		
 		IndexBuffer() = default;
@@ -635,6 +637,8 @@ namespace Xna {
 		std::shared_ptr<Impl> m_impl;
 	};
 
+	//Describes the rendering order of the vertices in a vertex buffer. 
+	//Use DynamicIndexBuffer for storing indices for dynamic vertices and IndexBuffer for indices of non-dynamic arrays.
 	class DynamicIndexBuffer final : public IndexBuffer {
 	public:
 		DynamicIndexBuffer() = default;
@@ -742,7 +746,7 @@ namespace Xna {
 		uint32_t UsageIndex{ 0 };
 	};
 
-	struct VertexElementValidator final {
+	struct VertexElementValidator {
 		XNPP_STATIC_CLASS(VertexElementValidator)
 
 		static constexpr size_t GetTypeSize(VertexElementFormat format) noexcept {
@@ -783,6 +787,7 @@ namespace Xna {
 		}
 
 		constexpr static void Validate(uint32_t vertexStride, std::vector<VertexElement> const& elements) {
+#if DEBUG || _DEBUG
 			XNPP_CORE_ASSERT(!(vertexStride <= 0), "vertexString <= 0");
 			XNPP_CORE_ASSERT(!((vertexStride & 3) != 0), "(vertexStride & 3) != 0");
 
@@ -792,26 +797,29 @@ namespace Xna {
 				const auto offset = element.Offset;
 				const auto typeSize = GetTypeSize(element.VertexElementFormat);
 
-				XNPP_CORE_ASSERT(!(offset < 0 || offset + typeSize > vertexStride), "Vertex element outside stride");
+				XNPP_CORE_ASSERT(!(offset + typeSize > vertexStride), "Vertex element outside stride");
 				XNPP_CORE_ASSERT(!((offset & 3) != 0), "Vertex element offset not multiple of four");
 			}
-		}		
+		}
+#endif
 	};
 
 	//A vertex declaration, which defines per-vertex data.
-	struct VertexDeclaration final {
+	class VertexDeclaration {	
 	public:
 		//Initializes a new instance of the VertexDeclaration class.
 		constexpr VertexDeclaration() = default;
 
 		//Initializes a new instance of the VertexDeclaration class.
 		constexpr VertexDeclaration(size_t vertexStride, std::vector<VertexElement> elements)
-			: vertexStride(vertexStride), elements(std::move(elements)) {
+			: elements(std::move(elements)), vertexStride(vertexStride) {
+			VertexElementValidator::Validate(vertexStride, this->elements);
 		}
 
 		//Initializes a new instance of the VertexDeclaration class.
 		constexpr VertexDeclaration(std::vector<VertexElement> elements)
-			: elements(std::move(elements)), vertexStride(VertexElementValidator::GetVertexStride(this->elements)) {			
+			: elements(std::move(elements)), vertexStride(VertexElementValidator::GetVertexStride(this->elements)) {	
+			VertexElementValidator::Validate(vertexStride, this->elements);
 		}
 
 		//The number of bytes from one vertex to the next.
@@ -827,6 +835,122 @@ namespace Xna {
 		size_t vertexStride{ 0 };
 	};
 
+	// Concept C++20 que substitui a interface IVertexType do XNA em tempo de compilacao
+	template<typename T>
+	concept VertexType = requires {
+		{ T::GetVertexDeclaration() } -> std::convertible_to<const Xna::VertexDeclaration&>;
+	};
+	
+	// VertexPositionColor (16 bytes)
+	// Describes a custom vertex format structure that contains position and color information.
+	struct VertexPositionColor {
+		Vector3 Position{};
+		Xna::Color Color{};
+
+		static const Xna::VertexDeclaration& GetVertexDeclaration() {
+			static const Xna::VertexDeclaration declaration({
+				VertexElement(offsetof(VertexPositionColor, Position), VertexElementFormat::Vector3, VertexElementUsage::Position, 0),
+				VertexElement(offsetof(VertexPositionColor, Color),    VertexElementFormat::Color,   VertexElementUsage::Color,    0)
+				});
+			return declaration;
+		}
+
+		// Mantido para compatibilidade sintatica com XNA/C#
+		static const inline Xna::VertexDeclaration& VertexDeclaration = GetVertexDeclaration();
+
+		constexpr VertexPositionColor() noexcept = default;
+
+		constexpr VertexPositionColor(Vector3 const& position, Xna::Color const& color) noexcept
+			: Position(position), Color(color) {}
+
+		constexpr bool operator==(const VertexPositionColor& other) const noexcept = default;
+	};
+
+	static_assert(sizeof(VertexPositionColor) == 16, "VertexPositionColor deve ter exatamente 16 bytes (sem padding).");
+		
+	// VertexPositionColorTexture (24 bytes)
+	// Describes a custom vertex format structure that contains position, color, and one set of texture coordinates.
+	struct VertexPositionColorTexture {
+		Vector3 Position{};
+		Xna::Color Color{};
+		Vector2 TextureCoordinate{};
+
+		static const Xna::VertexDeclaration& GetVertexDeclaration() {
+			static const Xna::VertexDeclaration declaration({
+				VertexElement(offsetof(VertexPositionColorTexture, Position),          VertexElementFormat::Vector3, VertexElementUsage::Position,          0),
+				VertexElement(offsetof(VertexPositionColorTexture, Color),             VertexElementFormat::Color,   VertexElementUsage::Color,             0),
+				VertexElement(offsetof(VertexPositionColorTexture, TextureCoordinate), VertexElementFormat::Vector2, VertexElementUsage::TextureCoordinate, 0)
+				});
+			return declaration;
+		}
+
+		static const inline Xna::VertexDeclaration& VertexDeclaration = GetVertexDeclaration();
+
+		constexpr VertexPositionColorTexture() noexcept = default;
+
+		constexpr VertexPositionColorTexture(Vector3 const& position, Xna::Color const& color, Vector2 const& textureCoordinate) noexcept
+			: Position(position), Color(color), TextureCoordinate(textureCoordinate) {}
+
+		constexpr bool operator==(const VertexPositionColorTexture& other) const noexcept = default;
+	};
+
+	static_assert(sizeof(VertexPositionColorTexture) == 24, "VertexPositionColorTexture deve ter exatamente 24 bytes (sem padding).");
+		
+	// VertexPositionNormalTexture (32 bytes)
+	// Describes a custom vertex format structure that contains position, normal data, and one set of texture coordinates.
+	struct VertexPositionNormalTexture {
+		Vector3 Position{};
+		Vector3 Normal{};
+		Vector2 TextureCoordinate{};
+
+		static const Xna::VertexDeclaration& GetVertexDeclaration() {
+			static const Xna::VertexDeclaration declaration({
+				VertexElement(offsetof(VertexPositionNormalTexture, Position),          VertexElementFormat::Vector3, VertexElementUsage::Position,          0),
+				VertexElement(offsetof(VertexPositionNormalTexture, Normal),            VertexElementFormat::Vector3, VertexElementUsage::Normal,            0),
+				VertexElement(offsetof(VertexPositionNormalTexture, TextureCoordinate), VertexElementFormat::Vector2, VertexElementUsage::TextureCoordinate, 0)
+				});
+			return declaration;
+		}
+
+		static const inline Xna::VertexDeclaration& VertexDeclaration = GetVertexDeclaration();
+
+		constexpr VertexPositionNormalTexture() noexcept = default;
+
+		constexpr VertexPositionNormalTexture(Vector3 const& position, Vector3 const& normal, Vector2 const& textureCoordinate) noexcept
+			: Position(position), Normal(normal), TextureCoordinate(textureCoordinate) {}
+
+		constexpr bool operator==(const VertexPositionNormalTexture& other) const noexcept = default;
+	};
+
+	static_assert(sizeof(VertexPositionNormalTexture) == 32, "VertexPositionNormalTexture deve ter exatamente 32 bytes (sem padding).");
+		
+	// VertexPositionTexture (20 bytes)
+	// Describes a custom vertex format structure that contains position and one set of texture coordinates.
+	struct VertexPositionTexture {
+		Vector3 Position{};
+		Vector2 TextureCoordinate{};
+
+		static const Xna::VertexDeclaration& GetVertexDeclaration() {
+			static const Xna::VertexDeclaration declaration({
+				VertexElement(offsetof(VertexPositionTexture, Position),          VertexElementFormat::Vector3, VertexElementUsage::Position,          0),
+				VertexElement(offsetof(VertexPositionTexture, TextureCoordinate), VertexElementFormat::Vector2, VertexElementUsage::TextureCoordinate, 0)
+				});
+			return declaration;
+		}
+
+		static const inline Xna::VertexDeclaration& VertexDeclaration = GetVertexDeclaration();
+
+		constexpr VertexPositionTexture() noexcept = default;
+
+		constexpr VertexPositionTexture(Vector3 const& position, Vector2 const& textureCoordinate) noexcept
+			: Position(position), TextureCoordinate(textureCoordinate) {}
+
+		constexpr bool operator==(const VertexPositionTexture& other) const noexcept = default;
+	};
+
+	static_assert(sizeof(VertexPositionTexture) == 20, "VertexPositionTexture deve ter exatamente 20 bytes (sem padding).");
+
+	//Represents a list of 3D vertices to be streamed to the graphics device.
 	class VertexBuffer {
 	public:
 		VertexBuffer() = default;
@@ -870,6 +994,7 @@ namespace Xna {
 		std::shared_ptr<Impl> m_impl;
 	};
 
+	//Represents a list of 3D vertices to be streamed to the graphics device. 
 	class DynamicVertexBuffer final : public VertexBuffer {
 	public:
 		DynamicVertexBuffer() = default;
@@ -893,5 +1018,31 @@ namespace Xna {
 		void SetData(size_t offsetInBytes, std::span<const T> data, size_t startIndex, size_t elementCount, size_t vertexStride, SetDataOptions options) {
 			SetDataInternal(offsetInBytes, data.data(), startIndex, elementCount, vertexStride, options);
 		}
+	};
+
+	//Binding structure that specifies a vertex buffer and other per-vertex parameters (such as offset and instancing) for a graphics device.
+	struct VertexBufferBinding {
+		//Creates an instance of this object.
+		constexpr VertexBufferBinding() = default;
+		//Creates an instance of this object.
+		VertexBufferBinding(Xna::VertexBuffer* vertexBuffer, uint32_t vertexOffset, uint32_t instanceFrequency)
+			: vertexBuffer(vertexBuffer), vertexOffset(vertexOffset), instanceFrequency(instanceFrequency) {}
+		//Creates an instance of this object.
+		VertexBufferBinding(Xna::VertexBuffer* vertexBuffer, uint32_t vertexOffset)
+			: VertexBufferBinding(vertexBuffer, vertexOffset, 0) {}
+		//Creates an instance of this object.
+		VertexBufferBinding(Xna::VertexBuffer* vertexBuffer) : vertexBuffer(vertexBuffer) {}
+
+		//Gets the offset between the beginning of the buffer and the vertex data to use.
+		Xna::VertexBuffer* VertexBuffer() const noexcept { return vertexBuffer; }
+		//Gets a vertex buffer.
+		size_t VertexOffset() const noexcept { return vertexOffset; }
+		//Gets the instancing frequency.
+		size_t InstanceFrequency() const noexcept { return instanceFrequency; }
+
+	private:
+		Xna::VertexBuffer* vertexBuffer{nullptr};
+		uint32_t vertexOffset{ 0 };
+		uint32_t instanceFrequency{ 0 };
 	};
 }
