@@ -192,3 +192,93 @@ namespace Xna {
 		std::vector<std::vector<uint8_t>> m_mipBuffers;
 	};
 }
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE3D													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct Texture3D::Impl {
+		virtual ~Impl() = default;
+
+		virtual void Init() = 0;
+		virtual void Bind(uint8_t stage, uint16_t samplerHandle) const = 0;
+
+		virtual void SetData(
+			size_t level, size_t left, size_t top, size_t right,
+			size_t bottom, size_t front, size_t back,
+			const void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) = 0;
+
+		virtual void GetData(
+			size_t level, size_t left, size_t top, size_t right,
+			size_t bottom, size_t front, size_t back,
+			void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) const {
+
+			XNPP_CORE_ASSERT(m_usage == BufferUsage::None, "Nao e possivel chamar GetData em uma Texture3D criada com BufferUsage::WriteOnly.");
+			XNPP_CORE_ASSERT(data != nullptr, "Ponteiro de destino nulo.");
+			XNPP_CORE_ASSERT(level < m_mipBuffers.size(), "Nivel de mipmap invalido.");
+
+			const size_t mipWidth = std::max<size_t>(1, m_width >> level);
+			const size_t mipHeight = std::max<size_t>(1, m_height >> level);
+			const size_t mipDepth = std::max<size_t>(1, m_depth >> level);
+
+			XNPP_CORE_ASSERT(left < right && right <= mipWidth, "Coordenadas X (left/right) fora dos limites.");
+			XNPP_CORE_ASSERT(top < bottom && bottom <= mipHeight, "Coordenadas Y (top/bottom) fora dos limites.");
+			XNPP_CORE_ASSERT(front < back && back <= mipDepth, "Coordenadas Z (front/back) fora dos limites.");
+
+			const size_t boxWidth = right - left;
+			const size_t boxHeight = bottom - top;
+			const size_t boxDepth = back - front;
+
+			const size_t texelSize = Texture2D::Impl::GetFormatBytesPerPixel(m_format);
+			const size_t copyBytes = elementCount * dataElementSize;
+
+			XNPP_CORE_ASSERT(boxWidth * boxHeight * boxDepth * texelSize == copyBytes, "Tamanho do buffer incompativel com o sub-volume.");
+
+			uint8_t* dstPtr = static_cast<uint8_t*>(data) + (startIndex * dataElementSize);
+			const auto& srcMip = m_mipBuffers[level];
+
+			// Cópia direta se for o volume inteiro
+			if (left == 0 && top == 0 && front == 0 &&
+				boxWidth == mipWidth && boxHeight == mipHeight && boxDepth == mipDepth) {
+				std::memcpy(dstPtr, srcMip.data(), copyBytes);
+				return;
+			}
+
+			// Cópia fatia por fatia (Z) e linha por linha (Y) para sub-volumes
+			const size_t srcRowPitch = mipWidth * texelSize;
+			const size_t srcSlicePitch = mipHeight * srcRowPitch;
+			const size_t dstRowBytes = boxWidth * texelSize;
+			const size_t dstSliceBytes = boxHeight * dstRowBytes;
+
+			for (size_t z = 0; z < boxDepth; ++z) {
+				for (size_t y = 0; y < boxHeight; ++y) {
+					const size_t srcOffset = ((front + z) * srcSlicePitch) + ((top + y) * srcRowPitch) + (left * texelSize);
+					const size_t dstOffset = (z * dstSliceBytes) + (y * dstRowBytes);
+					std::memcpy(dstPtr + dstOffset, srcMip.data() + srcOffset, dstRowBytes);
+				}
+			}
+		}
+
+		static int32_t CalculateMipLevels3D(size_t width, size_t height, size_t depth) {
+			int32_t levels = 1;
+			while (width > 1 || height > 1 || depth > 1) {
+				width = std::max<size_t>(1, width >> 1);
+				height = std::max<size_t>(1, height >> 1);
+				depth = std::max<size_t>(1, depth >> 1);
+				++levels;
+			}
+			return levels;
+		}
+
+		size_t m_width{ 0 };
+		size_t m_height{ 0 };
+		size_t m_depth{ 0 };
+		bool m_mipMap{ false };
+		int32_t m_levelCount{ 1 };
+		SurfaceFormat m_format{ SurfaceFormat::Color };
+		Xna::BufferUsage m_usage{ BufferUsage::WriteOnly };
+		std::vector<std::vector<uint8_t>> m_mipBuffers;
+	};
+}

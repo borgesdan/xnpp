@@ -79,3 +79,23 @@ namespace Xna {
         bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
     };
 }
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE3D													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    struct BgfxTexture3DImpl final : Texture3D::Impl {
+        ~BgfxTexture3DImpl() override;
+
+        void Init() override;
+        void Bind(uint8_t stage, uint16_t samplerHandle) const override;
+
+        void SetData(
+            size_t level, size_t left, size_t top, size_t right,
+            size_t bottom, size_t front, size_t back,
+            const void* data, size_t startIndex,
+            size_t elementCount, size_t dataElementSize) override;
+
+        bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
+    };
+}

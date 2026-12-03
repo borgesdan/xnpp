@@ -407,3 +407,73 @@ namespace Xna {
         return texture;
     }
 }
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE3D													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    Texture3D::Texture3D(
+        GraphicsDevice& /*graphicsDevice*/,
+        size_t width, size_t height, size_t depth,
+        bool mipMap, SurfaceFormat format, Xna::BufferUsage usage) {
+
+        auto bgfxImpl = std::make_shared<BgfxTexture3DImpl>();
+        bgfxImpl->m_width = width;
+        bgfxImpl->m_height = height;
+        bgfxImpl->m_depth = depth;
+        bgfxImpl->m_mipMap = mipMap;
+        bgfxImpl->m_format = format;
+        bgfxImpl->m_usage = usage;
+        bgfxImpl->Init();
+
+        m_impl = std::move(bgfxImpl);
+    }
+
+    void Texture3D::Bind(uint8_t stage, uint16_t samplerHandle) const {
+        if (m_impl) {
+            m_impl->Bind(stage, samplerHandle);
+        }
+    }
+
+    Xna::BufferUsage Texture3D::BufferUsage() const {
+        return m_impl ? m_impl->m_usage : BufferUsage::WriteOnly;
+    }
+
+    SurfaceFormat Texture3D::Format() const {
+        return m_impl ? m_impl->m_format : SurfaceFormat::Unknown;
+    }
+
+    int32_t Texture3D::LevelCount() const {
+        return m_impl ? m_impl->m_levelCount : 0;
+    }
+
+    size_t Texture3D::Width() const {
+        return m_impl ? m_impl->m_width : 0;
+    }
+
+    size_t Texture3D::Height() const {
+        return m_impl ? m_impl->m_height : 0;
+    }
+
+    size_t Texture3D::Depth() const {
+        return m_impl ? m_impl->m_depth : 0;
+    }
+
+    void Texture3D::InternalSetData(
+        size_t level, size_t left, size_t top, size_t right,
+        size_t bottom, size_t front, size_t back,
+        const void* data, size_t startIndex,
+        size_t elementCount, size_t dataElementSize) {
+        XNPP_CORE_ASSERT(m_impl != nullptr, "Texture3D nao inicializada ou ja descartada.");
+        m_impl->SetData(level, left, top, right, bottom, front, back, data, startIndex, elementCount, dataElementSize);
+    }
+
+    void Texture3D::InternalGetData(
+        size_t level, size_t left, size_t top, size_t right,
+        size_t bottom, size_t front, size_t back,
+        void* data, size_t startIndex,
+        size_t elementCount, size_t dataElementSize) const {
+        XNPP_CORE_ASSERT(m_impl != nullptr, "Texture3D nao inicializada ou ja descartada.");
+        m_impl->GetData(level, left, top, right, bottom, front, back, data, startIndex, elementCount, dataElementSize);
+    }
+}

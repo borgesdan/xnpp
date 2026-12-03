@@ -544,3 +544,116 @@ namespace Xna {
         );
     }
 }
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE3D													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    BgfxTexture3DImpl::~BgfxTexture3DImpl() {
+        if (bgfx::isValid(m_handle)) {
+            bgfx::destroy(m_handle);
+        }
+    }
+
+    void BgfxTexture3DImpl::Init() {
+        m_levelCount = m_mipMap ? CalculateMipLevels3D(m_width, m_height, m_depth) : 1;
+
+        if (m_usage == BufferUsage::None) {
+            const size_t texelSize = Texture2D::Impl::GetFormatBytesPerPixel(m_format);
+            m_mipBuffers.resize(m_levelCount);
+
+            for (int32_t level = 0; level < m_levelCount; ++level) {
+                const size_t w = std::max<size_t>(1, m_width >> level);
+                const size_t h = std::max<size_t>(1, m_height >> level);
+                const size_t d = std::max<size_t>(1, m_depth >> level);
+                m_mipBuffers[level].resize(w * h * d * texelSize, 0);
+            }
+        }
+
+        m_handle = bgfx::createTexture3D(
+            static_cast<uint16_t>(m_width),
+            static_cast<uint16_t>(m_height),
+            static_cast<uint16_t>(m_depth),
+            m_mipMap,
+            ToBgfxTextureFormat(m_format),
+            BGFX_TEXTURE_NONE,
+            nullptr
+        );
+
+        XNPP_CORE_ASSERT(bgfx::isValid(m_handle), "Falha ao criar Texture3D no bgfx.");
+    }
+
+    void BgfxTexture3DImpl::Bind(uint8_t stage, uint16_t samplerHandle) const {
+        XNPP_CORE_ASSERT(bgfx::isValid(m_handle), "Tentativa de fazer Bind em Texture3D invalida.");
+        bgfx::UniformHandle uniform{ samplerHandle };
+        bgfx::setTexture(stage, uniform, m_handle);
+    }
+
+    void BgfxTexture3DImpl::SetData(
+        size_t level, size_t left, size_t top, size_t right,
+        size_t bottom, size_t front, size_t back,
+        const void* data, size_t startIndex,
+        size_t elementCount, size_t dataElementSize) {
+
+        XNPP_CORE_ASSERT(data != nullptr, "Ponteiro de dados nulo.");
+        XNPP_CORE_ASSERT(level < static_cast<size_t>(m_levelCount), "Nivel de mipmap fora dos limites.");
+        XNPP_CORE_ASSERT(bgfx::isValid(m_handle), "Texture3D invalida.");
+
+        const size_t mipWidth = std::max<size_t>(1, m_width >> level);
+        const size_t mipHeight = std::max<size_t>(1, m_height >> level);
+        const size_t mipDepth = std::max<size_t>(1, m_depth >> level);
+
+        XNPP_CORE_ASSERT(left < right && right <= mipWidth, "Coordenadas X (left/right) fora dos limites.");
+        XNPP_CORE_ASSERT(top < bottom && bottom <= mipHeight, "Coordenadas Y (top/bottom) fora dos limites.");
+        XNPP_CORE_ASSERT(front < back && back <= mipDepth, "Coordenadas Z (front/back) fora dos limites.");
+
+        const size_t boxWidth = right - left;
+        const size_t boxHeight = bottom - top;
+        const size_t boxDepth = back - front;
+
+        const size_t texelSize = Texture2D::Impl::GetFormatBytesPerPixel(m_format);
+        const size_t copyBytes = elementCount * dataElementSize;
+
+        XNPP_CORE_ASSERT(boxWidth * boxHeight * boxDepth * texelSize == copyBytes, "Tamanho dos dados incompativel com o sub-volume.");
+
+        const uint8_t* srcPtr = static_cast<const uint8_t*>(data) + (startIndex * dataElementSize);
+
+        // 1. Atualiza a cópia espelho na CPU apenas se BufferUsage::None estiver ativo
+        if (m_usage == BufferUsage::None) {
+            auto& dstMip = m_mipBuffers[level];
+
+            if (left == 0 && top == 0 && front == 0 &&
+                boxWidth == mipWidth && boxHeight == mipHeight && boxDepth == mipDepth) {
+                std::memcpy(dstMip.data(), srcPtr, copyBytes);
+            }
+            else {
+                const size_t dstRowPitch = mipWidth * texelSize;
+                const size_t dstSlicePitch = mipHeight * dstRowPitch;
+                const size_t srcRowBytes = boxWidth * texelSize;
+                const size_t srcSliceBytes = boxHeight * srcRowBytes;
+
+                for (size_t z = 0; z < boxDepth; ++z) {
+                    for (size_t y = 0; y < boxHeight; ++y) {
+                        const size_t dstOffset = ((front + z) * dstSlicePitch) + ((top + y) * dstRowPitch) + (left * texelSize);
+                        const size_t srcOffset = (z * srcSliceBytes) + (y * srcRowBytes);
+                        std::memcpy(dstMip.data() + dstOffset, srcPtr + srcOffset, srcRowBytes);
+                    }
+                }
+            }
+        }
+
+        // 2. Envia o volume/sub-volume para a GPU via bgfx
+        const bgfx::Memory* mem = bgfx::copy(srcPtr, static_cast<uint32_t>(copyBytes));
+        bgfx::updateTexture3D(
+            m_handle,
+            static_cast<uint8_t>(level),
+            static_cast<uint16_t>(left),
+            static_cast<uint16_t>(top),
+            static_cast<uint16_t>(front),
+            static_cast<uint16_t>(boxWidth),
+            static_cast<uint16_t>(boxHeight),
+            static_cast<uint16_t>(boxDepth),
+            mem
+        );
+    }
+}

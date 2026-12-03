@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 #include <span>
 #include <string>
 #include <vector>
@@ -1384,12 +1385,10 @@ namespace Xna {
 // TEXTURE3D													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	//Represents a 3D volume of texels.
-	class Texture3D : public Texture {
+	class Texture3D final : public Texture {
 	public:
 		Texture3D() = default;
 
-		//Initializes a new instance of the Texture3D class.
 		Texture3D(
 			GraphicsDevice& graphicsDevice,
 			size_t width,
@@ -1401,44 +1400,71 @@ namespace Xna {
 
 		~Texture3D() override = default;
 
+		void Dispose() { m_impl.reset(); }
+		bool IsDisposed() const { return m_impl == nullptr; }
+
 		void Bind(uint8_t stage, uint16_t samplerHandle) const;
 		Xna::BufferUsage BufferUsage() const;
 
-		//Gets the depth of this volume texture resource, in pixels.
+		SurfaceFormat Format() const override;
+		int32_t LevelCount() const override;
+
 		size_t Depth() const;
-		//Gets the height of this texture resource, in pixels.
 		size_t Height() const;
-		//Gets the width of this texture resource, in pixels.
 		size_t Width() const;
 
-		//Gets a copy of the texture data.
-		template <class T> void GetData(std::span<T> data);
+		template <class T>
+		void GetData(std::span<T> data) const {
+			GetData<T>(data, 0, data.size());
+		}
 
-		//Gets a copy of the texture data, specifying the starting index and number of elements to copy.
-		template <class T> void GetData(std::span<T> data, size_t startIndex, size_t elementCount);
+		template <class T>
+		void GetData(std::span<T> data, size_t startIndex, size_t elementCount) const {
+			GetData<T>(0, 0, 0, Width(), Height(), Depth(), data, startIndex, elementCount);
+		}
 
-		//Gets a copy of the texture data, specifying the level and dimensions of the volume texture to copy.
-		template <class T> void GetData(
+		template <class T>
+		void GetData(
 			size_t level, size_t left, size_t top, size_t right,
 			size_t bottom, size_t front, size_t back,
-			std::span<T> data, size_t startIndex, size_t elementCount);
+			std::span<T> data, size_t startIndex, size_t elementCount) const {
+			InternalGetData(level, left, top, right, bottom, front, back, data.data(), startIndex, elementCount, sizeof(T));
+		}
 
-		//Gets a copy of the texture data.
-		template <class T> void SetData(std::span<const T> data) { SetData<T>(data, 0, data.size()); }
-		
-		//Gets a copy of the texture data, specifying the starting index and number of elements to copy.
-		template <class T> void SetData(std::span<const T> data, size_t startIndex, size_t elementCount);
+		template <class T>
+		void SetData(std::span<const T> data) {
+			SetData<T>(data, 0, data.size());
+		}
 
-		//Gets a copy of the texture data, specifying the level and dimensions of the volume texture to copy.
-		template <class T> void SetData(
+		template <class T>
+		void SetData(std::span<const T> data, size_t startIndex, size_t elementCount) {
+			SetData<T>(0, 0, 0, Width(), Height(), Depth(), data, startIndex, elementCount);
+		}
+
+		template <class T>
+		void SetData(
 			size_t level, size_t left, size_t top, size_t right,
 			size_t bottom, size_t front, size_t back,
-			std::span<const T> data, size_t startIndex, size_t elementCount);
+			std::span<const T> data, size_t startIndex, size_t elementCount) {
+			InternalSetData(level, left, top, right, bottom, front, back, data.data(), startIndex, elementCount, sizeof(T));
+		}
 
 		struct Impl;
-		Texture3D(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+		explicit Texture3D(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
 	private:
+		void InternalSetData(
+			size_t level, size_t left, size_t top, size_t right,
+			size_t bottom, size_t front, size_t back,
+			const void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize);
+
+		void InternalGetData(
+			size_t level, size_t left, size_t top, size_t right,
+			size_t bottom, size_t front, size_t back,
+			void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) const;
+
 		std::shared_ptr<Impl> m_impl;
 	};
 }
