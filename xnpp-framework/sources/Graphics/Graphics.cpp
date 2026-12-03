@@ -1,5 +1,7 @@
 #include "Impls.hpp"
 #include "BgfxGraphics.hpp"
+#include <stb_image.h>
+#include <stb_image_write.h>
 
 //////////////////////////////////////////////////////////////////
 // INDEX BUFFER													//
@@ -209,17 +211,199 @@ namespace Xna {
         impl->GetData(level, rect, data, startIndex, elementCount, dataElementSize);
     }
 
-    // Pendentes (podem usar stb_image / stb_image_write posteriormente)
-    void Texture2D::SaveAsJpeg(Stream& /*stream*/, size_t /*width*/, size_t /*height*/) {
-        XNPP_CORE_ASSERT(false, "Texture2D::SaveAsJpeg ainda nao implementado.");
+	//Funções auxiliares para leitura/escrita de streams e redimensionamento de imagens
+    namespace {
+        // Lê todo o conteúdo restante do Stream para memória
+        std::vector<uint8_t> ReadAllBytes(Stream& stream) {
+            XNPP_CORE_ASSERT(stream.CanRead(), "O Stream nao suporta leitura.");
+            std::vector<uint8_t> buffer;
+
+            if (stream.CanSeek()) {
+                const int64_t remaining = stream.Length() - stream.Position();
+                if (remaining > 0) {
+                    buffer.resize(static_cast<size_t>(remaining));
+                    // Aproveita o ReadExactly que você já implementou no Stream!
+                    [[maybe_unused]] const int64_t read = stream.ReadExactly(buffer);
+                }
+                return buffer;
+            }
+
+            // Fallback para streams sem Seek (usando int64_t para evitar warning de sinal)
+            uint8_t chunk[4096];
+            int64_t bytesRead = 0;
+            while ((bytesRead = stream.Read(std::span<uint8_t>(chunk), 0, sizeof(chunk))) > 0) {
+                buffer.insert(buffer.end(), chunk, chunk + static_cast<size_t>(bytesRead));
+            }
+            return buffer;
+        }
+
+        // Callback passado para stbi_write_png_to_func / stbi_write_jpg_to_func
+        void StbWriteToStreamCallback(void* context, void* data, int size) {
+            if (!context || !data || size <= 0) return;
+
+            auto* stream = static_cast<Stream*>(context);
+            XNPP_CORE_ASSERT(stream->CanWrite(), "O Stream nao suporta escrita.");
+
+            stream->Write(std::span<const uint8_t>(static_cast<const uint8_t*>(data), static_cast<size_t>(size)));        
+        }
+
+        // Redimensionamento bilinear simples para RGBA8 (4 canais)
+        std::vector<uint8_t> ResizeRGBA8(const uint8_t* src, size_t srcW, size_t srcH, size_t dstW, size_t dstH) {
+            std::vector<uint8_t> dst(dstW * dstH * 4);
+            const float scaleX = static_cast<float>(srcW) / static_cast<float>(dstW);
+            const float scaleY = static_cast<float>(srcH) / static_cast<float>(dstH);
+
+            for (size_t y = 0; y < dstH; ++y) {
+                const float fy = (y + 0.5f) * scaleY - 0.5f;
+                const size_t y0 = static_cast<size_t>(std::max(0.0f, std::floor(fy)));
+                const size_t y1 = std::min(srcH - 1, y0 + 1);
+                const float wy = fy - static_cast<float>(y0);
+
+                for (size_t x = 0; x < dstW; ++x) {
+                    const float fx = (x + 0.5f) * scaleX - 0.5f;
+                    const size_t x0 = static_cast<size_t>(std::max(0.0f, std::floor(fx)));
+                    const size_t x1 = std::min(srcW - 1, x0 + 1);
+                    const float wx = fx - static_cast<float>(x0);
+
+                    const uint8_t* p00 = src + (y0 * srcW + x0) * 4;
+                    const uint8_t* p10 = src + (y0 * srcW + x1) * 4;
+                    const uint8_t* p01 = src + (y1 * srcW + x0) * 4;
+                    const uint8_t* p11 = src + (y1 * srcW + x1) * 4;
+                    uint8_t* out = dst.data() + (y * dstW + x) * 4;
+
+                    for (int c = 0; c < 4; ++c) {
+                        const float top = p00[c] * (1.0f - wx) + p10[c] * wx;
+                        const float bot = p01[c] * (1.0f - wx) + p11[c] * wx;
+                        out[c] = static_cast<uint8_t>(top * (1.0f - wy) + bot * wy + 0.5f);
+                    }
+                }
+            }
+            return dst;
+        }
+    }
+    
+    void Texture2D::SaveAsJpeg(Stream& stream, size_t width, size_t height) {
+        XNPP_CORE_ASSERT(impl != nullptr, "Texture2D invalida.");
+        XNPP_CORE_ASSERT(impl->m_format == SurfaceFormat::Color, "SaveAsJpeg suporta apenas SurfaceFormat::Color.");
+        XNPP_CORE_ASSERT(impl->m_usage == BufferUsage::None, "A textura precisa ser criada com BufferUsage::None para ser salva.");
+
+        const size_t srcW = Width();
+        const size_t srcH = Height();
+        const size_t dstW = (width > 0) ? width : srcW;
+        const size_t dstH = (height > 0) ? height : srcH;
+
+        std::vector<uint8_t> pixels(srcW * srcH * 4);
+        GetData(std::span<uint8_t>(pixels));
+
+        if (dstW != srcW || dstH != srcH) {
+            pixels = ResizeRGBA8(pixels.data(), srcW, srcH, dstW, dstH);
+        }
+
+        // Qualidade 90 é o padrão equilibrado utilizado pelo MonoGame
+        constexpr int jpegQuality = 90;
+        const int ok = stbi_write_jpg_to_func(
+            &StbWriteToStreamCallback,
+            &stream,
+            static_cast<int>(dstW),
+            static_cast<int>(dstH),
+            4,
+            pixels.data(),
+            jpegQuality
+        );
+
+        XNPP_CORE_ASSERT(ok != 0, "Falha ao codificar JPEG com stb_image_write.");
     }
 
-    void Texture2D::SaveAsPng(Stream& /*stream*/, size_t /*width*/, size_t /*height*/) {
-        XNPP_CORE_ASSERT(false, "Texture2D::SaveAsPng ainda nao implementado.");
+    void Texture2D::SaveAsPng(Stream& stream, size_t width, size_t height) {
+        XNPP_CORE_ASSERT(impl != nullptr, "Texture2D invalida.");
+        XNPP_CORE_ASSERT(impl->m_format == SurfaceFormat::Color, "SaveAsPng suporta apenas SurfaceFormat::Color.");
+        XNPP_CORE_ASSERT(impl->m_usage == BufferUsage::None, "A textura precisa ser criada com BufferUsage::None para ser salva.");
+
+        const size_t srcW = Width();
+        const size_t srcH = Height();
+        const size_t dstW = (width > 0) ? width : srcW;
+        const size_t dstH = (height > 0) ? height : srcH;
+
+        std::vector<uint8_t> pixels(srcW * srcH * 4);
+        GetData(std::span<uint8_t>(pixels));
+
+        if (dstW != srcW || dstH != srcH) {
+            pixels = ResizeRGBA8(pixels.data(), srcW, srcH, dstW, dstH);
+        }
+
+        const int strideInBytes = static_cast<int>(dstW * 4);
+        const int ok = stbi_write_png_to_func(
+            &StbWriteToStreamCallback,
+            &stream,
+            static_cast<int>(dstW),
+            static_cast<int>(dstH),
+            4,
+            pixels.data(),
+            strideInBytes
+        );
+
+        XNPP_CORE_ASSERT(ok != 0, "Falha ao codificar PNG com stb_image_write.");    
     }
 
-    Texture2D Texture2D::FromStream(GraphicsDevice* /*device*/, Stream& /*stream*/, size_t /*width*/, size_t /*height*/, bool /*zoom*/) {
-        XNPP_CORE_ASSERT(false, "Texture2D::FromStream ainda nao implementado.");
-        return Texture2D{};
+    Texture2D Texture2D::FromStream(GraphicsDevice* device, Stream& stream, size_t width, size_t height, bool zoom) {
+        XNPP_CORE_ASSERT(device != nullptr, "GraphicsDevice nao pode ser nulo em FromStream.");
+
+        const std::vector<uint8_t> fileBytes = ReadAllBytes(stream);
+        XNPP_CORE_ASSERT(!fileBytes.empty(), "Stream vazio ao carregar Texture2D.");
+
+        int imgWidth = 0;
+        int imgHeight = 0;
+        int channelsInFile = 0;
+
+        // Força 4 canais (RGBA8 -> SurfaceFormat::Color)
+        stbi_uc* decoded = stbi_load_from_memory(
+            fileBytes.data(),
+            static_cast<int>(fileBytes.size()),
+            &imgWidth,
+            &imgHeight,
+            &channelsInFile,
+            STBI_rgb_alpha
+        );
+
+        XNPP_CORE_ASSERT(decoded != nullptr, "Falha ao decodificar imagem com stb_image.");
+
+        size_t finalWidth = static_cast<size_t>(imgWidth);
+        size_t finalHeight = static_cast<size_t>(imgHeight);
+        std::vector<uint8_t> pixelBuffer(decoded, decoded + (finalWidth * finalHeight * 4));
+        stbi_image_free(decoded);
+
+        // Redimensionamento opcional conforme regras do XNA
+        if (width > 0 && height > 0 && (width != finalWidth || height != finalHeight)) {
+            if (!zoom) {
+                // Preserva a proporção original (fit)
+                const float scale = std::min(
+                    static_cast<float>(width) / static_cast<float>(finalWidth),
+                    static_cast<float>(height) / static_cast<float>(finalHeight)
+                );
+                finalWidth = std::max<size_t>(1, static_cast<size_t>(finalWidth * scale));
+                finalHeight = std::max<size_t>(1, static_cast<size_t>(finalHeight * scale));
+            }
+            else {
+                // Preenche exatamente (width, height)
+                finalWidth = width;
+                finalHeight = height;
+            }
+
+            pixelBuffer = ResizeRGBA8(pixelBuffer.data(), static_cast<size_t>(imgWidth), static_cast<size_t>(imgHeight), finalWidth, finalHeight);
+        }
+
+        // Padrão do XNA: converte para Premultiplied Alpha no carregamento
+        for (size_t i = 0; i < pixelBuffer.size(); i += 4) {
+            const uint32_t a = pixelBuffer[i + 3];
+            if (a < 255) {
+                pixelBuffer[i + 0] = static_cast<uint8_t>((pixelBuffer[i + 0] * a) / 255);
+                pixelBuffer[i + 1] = static_cast<uint8_t>((pixelBuffer[i + 1] * a) / 255);
+                pixelBuffer[i + 2] = static_cast<uint8_t>((pixelBuffer[i + 2] * a) / 255);
+            }
+        }
+
+        Texture2D texture(*device, finalWidth, finalHeight, false, SurfaceFormat::Color);
+        texture.SetData(std::span<const uint8_t>(pixelBuffer));
+        return texture;
     }
 }

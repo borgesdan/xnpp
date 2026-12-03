@@ -57,9 +57,6 @@ target_compile_features(xnpp PUBLIC cxx_std_20)
 
 #SDL3
 find_package(SDL3 CONFIG REQUIRED)
-#libvorbis
-find_package(Ogg CONFIG REQUIRED)
-find_package(Vorbis CONFIG REQUIRED)
 #bgfx
 find_package(bgfx CONFIG REQUIRED)
 #log
