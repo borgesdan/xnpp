@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstring>
 #include <vector>
+#include <array>
 
 //////////////////////////////////////////////////////////////////
 // INDEX BUFFER													//
@@ -280,5 +281,73 @@ namespace Xna {
 		SurfaceFormat m_format{ SurfaceFormat::Color };
 		Xna::BufferUsage m_usage{ BufferUsage::WriteOnly };
 		std::vector<std::vector<uint8_t>> m_mipBuffers;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE CUBE													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct TextureCube::Impl {
+		virtual ~Impl() = default;
+
+		virtual void Init() = 0;
+		virtual void Bind(uint8_t stage, uint16_t samplerHandle) const = 0;
+
+		virtual void SetData(
+			CubeMapFace cubeMapFace,
+			size_t level, const Rectangle* rect,
+			const void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) = 0;
+
+		virtual void GetData(
+			CubeMapFace cubeMapFace,
+			size_t level, const Rectangle* rect,
+			void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) const {
+
+			XNPP_CORE_ASSERT(m_usage == BufferUsage::None, "Nao e possivel chamar GetData em um TextureCube criado com BufferUsage::WriteOnly.");
+			XNPP_CORE_ASSERT(data != nullptr, "Ponteiro de destino nulo.");
+
+			const size_t faceIndex = static_cast<size_t>(cubeMapFace);
+			XNPP_CORE_ASSERT(faceIndex < 6, "CubeMapFace invalido.");
+			XNPP_CORE_ASSERT(level < m_faceMipBuffers[faceIndex].size(), "Nivel de mipmap invalido.");
+
+			const size_t mipSize = std::max<size_t>(1, m_size >> level);
+			const size_t texelSize = Texture2D::Impl::GetFormatBytesPerPixel(m_format);
+			const size_t copyBytes = elementCount * dataElementSize;
+
+			const Rectangle targetRect = rect ? *rect : Rectangle{ 0, 0, static_cast<int32_t>(mipSize), static_cast<int32_t>(mipSize) };
+			XNPP_CORE_ASSERT(targetRect.X >= 0 && targetRect.Y >= 0, "Rectangle fora dos limites.");
+			XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.X + targetRect.Width) <= mipSize, "Rectangle excede largura da face.");
+			XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.Y + targetRect.Height) <= mipSize, "Rectangle excede altura da face.");
+			XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.Width * targetRect.Height) * texelSize == copyBytes, "Tamanho de destino incompativel com o Rectangle.");
+
+			uint8_t* dstPtr = static_cast<uint8_t*>(data) + (startIndex * dataElementSize);
+			const auto& srcMip = m_faceMipBuffers[faceIndex][level];
+
+			if (!rect || (targetRect.X == 0 && targetRect.Y == 0 &&
+				static_cast<size_t>(targetRect.Width) == mipSize &&
+				static_cast<size_t>(targetRect.Height) == mipSize)) {
+				std::memcpy(dstPtr, srcMip.data(), copyBytes);
+				return;
+			}
+
+			const size_t srcPitch = mipSize * texelSize;
+			const size_t rowBytes = static_cast<size_t>(targetRect.Width) * texelSize;
+
+			for (int32_t y = 0; y < targetRect.Height; ++y) {
+				const size_t srcOffset = ((targetRect.Y + y) * srcPitch) + (targetRect.X * texelSize);
+				const size_t dstOffset = y * rowBytes;
+				std::memcpy(dstPtr + dstOffset, srcMip.data() + srcOffset, rowBytes);
+			}
+		}
+
+		size_t m_size{ 0 };
+		bool m_mipMap{ false };
+		int32_t m_levelCount{ 1 };
+		SurfaceFormat m_format{ SurfaceFormat::Color };
+		Xna::BufferUsage m_usage{ BufferUsage::WriteOnly };
+		std::array<std::vector<std::vector<uint8_t>>, 6> m_faceMipBuffers;
 	};
 }

@@ -1297,6 +1297,9 @@ namespace Xna {
 
 		~Texture2D() override {}
 
+		void Dispose() { impl.reset(); }
+		bool IsDisposed() const { return impl == nullptr; }
+
 		void Bind(uint8_t stage, uint16_t samplerHandle) const;
 		Xna::BufferUsage BufferUsage() const;
 
@@ -1462,6 +1465,109 @@ namespace Xna {
 		void InternalGetData(
 			size_t level, size_t left, size_t top, size_t right,
 			size_t bottom, size_t front, size_t back,
+			void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) const;
+
+		std::shared_ptr<Impl> m_impl;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE CUBE													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Defines the faces of a cube map in the TextureCube class type.
+	enum class CubeMapFace {
+		//Positive x-face of the cube map.
+		PositiveX = 0,
+		//Negative x-face of the cube map.
+		NegativeX = 1,
+		//Positive y-face of the cube map.
+		PositiveY = 2,
+		//Negative y-face of the cube map.
+		NegativeY = 3,
+		//Positive z-face of the cube map.
+		PositiveZ = 4,
+		//Negative z-face of the cube map.
+		NegativeZ = 5
+	};
+
+	// Represents a set of six 2D textures, one for each face of a cube.
+	class TextureCube final : public Texture {
+	public:
+		TextureCube() = default;
+
+		TextureCube(
+			GraphicsDevice& graphicsDevice,
+			size_t size,
+			bool mipMap,
+			SurfaceFormat format,
+			Xna::BufferUsage usage = BufferUsage::WriteOnly);
+
+		~TextureCube() override = default;
+
+		void Dispose() { m_impl.reset(); }
+		bool IsDisposed() const { return m_impl == nullptr; }
+
+		void Bind(uint8_t stage, uint16_t samplerHandle) const;
+		Xna::BufferUsage BufferUsage() const;
+
+		// Gets the format of the texture data.
+		SurfaceFormat Format() const override;
+		// Gets the number of texture levels in a multilevel texture.
+		int32_t LevelCount() const override;
+		// Gets the width and height of this texture resource, in pixels.
+		size_t Size() const;
+
+		// Gets a copy of cube texture data.
+		template <typename T>
+		void GetData(CubeMapFace cubeMapFace, std::span<T> data) const {
+			GetData<T>(cubeMapFace, data, 0, data.size());
+		}
+
+		// Gets a copy of cube texture data, specifying a start index and number of elements.
+		template <typename T>
+		void GetData(CubeMapFace cubeMapFace, std::span<T> data, size_t startIndex, size_t elementCount) const {
+			GetData<T>(cubeMapFace, 0, nullptr, data, startIndex, elementCount);
+		}
+
+		// Gets a copy of cube texture data, specifying a mipmap level, source rectangle, start index, and number of elements.
+		template <typename T>
+		void GetData(CubeMapFace cubeMapFace, size_t level, const Rectangle* rect, std::span<T> data, size_t startIndex, size_t elementCount) const {
+			InternalGetData(cubeMapFace, level, rect, data.data(), startIndex, elementCount, sizeof(T));
+		}
+
+		// Sets cube texture data.
+		template <typename T>
+		void SetData(CubeMapFace cubeMapFace, std::span<const T> data) {
+			SetData<T>(cubeMapFace, data, 0, data.size());
+		}
+
+		// Sets cube texture data, specifying a start index and number of elements.
+		template <typename T>
+		void SetData(CubeMapFace cubeMapFace, std::span<const T> data, size_t startIndex, size_t elementCount) {
+			SetData<T>(cubeMapFace, 0, nullptr, data, startIndex, elementCount);
+		}
+
+		// Sets cube texture data, specifying a mipmap level, source rectangle, start index, and number of elements.
+		template <typename T>
+		void SetData(CubeMapFace cubeMapFace, size_t level, const Rectangle* rect, std::span<const T> data, size_t startIndex, size_t elementCount) {
+			InternalSetData(cubeMapFace, level, rect, data.data(), startIndex, elementCount, sizeof(T));
+		}
+
+		struct Impl;
+		explicit TextureCube(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+
+	private:
+		void InternalSetData(
+			CubeMapFace cubeMapFace,
+			size_t level, const Rectangle* rect,
+			const void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize);
+
+		void InternalGetData(
+			CubeMapFace cubeMapFace,
+			size_t level, const Rectangle* rect,
 			void* data, size_t startIndex,
 			size_t elementCount, size_t dataElementSize) const;
 

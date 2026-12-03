@@ -99,3 +99,23 @@ namespace Xna {
         bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
     };
 }
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE CUBE													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    struct BgfxTextureCubeImpl final : TextureCube::Impl {
+        ~BgfxTextureCubeImpl() override;
+
+        void Init() override;
+        void Bind(uint8_t stage, uint16_t samplerHandle) const override;
+
+        void SetData(
+            CubeMapFace cubeMapFace,
+            size_t level, const Rectangle* rect,
+            const void* data, size_t startIndex,
+            size_t elementCount, size_t dataElementSize) override;
+
+        bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
+    };
+}

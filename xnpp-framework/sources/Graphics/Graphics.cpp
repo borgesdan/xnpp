@@ -477,3 +477,65 @@ namespace Xna {
         m_impl->GetData(level, left, top, right, bottom, front, back, data, startIndex, elementCount, dataElementSize);
     }
 }
+
+//////////////////////////////////////////////////////////////////
+// TEXTURE CUBE													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    TextureCube::TextureCube(
+        GraphicsDevice& /*graphicsDevice*/,
+        size_t size,
+        bool mipMap,
+        SurfaceFormat format,
+        Xna::BufferUsage usage) {
+
+        auto bgfxImpl = std::make_shared<BgfxTextureCubeImpl>();
+        bgfxImpl->m_size = size;
+        bgfxImpl->m_mipMap = mipMap;
+        bgfxImpl->m_format = format;
+        bgfxImpl->m_usage = usage;
+        bgfxImpl->Init();
+
+        m_impl = std::move(bgfxImpl);
+    }
+
+    void TextureCube::Bind(uint8_t stage, uint16_t samplerHandle) const {
+        if (m_impl) {
+            m_impl->Bind(stage, samplerHandle);
+        }
+    }
+
+    Xna::BufferUsage TextureCube::BufferUsage() const {
+        return m_impl ? m_impl->m_usage : BufferUsage::WriteOnly;
+    }
+
+    SurfaceFormat TextureCube::Format() const {
+        return m_impl ? m_impl->m_format : SurfaceFormat::Unknown;
+    }
+
+    int32_t TextureCube::LevelCount() const {
+        return m_impl ? m_impl->m_levelCount : 0;
+    }
+
+    size_t TextureCube::Size() const {
+        return m_impl ? m_impl->m_size : 0;
+    }
+
+    void TextureCube::InternalSetData(
+        CubeMapFace cubeMapFace,
+        size_t level, const Rectangle* rect,
+        const void* data, size_t startIndex,
+        size_t elementCount, size_t dataElementSize) {
+        XNPP_CORE_ASSERT(m_impl != nullptr, "TextureCube nao inicializado ou ja descartado.");
+        m_impl->SetData(cubeMapFace, level, rect, data, startIndex, elementCount, dataElementSize);
+    }
+
+    void TextureCube::InternalGetData(
+        CubeMapFace cubeMapFace,
+        size_t level, const Rectangle* rect,
+        void* data, size_t startIndex,
+        size_t elementCount, size_t dataElementSize) const {
+        XNPP_CORE_ASSERT(m_impl != nullptr, "TextureCube nao inicializado ou ja descartado.");
+        m_impl->GetData(cubeMapFace, level, rect, data, startIndex, elementCount, dataElementSize);
+    }
+}
