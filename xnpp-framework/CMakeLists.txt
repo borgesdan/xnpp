@@ -2,13 +2,11 @@
 set(PROJECT_INCLUDES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 set(XNPP_FRAMEWORK_SRC          
-    "sources/Xna/Framework/Game/Game.cpp"
-    
+    "sources/Xna/Framework/Game/Game.cpp"    
     "sources/Xna/Framework/Game/GraphicsDeviceManager.cpp"
     "sources/Xna/Framework/Game/GameComponentCollection.cpp"
     "sources/Xna/Framework/Graphics/GraphicsResource.cpp"
-    "sources/Xna/Framework/Graphics/Texture3D.cpp"
-            
+    "sources/Xna/Framework/Graphics/Texture3D.cpp"            
     "sources/Xna/Framework/Graphics/GraphicsDevice.cpp"
     "sources/Xna/Framework/Graphics/RenderTarget2D.cpp"
     "sources/Xna/Framework/Graphics/IndexBuffer.cpp"    
@@ -23,31 +21,24 @@ set(XNPP_FRAMEWORK_SRC
     "sources/IO.cpp"
     "sources/TitleContainer.cpp"
     "sources/Log.cpp" 
-    "sources/Content.cpp"
-    "sources/Audio.cpp"    
+    "sources/Content.cpp"        
     "sources/MaAudioEngine.cpp" 
     "sources/Media.cpp"
-    "sources/SdlInput.cpp"  "sources/Graphics/BgfxGraphics.cpp" "sources/Graphics/Graphics.cpp")
+    "sources/SdlInput.cpp"
+    "sources/Graphics/BgfxGraphics.cpp"
+    "sources/Graphics/Graphics.cpp")
 
 set(XNPP_PLATFORM_SRC
-    "sources/Xna/Platform/Cross/System.cpp" 
-     
-    "sources/Xna/Platform/Cross/Audio.cpp"
-    "sources/Xna/Platform/Cross/Graphics/Device.cpp"
-    
+    "sources/Xna/Platform/Cross/System.cpp"
+    "sources/Xna/Platform/Cross/Graphics/Device.cpp"    
     "sources/Xna/Platform/Cross/Graphics/SpriteBatch.cpp"
     "sources/Xna/Platform/Cross/Graphics/Adapter.cpp"
     "sources/Xna/Platform/Cross/Graphics/Buffer.cpp"
 )
 
-set(MINIAUDIO_VORBIS_SRC 
-    "sources/Xna/Platform/Cross/third-party/miniaudio/miniaudio_libvorbis.c"
-)
-
 add_library(xnpp
         ${XNPP_FRAMEWORK_SRC}
         ${XNPP_PLATFORM_SRC}
-        ${MINIAUDIO_VORBIS_SRC} 
 )
 
 # Lógica mágica de exportação/importação:
@@ -77,15 +68,15 @@ find_package(spdlog CONFIG REQUIRED)
 target_link_libraries(xnpp       
     PUBLIC
         xnpp-csharp
-        spdlog::spdlog
     PRIVATE 
-        SDL3::SDL3
-        Ogg::ogg
-        Vorbis::vorbis
-        Vorbis::vorbisfile
+        spdlog::spdlog
+        SDL3::SDL3        
         bgfx::bgfx
         bgfx::bx
-        bgfx::bimg        
+        bgfx::bimg
+        # -- /third-party
+        miniaudio
+        stb
 )
 
 if(WIN32)

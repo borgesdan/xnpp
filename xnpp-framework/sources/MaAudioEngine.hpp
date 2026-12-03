@@ -5,9 +5,7 @@
 
 #include <Xna/Framework/Audio/Audio.hpp>
 #include <Xna/Framework/Media/Media.hpp>
-
-
-#include "Xna/Platform/Cross/third-party/miniaudio/miniaudio.h"
+#include <miniaudio.h>
 
 //////////////////////////////////////////////////////////////////
 // AUDIO ENGINE													//
