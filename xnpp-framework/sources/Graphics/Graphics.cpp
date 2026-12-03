@@ -1,7 +1,7 @@
 #include "Impls.hpp"
 #include "BgfxGraphics.hpp"
-#include <stb_image.h>
-#include <stb_image_write.h>
+
+#include "../pch.hpp"
 
 //////////////////////////////////////////////////////////////////
 // INDEX BUFFER													//
@@ -594,6 +594,62 @@ namespace Xna {
     void RenderTarget2D::BindAsTarget(uint16_t viewId) const {
         if (impl) {
             static_cast<const RenderTarget2D::Impl*>(impl.get())->BindAsTarget(viewId);
+        }
+    }
+}
+
+//////////////////////////////////////////////////////////////////
+// RENDER TARGET CUBE											//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    RenderTargetCube::RenderTargetCube(
+        GraphicsDevice& /*graphicsDevice*/,
+        size_t size,
+        bool mipMap,
+        SurfaceFormat preferredFormat,
+        DepthFormat preferredDepthFormat,
+        int32_t preferredMultiSampleCount,
+        Xna::RenderTargetUsage usage,
+        Xna::BufferUsage bufferUsage) {
+
+        auto bgfxImpl = std::make_shared<BgfxRenderTargetCubeImpl>();
+        bgfxImpl->m_size = size;
+        bgfxImpl->m_mipMap = mipMap;
+        bgfxImpl->m_format = preferredFormat;
+        bgfxImpl->m_depthFormat = preferredDepthFormat;
+        bgfxImpl->m_multiSampleCount = preferredMultiSampleCount;
+        bgfxImpl->m_rtUsage = usage;
+        bgfxImpl->m_usage = bufferUsage;
+        bgfxImpl->Init();
+
+        // Armazena no ponteiro 'm_impl' herdado de TextureCube
+        m_impl = std::move(bgfxImpl);
+    }
+
+    DepthFormat RenderTargetCube::DepthStencilFormat() const {
+        if (!m_impl) return DepthFormat::None;
+        return static_cast<const RenderTargetCube::Impl*>(m_impl.get())->m_depthFormat;
+    }
+
+    int32_t RenderTargetCube::MultiSampleCount() const {
+        if (!m_impl) return 0;
+        return static_cast<const RenderTargetCube::Impl*>(m_impl.get())->m_multiSampleCount;
+    }
+
+    Xna::RenderTargetUsage RenderTargetCube::RenderTargetUsage() const {
+        if (!m_impl) return RenderTargetUsage::DiscardContents;
+        return static_cast<const RenderTargetCube::Impl*>(m_impl.get())->m_rtUsage;
+    }
+
+    void RenderTargetCube::RenderTargetUsage(Xna::RenderTargetUsage usage) {
+        if (m_impl) {
+            static_cast<RenderTargetCube::Impl*>(m_impl.get())->m_rtUsage = usage;
+        }
+    }
+
+    void RenderTargetCube::BindAsTarget(uint16_t viewId, CubeMapFace face) const {
+        if (m_impl) {
+            static_cast<const RenderTargetCube::Impl*>(m_impl.get())->BindAsTarget(viewId, face);
         }
     }
 }

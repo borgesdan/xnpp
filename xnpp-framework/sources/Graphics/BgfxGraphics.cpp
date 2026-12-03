@@ -917,3 +917,150 @@ namespace Xna {
         );
     }
 }
+
+//////////////////////////////////////////////////////////////////
+// RENDER TARGET CUBE											//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    BgfxRenderTargetCubeImpl::~BgfxRenderTargetCubeImpl() {
+        for (auto& fb : m_fbHandles) {
+            if (bgfx::isValid(fb)) {
+                bgfx::destroy(fb);
+            }
+        }
+
+        if (bgfx::isValid(m_depthHandle)) {
+            bgfx::destroy(m_depthHandle);
+        }
+
+        if (bgfx::isValid(m_cubeHandle)) {
+            bgfx::destroy(m_cubeHandle);
+        }
+    }
+
+    void BgfxRenderTargetCubeImpl::Init() {
+        m_levelCount = m_mipMap ? Texture2D::Impl::CalculateMipLevels(m_size, m_size) : 1;
+
+        if (m_usage == BufferUsage::None) {
+            const size_t texelSize = Texture2D::Impl::GetFormatBytesPerPixel(m_format);
+            for (size_t face = 0; face < 6; ++face) {
+                m_faceMipBuffers[face].resize(m_levelCount);
+                for (int32_t level = 0; level < m_levelCount; ++level) {
+                    const size_t mipSize = std::max<size_t>(1, m_size >> level);
+                    m_faceMipBuffers[face][level].resize(mipSize * mipSize * texelSize, 0);
+                }
+            }
+        }
+
+        const uint64_t rtFlags = ToBgfxMsaaFlags(m_multiSampleCount);
+
+        // 1. Cria a textura Cubemap com flag de Render Target
+        m_cubeHandle = bgfx::createTextureCube(
+            static_cast<uint16_t>(m_size),
+            m_mipMap,
+            1,
+            ToBgfxTextureFormat(m_format),
+            rtFlags,
+            nullptr
+        );
+        XNPP_CORE_ASSERT(bgfx::isValid(m_cubeHandle), "Falha ao criar textura Cubemap para RenderTargetCube.");
+
+        // 2. Cria um Depth Buffer 2D compartilhado entre as 6 faces (se solicitado)
+        const bool hasDepth = (m_depthFormat != DepthFormat::None);
+        if (hasDepth) {
+            m_depthHandle = bgfx::createTexture2D(
+                static_cast<uint16_t>(m_size),
+                static_cast<uint16_t>(m_size),
+                false,
+                1,
+                ToBgfxDepthFormat(m_depthFormat),
+                rtFlags | BGFX_TEXTURE_RT_WRITE_ONLY,
+                nullptr
+            );
+            XNPP_CORE_ASSERT(bgfx::isValid(m_depthHandle), "Falha ao criar Depth Buffer para RenderTargetCube.");
+        }
+
+        // 3. Cria um FrameBufferHandle apontando para cada uma das 6 faces
+        for (uint16_t face = 0; face < 6; ++face) {
+            bgfx::Attachment attachments[2];
+            uint8_t attachmentCount = 0;
+
+            attachments[attachmentCount++].init(m_cubeHandle, bgfx::Access::Write, face, 1, 0);
+
+            if (hasDepth) {
+                attachments[attachmentCount++].init(m_depthHandle, bgfx::Access::Write);
+            }
+
+            // _destroyTextures = false porque m_cubeHandle e m_depthHandle são compartilhados entre as 6 faces
+            m_fbHandles[face] = bgfx::createFrameBuffer(attachmentCount, attachments, false);
+            XNPP_CORE_ASSERT(bgfx::isValid(m_fbHandles[face]), "Falha ao criar FrameBuffer da face do RenderTargetCube.");
+        }
+    }
+
+    void BgfxRenderTargetCubeImpl::Bind(uint8_t stage, uint16_t samplerHandle) const {
+        XNPP_CORE_ASSERT(bgfx::isValid(m_cubeHandle), "RenderTargetCube invalido para Bind como textura.");
+        bgfx::UniformHandle uniform{ samplerHandle };
+        bgfx::setTexture(stage, uniform, m_cubeHandle);
+    }
+
+    void BgfxRenderTargetCubeImpl::BindAsTarget(uint16_t viewId, CubeMapFace face) const {
+        const size_t faceIndex = static_cast<size_t>(face);
+        XNPP_CORE_ASSERT(faceIndex < 6, "CubeMapFace invalido.");
+        XNPP_CORE_ASSERT(bgfx::isValid(m_fbHandles[faceIndex]), "FrameBuffer da face do RenderTargetCube invalido.");
+
+        bgfx::setViewFrameBuffer(viewId, m_fbHandles[faceIndex]);
+    }
+
+    void BgfxRenderTargetCubeImpl::SetData(
+        CubeMapFace cubeMapFace,
+        size_t level, const Rectangle* rect,
+        const void* data, size_t startIndex,
+        size_t elementCount, size_t dataElementSize) {
+
+        XNPP_CORE_ASSERT(data != nullptr, "Ponteiro de dados nulo.");
+        XNPP_CORE_ASSERT(level < static_cast<size_t>(m_levelCount), "Nivel de mipmap fora dos limites.");
+        XNPP_CORE_ASSERT(bgfx::isValid(m_cubeHandle), "RenderTargetCube invalido.");
+
+        const size_t faceIndex = static_cast<size_t>(cubeMapFace);
+        XNPP_CORE_ASSERT(faceIndex < 6, "CubeMapFace invalido.");
+
+        const size_t mipSize = std::max<size_t>(1, m_size >> level);
+        const size_t texelSize = Texture2D::Impl::GetFormatBytesPerPixel(m_format);
+        const size_t copyBytes = elementCount * dataElementSize;
+
+        const Rectangle targetRect = rect ? *rect : Rectangle{ 0, 0, static_cast<int32_t>(mipSize), static_cast<int32_t>(mipSize) };
+        const uint8_t* srcPtr = static_cast<const uint8_t*>(data) + (startIndex * dataElementSize);
+        const size_t rowBytes = static_cast<size_t>(targetRect.Width) * texelSize;
+
+        if (m_usage == BufferUsage::None) {
+            auto& dstMip = m_faceMipBuffers[faceIndex][level];
+            if (!rect || (targetRect.X == 0 && targetRect.Y == 0 &&
+                static_cast<size_t>(targetRect.Width) == mipSize &&
+                static_cast<size_t>(targetRect.Height) == mipSize)) {
+                std::memcpy(dstMip.data(), srcPtr, copyBytes);
+            }
+            else {
+                const size_t dstPitch = mipSize * texelSize;
+                for (int32_t y = 0; y < targetRect.Height; ++y) {
+                    const size_t dstOffset = ((targetRect.Y + y) * dstPitch) + (targetRect.X * texelSize);
+                    const size_t srcOffset = y * rowBytes;
+                    std::memcpy(dstMip.data() + dstOffset, srcPtr + srcOffset, rowBytes);
+                }
+            }
+        }
+
+        const bgfx::Memory* mem = bgfx::copy(srcPtr, static_cast<uint32_t>(copyBytes));
+        bgfx::updateTextureCube(
+            m_cubeHandle,
+            0,
+            ToBgfxCubeSide(cubeMapFace),
+            static_cast<uint8_t>(level),
+            static_cast<uint16_t>(targetRect.X),
+            static_cast<uint16_t>(targetRect.Y),
+            static_cast<uint16_t>(targetRect.Width),
+            static_cast<uint16_t>(targetRect.Height),
+            mem,
+            static_cast<uint16_t>(rowBytes)
+        );
+    }
+}

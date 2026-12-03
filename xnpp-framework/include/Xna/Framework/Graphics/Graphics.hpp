@@ -1494,7 +1494,7 @@ namespace Xna {
 	};
 
 	// Represents a set of six 2D textures, one for each face of a cube.
-	class TextureCube final : public Texture {
+	class TextureCube : public Texture {
 	public:
 		TextureCube() = default;
 
@@ -1572,6 +1572,7 @@ namespace Xna {
 			void* data, size_t startIndex,
 			size_t elementCount, size_t dataElementSize) const;
 
+	protected:
 		std::shared_ptr<Impl> m_impl;
 	};
 }
@@ -1667,6 +1668,68 @@ namespace Xna {
 
 		// Helper para vincular este RenderTarget em uma View do bgfx
 		void BindAsTarget(uint16_t viewId) const;
+
+		struct Impl;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// RENDER TARGET CUBE											//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	class RenderTargetCube final : public TextureCube {
+	public:
+		RenderTargetCube() = default;
+
+		// Construtor padrão estilo XNA 4.0 / MonoGame
+		RenderTargetCube(
+			GraphicsDevice& graphicsDevice,
+			size_t size,
+			bool mipMap = false,
+			SurfaceFormat preferredFormat = SurfaceFormat::Color,
+			DepthFormat preferredDepthFormat = DepthFormat::None,
+			int32_t preferredMultiSampleCount = 0,
+			Xna::RenderTargetUsage usage = RenderTargetUsage::DiscardContents,
+			Xna::BufferUsage bufferUsage = BufferUsage::WriteOnly);
+
+		// Sobrecarga compatível com XNA 3.1 (numberLevels)
+		RenderTargetCube(
+			GraphicsDevice& graphicsDevice,
+			size_t size,
+			int32_t numberLevels,
+			SurfaceFormat format,
+			Xna::BufferUsage usage = BufferUsage::WriteOnly)
+			: RenderTargetCube(
+				graphicsDevice, size,
+				numberLevels > 1, format,
+				DepthFormat::None, 0,
+				RenderTargetUsage::DiscardContents, usage) {}
+
+		// Sobrecarga compatível com XNA 3.1 (MultiSampleType + multiSampleQuality)
+		RenderTargetCube(
+			GraphicsDevice& graphicsDevice,
+			size_t size,
+			int32_t numberLevels,
+			SurfaceFormat format,
+			MultiSampleType multiSampleType,
+			int32_t /*multiSampleQuality*/,
+			Xna::BufferUsage usage = BufferUsage::WriteOnly)
+			: RenderTargetCube(
+				graphicsDevice, size,
+				numberLevels > 1, format,
+				DepthFormat::None, static_cast<int32_t>(multiSampleType),
+				RenderTargetUsage::DiscardContents, usage) {}
+
+		~RenderTargetCube() override = default;
+
+		// Propriedades específicas de RenderTargetCube
+		DepthFormat DepthStencilFormat() const;
+		int32_t MultiSampleCount() const;
+		Xna::RenderTargetUsage RenderTargetUsage() const;
+		void RenderTargetUsage(Xna::RenderTargetUsage usage);
+
+		// Helper para vincular uma face específica do Cubemap em uma View do bgfx
+		void BindAsTarget(uint16_t viewId, CubeMapFace face) const;
 
 		struct Impl;
 	};

@@ -1,3 +1,5 @@
+#pragma once
+
 #include "Impls.hpp"
 #include <variant>
 #include <bgfx/bgfx.h>
@@ -138,5 +140,31 @@ namespace Xna {
 
         bgfx::TextureHandle m_colorHandle{ bgfx::kInvalidHandle };
         bgfx::FrameBufferHandle m_fbHandle{ bgfx::kInvalidHandle };
+    };
+}
+
+//////////////////////////////////////////////////////////////////
+// RENDER TARGET CUBE											//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    struct BgfxRenderTargetCubeImpl final : RenderTargetCube::Impl {
+        ~BgfxRenderTargetCubeImpl() override;
+
+        void Init() override;
+        void Bind(uint8_t stage, uint16_t samplerHandle) const override;
+        void BindAsTarget(uint16_t viewId, CubeMapFace face) const override;
+
+        void SetData(
+            CubeMapFace cubeMapFace,
+            size_t level, const Rectangle* rect,
+            const void* data, size_t startIndex,
+            size_t elementCount, size_t dataElementSize) override;
+
+        bgfx::TextureHandle m_cubeHandle{ bgfx::kInvalidHandle };
+        bgfx::TextureHandle m_depthHandle{ bgfx::kInvalidHandle };
+        std::array<bgfx::FrameBufferHandle, 6> m_fbHandles{
+            bgfx::kInvalidHandle, bgfx::kInvalidHandle, bgfx::kInvalidHandle,
+            bgfx::kInvalidHandle, bgfx::kInvalidHandle, bgfx::kInvalidHandle
+        };
     };
 }

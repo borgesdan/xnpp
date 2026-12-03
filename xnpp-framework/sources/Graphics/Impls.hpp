@@ -1,3 +1,5 @@
+#pragma once
+
 #include <Xna/Framework/Graphics/Graphics.hpp>
 #include <algorithm>
 #include <cmath>
@@ -360,6 +362,21 @@ namespace Xna {
 		~Impl() override = default;
 
 		virtual void BindAsTarget(uint16_t viewId) const = 0;
+
+		DepthFormat m_depthFormat{ DepthFormat::None };
+		int32_t m_multiSampleCount{ 0 };
+		Xna::RenderTargetUsage m_rtUsage{ RenderTargetUsage::DiscardContents };
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// RENDER TARGET CUBE											//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct RenderTargetCube::Impl : public TextureCube::Impl {
+		~Impl() override = default;
+
+		virtual void BindAsTarget(uint16_t viewId, CubeMapFace face) const = 0;
 
 		DepthFormat m_depthFormat{ DepthFormat::None };
 		int32_t m_multiSampleCount{ 0 };
