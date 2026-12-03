@@ -119,3 +119,24 @@ namespace Xna {
         bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
     };
 }
+
+//////////////////////////////////////////////////////////////////
+// RENDERTARGET 2D												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    struct BgfxRenderTarget2DImpl final : RenderTarget2D::Impl {
+        ~BgfxRenderTarget2DImpl() override;
+
+        void Init() override;
+        void Bind(uint8_t stage, uint16_t samplerHandle) const override;
+        void BindAsTarget(uint16_t viewId) const override;
+
+        void SetData(
+            size_t level, const Rectangle* rect,
+            const void* data, size_t startIndex,
+            size_t elementCount, size_t dataElementSize) override;
+
+        bgfx::TextureHandle m_colorHandle{ bgfx::kInvalidHandle };
+        bgfx::FrameBufferHandle m_fbHandle{ bgfx::kInvalidHandle };
+    };
+}

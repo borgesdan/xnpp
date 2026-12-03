@@ -777,3 +777,143 @@ namespace Xna {
         );
     }
 }
+
+//////////////////////////////////////////////////////////////////
+// RENDERTARGET 2D												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    namespace {
+        bgfx::TextureFormat::Enum ToBgfxDepthFormat(DepthFormat format) {
+            switch (format) {
+            case DepthFormat::Depth16:         return bgfx::TextureFormat::D16;
+            case DepthFormat::Depth24:         return bgfx::TextureFormat::D24;
+            case DepthFormat::Depth24Stencil8: return bgfx::TextureFormat::D24S8;
+            case DepthFormat::Depth32:         return bgfx::TextureFormat::D32F;
+            default:                           return bgfx::TextureFormat::Unknown;
+            }
+        }
+
+        uint64_t ToBgfxMsaaFlags(int32_t sampleCount) {
+            if (sampleCount >= 16) return BGFX_TEXTURE_RT_MSAA_X16;
+            if (sampleCount >= 8)  return BGFX_TEXTURE_RT_MSAA_X8;
+            if (sampleCount >= 4)  return BGFX_TEXTURE_RT_MSAA_X4;
+            if (sampleCount >= 2)  return BGFX_TEXTURE_RT_MSAA_X2;
+            return BGFX_TEXTURE_RT;
+        }
+    }
+
+    BgfxRenderTarget2DImpl::~BgfxRenderTarget2DImpl() {
+        // destroyTextures = true na criação do FrameBuffer já destrói m_colorHandle e o depth buffer
+        if (bgfx::isValid(m_fbHandle)) {
+            bgfx::destroy(m_fbHandle);
+        }
+    }
+
+    void BgfxRenderTarget2DImpl::Init() {
+        m_levelCount = m_mipMap ? CalculateMipLevels(m_width, m_height) : 1;
+
+        if (m_usage == BufferUsage::None) {
+            const size_t texelSize = GetFormatBytesPerPixel(m_format);
+            m_mipBuffers.resize(m_levelCount);
+            for (int32_t level = 0; level < m_levelCount; ++level) {
+                const size_t w = std::max<size_t>(1, m_width >> level);
+                const size_t h = std::max<size_t>(1, m_height >> level);
+                m_mipBuffers[level].resize(w * h * texelSize, 0);
+            }
+        }
+
+        const uint64_t rtFlags = ToBgfxMsaaFlags(m_multiSampleCount);
+        bgfx::TextureHandle attachments[2];
+        uint8_t attachmentCount = 0;
+
+        // 1. Attachment de Cor
+        attachments[attachmentCount++] = bgfx::createTexture2D(
+            static_cast<uint16_t>(m_width),
+            static_cast<uint16_t>(m_height),
+            m_mipMap,
+            1,
+            ToBgfxTextureFormat(m_format),
+            rtFlags,
+            nullptr
+        );
+
+        // 2. Attachment de Depth/Stencil opcional
+        if (m_depthFormat != DepthFormat::None) {
+            attachments[attachmentCount++] = bgfx::createTexture2D(
+                static_cast<uint16_t>(m_width),
+                static_cast<uint16_t>(m_height),
+                false,
+                1,
+                ToBgfxDepthFormat(m_depthFormat),
+                rtFlags | BGFX_TEXTURE_RT_WRITE_ONLY,
+                nullptr
+            );
+        }
+
+        // _destroyTextures = true delega a limpeza das texturas para bgfx::destroy(m_fbHandle)
+        m_fbHandle = bgfx::createFrameBuffer(attachmentCount, attachments, true);
+        XNPP_CORE_ASSERT(bgfx::isValid(m_fbHandle), "Falha ao criar FrameBuffer para RenderTarget2D no bgfx.");
+
+        m_colorHandle = bgfx::getTexture(m_fbHandle, 0);
+    }
+
+    void BgfxRenderTarget2DImpl::Bind(uint8_t stage, uint16_t samplerHandle) const {
+        XNPP_CORE_ASSERT(bgfx::isValid(m_colorHandle), "RenderTarget2D invalido para Bind como textura.");
+        bgfx::UniformHandle uniform{ samplerHandle };
+        bgfx::setTexture(stage, uniform, m_colorHandle);
+    }
+
+    void BgfxRenderTarget2DImpl::BindAsTarget(uint16_t viewId) const {
+        XNPP_CORE_ASSERT(bgfx::isValid(m_fbHandle), "FrameBuffer do RenderTarget2D invalido.");
+        bgfx::setViewFrameBuffer(viewId, m_fbHandle);
+    }
+
+    void BgfxRenderTarget2DImpl::SetData(
+        size_t level, const Rectangle* rect,
+        const void* data, size_t startIndex,
+        size_t elementCount, size_t dataElementSize) {
+
+        XNPP_CORE_ASSERT(data != nullptr, "Ponteiro de dados nulo.");
+        XNPP_CORE_ASSERT(level < static_cast<size_t>(m_levelCount), "Nivel de mipmap fora dos limites.");
+        XNPP_CORE_ASSERT(bgfx::isValid(m_colorHandle), "RenderTarget2D invalido.");
+
+        const size_t mipWidth = std::max<size_t>(1, m_width >> level);
+        const size_t mipHeight = std::max<size_t>(1, m_height >> level);
+        const size_t texelSize = GetFormatBytesPerPixel(m_format);
+        const size_t copyBytes = elementCount * dataElementSize;
+
+        const Rectangle targetRect = rect ? *rect : Rectangle{ 0, 0, static_cast<int32_t>(mipWidth), static_cast<int32_t>(mipHeight) };
+        const uint8_t* srcPtr = static_cast<const uint8_t*>(data) + (startIndex * dataElementSize);
+        const size_t rowBytes = static_cast<size_t>(targetRect.Width) * texelSize;
+
+        if (m_usage == BufferUsage::None) {
+            auto& dstMip = m_mipBuffers[level];
+            if (!rect || (targetRect.X == 0 && targetRect.Y == 0 &&
+                static_cast<size_t>(targetRect.Width) == mipWidth &&
+                static_cast<size_t>(targetRect.Height) == mipHeight)) {
+                std::memcpy(dstMip.data(), srcPtr, copyBytes);
+            }
+            else {
+                const size_t dstPitch = mipWidth * texelSize;
+                for (int32_t y = 0; y < targetRect.Height; ++y) {
+                    const size_t dstOffset = ((targetRect.Y + y) * dstPitch) + (targetRect.X * texelSize);
+                    const size_t srcOffset = y * rowBytes;
+                    std::memcpy(dstMip.data() + dstOffset, srcPtr + srcOffset, rowBytes);
+                }
+            }
+        }
+
+        const bgfx::Memory* mem = bgfx::copy(srcPtr, static_cast<uint32_t>(copyBytes));
+        bgfx::updateTexture2D(
+            m_colorHandle,
+            0,
+            static_cast<uint8_t>(level),
+            static_cast<uint16_t>(targetRect.X),
+            static_cast<uint16_t>(targetRect.Y),
+            static_cast<uint16_t>(targetRect.Width),
+            static_cast<uint16_t>(targetRect.Height),
+            mem,
+            static_cast<uint16_t>(rowBytes)
+        );
+    }
+}

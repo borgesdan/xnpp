@@ -1380,6 +1380,7 @@ namespace Xna {
 			size_t elementCount,
 			size_t dataElementSize) const;
 
+	protected:
 		std::shared_ptr<Impl> impl;
 	};
 }
@@ -1572,5 +1573,101 @@ namespace Xna {
 			size_t elementCount, size_t dataElementSize) const;
 
 		std::shared_ptr<Impl> m_impl;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// RENDERTARGET 2D												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Defines the format of data in a depth-stencil buffer. 
+	enum class DepthFormat {
+		//Do not create a depth buffer.
+		None,
+		//A buffer that contains 16-bits of depth data.
+		Depth16,
+		//A buffer that contains 24-bits of depth data.
+		Depth24,
+		//A 32 bit buffer that contains 24 bits of depth data and 8 bits of stencil data.
+		Depth24Stencil8,
+
+		//A 32 bit buffer, greater accuracy (floating point) and better depth distribution (reduces z-fighting at longer distances)
+		Depth32
+	};
+
+	enum class RenderTargetUsage
+	{
+		DiscardContents,
+		PreserveContents,
+		PlatformContents,
+	};
+
+	enum class MultiSampleType {
+		None = 0,
+		NonMaskable = 1,
+		TwoSamples = 2,
+		FourSamples = 4,
+		EightSamples = 8,
+		SixteenSamples = 16
+	};
+
+	class RenderTarget2D final : public Texture2D {
+	public:
+		RenderTarget2D() = default;
+
+		// Construtor padrão estilo XNA 4.0 / MonoGame
+		RenderTarget2D(
+			GraphicsDevice& graphicsDevice,
+			size_t width,
+			size_t height,
+			bool mipMap = false,
+			SurfaceFormat preferredFormat = SurfaceFormat::Color,
+			DepthFormat preferredDepthFormat = DepthFormat::None,
+			int32_t preferredMultiSampleCount = 0,
+			Xna::RenderTargetUsage usage = RenderTargetUsage::DiscardContents,
+			Xna::BufferUsage bufferUsage = BufferUsage::WriteOnly);
+
+		// Sobrecarga compatível com XNA 3.1 (numberLevels + BufferUsage)
+		RenderTarget2D(
+			GraphicsDevice& graphicsDevice,
+			size_t width,
+			size_t height,
+			int32_t numberLevels,
+			SurfaceFormat format,
+			Xna::BufferUsage usage = BufferUsage::WriteOnly)
+			: RenderTarget2D(
+				graphicsDevice, width, height,
+				numberLevels > 1, format,
+				DepthFormat::None, 0,
+				RenderTargetUsage::DiscardContents, usage) {}
+
+		// Sobrecarga compatível com XNA 3.1 (MultiSampleType + multiSampleQuality)
+		RenderTarget2D(
+			GraphicsDevice& graphicsDevice,
+			size_t width,
+			size_t height,
+			int32_t numberLevels,
+			SurfaceFormat format,
+			MultiSampleType multiSampleType,
+			int32_t /*multiSampleQuality*/,
+			Xna::BufferUsage usage = BufferUsage::WriteOnly)
+			: RenderTarget2D(
+				graphicsDevice, width, height,
+				numberLevels > 1, format,
+				DepthFormat::None, static_cast<int32_t>(multiSampleType),
+				RenderTargetUsage::DiscardContents, usage) {}
+
+		~RenderTarget2D() override = default;
+
+		// Propriedades específicas de RenderTarget2D
+		DepthFormat DepthStencilFormat() const;
+		int32_t MultiSampleCount() const;
+		Xna::RenderTargetUsage RenderTargetUsage() const;
+		void RenderTargetUsage(Xna::RenderTargetUsage usage);
+
+		// Helper para vincular este RenderTarget em uma View do bgfx
+		void BindAsTarget(uint16_t viewId) const;
+
+		struct Impl;
 	};
 }

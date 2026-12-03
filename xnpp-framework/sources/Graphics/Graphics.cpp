@@ -539,3 +539,61 @@ namespace Xna {
         m_impl->GetData(cubeMapFace, level, rect, data, startIndex, elementCount, dataElementSize);
     }
 }
+
+//////////////////////////////////////////////////////////////////
+// RENDERTARGET 2D												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+    RenderTarget2D::RenderTarget2D(
+        GraphicsDevice& /*graphicsDevice*/,
+        size_t width,
+        size_t height,
+        bool mipMap,
+        SurfaceFormat preferredFormat,
+        DepthFormat preferredDepthFormat,
+        int32_t preferredMultiSampleCount,
+        Xna::RenderTargetUsage usage,
+        Xna::BufferUsage bufferUsage) {
+
+        auto bgfxImpl = std::make_shared<BgfxRenderTarget2DImpl>();
+        bgfxImpl->m_width = width;
+        bgfxImpl->m_height = height;
+        bgfxImpl->m_mipMap = mipMap;
+        bgfxImpl->m_format = preferredFormat;
+        bgfxImpl->m_depthFormat = preferredDepthFormat;
+        bgfxImpl->m_multiSampleCount = preferredMultiSampleCount;
+        bgfxImpl->m_rtUsage = usage;
+        bgfxImpl->m_usage = bufferUsage;
+        bgfxImpl->Init();
+
+        // Armazena no ponteiro 'impl' herdado de Texture2D
+        impl = std::move(bgfxImpl);
+    }
+
+    DepthFormat RenderTarget2D::DepthStencilFormat() const {
+        if (!impl) return DepthFormat::None;
+        return static_cast<const RenderTarget2D::Impl*>(impl.get())->m_depthFormat;
+    }
+
+    int32_t RenderTarget2D::MultiSampleCount() const {
+        if (!impl) return 0;
+        return static_cast<const RenderTarget2D::Impl*>(impl.get())->m_multiSampleCount;
+    }
+
+    Xna::RenderTargetUsage RenderTarget2D::RenderTargetUsage() const {
+        if (!impl) return RenderTargetUsage::DiscardContents;
+        return static_cast<const RenderTarget2D::Impl*>(impl.get())->m_rtUsage;
+    }
+
+    void RenderTarget2D::RenderTargetUsage(Xna::RenderTargetUsage usage) {
+        if (impl) {
+            static_cast<RenderTarget2D::Impl*>(impl.get())->m_rtUsage = usage;
+        }
+    }
+
+    void RenderTarget2D::BindAsTarget(uint16_t viewId) const {
+        if (impl) {
+            static_cast<const RenderTarget2D::Impl*>(impl.get())->BindAsTarget(viewId);
+        }
+    }
+}

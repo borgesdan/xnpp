@@ -351,3 +351,18 @@ namespace Xna {
 		std::array<std::vector<std::vector<uint8_t>>, 6> m_faceMipBuffers;
 	};
 }
+
+//////////////////////////////////////////////////////////////////
+// RENDERTARGET 2D												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct RenderTarget2D::Impl : public Texture2D::Impl {
+		~Impl() override = default;
+
+		virtual void BindAsTarget(uint16_t viewId) const = 0;
+
+		DepthFormat m_depthFormat{ DepthFormat::None };
+		int32_t m_multiSampleCount{ 0 };
+		Xna::RenderTargetUsage m_rtUsage{ RenderTargetUsage::DiscardContents };
+	};
+}
