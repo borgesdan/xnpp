@@ -24,7 +24,7 @@ set(XNPP_PLATFORM_SRC
     "sources/Xna/Platform/Cross/System.cpp"
     "sources/Xna/Platform/Cross/Graphics/Device.cpp"    
     
-    "sources/Xna/Platform/Cross/Graphics/Adapter.cpp"
+    
     "sources/Xna/Platform/Cross/Graphics/Buffer.cpp"
 )
 

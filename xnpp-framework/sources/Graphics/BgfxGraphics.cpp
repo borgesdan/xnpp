@@ -1066,6 +1066,9 @@ namespace Xna {
 	}
 }
 
+///-------------------------------------------------------------///
+/// Estruturas e funções auxíliares								///
+///-------------------------------------------------------------///
 namespace Xna {
 	struct BgfxColor {
 		constexpr BgfxColor() = default;
@@ -1513,6 +1516,9 @@ namespace Xna {
 	};
 }
 
+//////////////////////////////////////////////////////////////////
+// SPRITE BATCH													//
+//////////////////////////////////////////////////////////////////
 namespace Xna {
 	namespace {
 		struct WindowsEmbeddedShaders {

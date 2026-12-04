@@ -5,6 +5,9 @@
 #include <span>
 #include <string>
 #include <vector>
+#include <memory>
+#include <optional>
+#include <algorithm>
 #include <Xna/CSharp/Collection.hpp>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/Framework/Color.hpp>
@@ -282,7 +285,7 @@ namespace Xna {
 		//A built-in state object with settings for additive blend, 
 		//that is adding the destination data to the source data without using alpha.
 		static constexpr BlendState Additive() noexcept {
-			return BlendState(Blend::One, Blend::One, Blend::One, Blend::One);
+			return BlendState(Blend::SourceAlpha, Blend::One, Blend::SourceAlpha, Blend::One);
 		}
 
 		//A built-in state object with settings for blending with non-premultipled alpha, 
@@ -412,15 +415,15 @@ namespace Xna {
 
 		//A built-in state object with default settings for using a depth stencil buffer.
 		static constexpr DepthStencilState Default() {
-			return DepthStencilState(false, false);
+			return DepthStencilState(true, true);
 		}
 		//A built-in state object with settings for enabling a read-only depth stencil buffer.
 		static constexpr DepthStencilState DepthRead() {
-			return DepthStencilState(true, true);
+			return DepthStencilState(true, false);
 		}
 		//A built-in state object with settings for not using a depth stencil buffer.
 		static constexpr DepthStencilState None() {
-			return DepthStencilState(true, false);
+			return DepthStencilState(false, false);
 		}
 
 		//Gets or sets the stencil operation to perform if the stencil test passes and the depth-buffer test fails for a counterclockwise triangle.
@@ -669,7 +672,7 @@ namespace Xna {
 	class GraphicsDevice;
 
 	//Describes the rendering order of the vertices in a vertex buffer.
-	class IndexBuffer {
+	class XNPP_API IndexBuffer {
 	public:
 		IndexBuffer() = default;
 
@@ -884,8 +887,8 @@ namespace Xna {
 				XNPP_CORE_ASSERT(!(offset + typeSize > vertexStride), "Vertex element outside stride");
 				XNPP_CORE_ASSERT(!((offset & 3) != 0), "Vertex element offset not multiple of four");
 			}
-		}
 #endif
+		}
 	};
 
 	//A vertex declaration, which defines per-vertex data.
@@ -1035,7 +1038,7 @@ namespace Xna {
 	static_assert(sizeof(VertexPositionTexture) == 20, "VertexPositionTexture deve ter exatamente 20 bytes (sem padding).");
 
 	//Represents a list of 3D vertices to be streamed to the graphics device.
-	class VertexBuffer {
+	class XNPP_API VertexBuffer {
 	public:
 		VertexBuffer() = default;
 
@@ -1052,7 +1055,7 @@ namespace Xna {
 
 		template<typename T>
 		void SetData(std::span<const T> data) {
-			SetDataInternal(0, data.data(), 0, data.size(), VertexDeclaration().VertexStride, SetDataOptions::None);
+			SetDataInternal(0, data.data(), 0, data.size(), VertexDeclaration().VertexStride(), SetDataOptions::None);
 		}
 
 		template<typename T>
@@ -1090,12 +1093,12 @@ namespace Xna {
 
 		template<typename T>
 		void SetData(std::span<const T> data, SetDataOptions options = SetDataOptions::Discard) {
-			SetDataInternal(0, data.data(), 0, data.size(), VertexDeclaration().VertexStride, options);
+			SetDataInternal(0, data.data(), 0, data.size(), VertexDeclaration().VertexStride(), options);
 		}
 
 		template<typename T>
 		void SetData(std::span<const T> data, size_t startIndex, size_t elementCount, SetDataOptions options) {
-			SetDataInternal(0, data.data(), startIndex, elementCount, VertexDeclaration().VertexStride, options);
+			SetDataInternal(0, data.data(), startIndex, elementCount, VertexDeclaration().VertexStride90, options);
 		}
 
 		template<typename T>
@@ -1187,7 +1190,7 @@ namespace Xna {
 	};
 
 	//Provides methods to retrieve and manipulate graphics adapters.
-	class GraphicsAdapter {
+	class XNPP_API GraphicsAdapter {
 	public:
 		GraphicsAdapter() = default;
 
@@ -1286,7 +1289,7 @@ namespace Xna {
 	};
 
 	//Represents a 2D grid of texels. 
-	class Texture2D : public Texture {
+	class XNPP_API Texture2D : public Texture {
 	public:
 		Texture2D() = default;
 		//Creates a new instance of this object.
@@ -1340,12 +1343,12 @@ namespace Xna {
 		//Sets data to the texture.
 		template <typename T>
 		void SetData(std::span<T> const& data, size_t startIndex, size_t elementCount) {
-			SetData(0, std::nullopt, data, startIndex, elementCount);
+			SetData(0, nullptr, data, startIndex, elementCount);
 		}
 
 		//Sets 2D texture data, specifying a mipmap level, source rectangle, start index, and number of elements.
 		template <typename T>
-		void SetData(size_t level, const Rectangle* rect, std::vector<T> const& data, size_t startIndex, size_t elementCount) {
+		void SetData(size_t level, const Rectangle* rect, std::span<const T> data, size_t startIndex, size_t elementCount) {
 			InternalSetData(level, rect, data.data(), startIndex, elementCount, sizeof(T));
 		}
 
@@ -1390,7 +1393,7 @@ namespace Xna {
 // TEXTURE3D													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	class Texture3D final : public Texture {
+	class XNPP_API Texture3D final : public Texture {
 	public:
 		Texture3D() = default;
 
@@ -1495,7 +1498,7 @@ namespace Xna {
 	};
 
 	// Represents a set of six 2D textures, one for each face of a cube.
-	class TextureCube : public Texture {
+	class XNPP_API TextureCube : public Texture {
 	public:
 		TextureCube() = default;
 
@@ -1582,21 +1585,6 @@ namespace Xna {
 // RENDERTARGET 2D												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	//Defines the format of data in a depth-stencil buffer. 
-	enum class DepthFormat {
-		//Do not create a depth buffer.
-		None,
-		//A buffer that contains 16-bits of depth data.
-		Depth16,
-		//A buffer that contains 24-bits of depth data.
-		Depth24,
-		//A 32 bit buffer that contains 24 bits of depth data and 8 bits of stencil data.
-		Depth24Stencil8,
-
-		//A 32 bit buffer, greater accuracy (floating point) and better depth distribution (reduces z-fighting at longer distances)
-		Depth32
-	};
-
 	enum class RenderTargetUsage
 	{
 		DiscardContents,
@@ -1613,7 +1601,7 @@ namespace Xna {
 		SixteenSamples = 16
 	};
 
-	class RenderTarget2D final : public Texture2D {
+	class XNPP_API RenderTarget2D final : public Texture2D {
 	public:
 		RenderTarget2D() = default;
 
@@ -1678,7 +1666,7 @@ namespace Xna {
 // RENDER TARGET CUBE											//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	class RenderTargetCube final : public TextureCube {
+	class XNPP_API RenderTargetCube final : public TextureCube {
 	public:
 		RenderTargetCube() = default;
 
@@ -1931,7 +1919,7 @@ namespace Xna {
 			if (text.size() == 0)
 				return {};
 
-			Vector2 zero(0, impl->lineSpacing);
+			Vector2 zero(0, lineSpacing);
 
 			auto val2 = 0.0f;
 			auto num = 0;
@@ -1944,24 +1932,24 @@ namespace Xna {
 						zero.X += std::max(val1, 0.0f);
 						val1 = 0.0f;
 						val2 = std::max(zero.X, val2);
-						zero.Y = impl->lineSpacing;
+						zero.Y = lineSpacing;
 						flag = true;
 						++num;
 					}
 					else
 					{
 						auto charIndex = GetIndexForCharacter(text[index]);
-						Vector3 vector3 = impl->kerning[incharIndexdex1];
+						Vector3 vector3 = kerning[charIndex];
 						if (flag)
 							vector3.X = std::max(vector3.X, 0.0f);
 						else
-							zero.X += impl->spacing + val1;
+							zero.X += spacing + val1;
 
 						zero.X += vector3.X + vector3.Y;
 						val1 = vector3.Z;
 
 						charIndex = GetIndexForCharacter(text[index]);
-						const auto& rectangle = impl->croppingData[charIndex];
+						const auto& rectangle = croppingData[charIndex];
 						zero.Y = std::max(zero.Y, static_cast<float>(rectangle.Height));
 						flag = false;
 					}
@@ -1984,4 +1972,11 @@ namespace Xna {
 		std::vector<char32_t> characterMap;
 		std::vector<Vector3> kerning;
 	};
+}
+
+//////////////////////////////////////////////////////////////////
+// GRAPHICS DEVICE												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Implementar
 }
