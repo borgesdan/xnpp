@@ -876,89 +876,174 @@ namespace Xna {
 			return GetIndexForCharacter(character2);
 
 		return 0;
+	}	
+}
+
+//////////////////////////////////////////////////////////////////
+// GRAPHICS DEVICE												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	GraphicsDevice::GraphicsDevice(Xna::PresentationParameters const& presentationParameters) {
+		auto bgfxImpl = std::make_shared<BgfxGraphicsDeviceImpl>();
+		bgfxImpl->m_presentationParameters = presentationParameters;
+		bgfxImpl->Init();
+		m_impl = std::move(bgfxImpl);
 	}
 
-	template <typename T>
-	static void DrawSpriteFont(
-		T text,
-		SpriteBatch& spriteBatch,
-		Vector2 textblockPosition,
-		Color color,
-		float rotation,
-		Vector2 origin,
-		Vector2 scale,
-		SpriteEffects spriteEffects, float depth) const {
+	const Xna::BlendState& GraphicsDevice::BlendState() const {
+		return m_impl->m_blendState;
+	}
 
-		auto result1 = Matrix::CreateRotationZ(rotation);
-		auto result2 = Matrix::CreateTranslation(-origin.X * scale.X, -origin.Y * scale.Y, 0.0f);
+	void GraphicsDevice::BlendState(Xna::BlendState const& value) {
+		m_impl->m_blendState = value;
+	}
 
-		result1 = Matrix::Multiply(result2, result1);
+	Color GraphicsDevice::BlendFactor() const {
+		return m_impl->m_blendState.BlendFactor;
+	}
 
-		int32_t num1 = 1;
-		float num2 = 0.0f;
-		Vector2 vector2;
-		bool flag = true;
+	void GraphicsDevice::BlendFactor(Color const& color) {
+		m_impl->m_blendState.BlendFactor = color;
+	}
 
-		if (((int)spriteEffects & (int)SpriteEffects::FlipHorizontally) == (int)SpriteEffects::FlipHorizontally) {
-			num2 = InternalMeasure(text).X * scale.X;
-			num1 = -1;
+	const Xna::DepthStencilState& GraphicsDevice::DepthStencilState() const {
+		return m_impl->m_depthStencilState;
+	}
+
+	void GraphicsDevice::DepthStencilState(Xna::DepthStencilState const& value) {
+		m_impl->m_depthStencilState = value;
+	}
+
+	int32_t GraphicsDevice::MultiSampleMask() const {
+		return m_impl->m_blendState.MultiSampleMask;
+	}
+
+	void GraphicsDevice::MultiSampleMask(int32_t value) {
+		m_impl->m_blendState.MultiSampleMask = value;
+	}
+
+	const Xna::PresentationParameters& GraphicsDevice::PresentationParameters() const {
+		return m_impl->m_presentationParameters;
+	}
+
+	const Xna::RasterizerState& GraphicsDevice::RasterizerState() const {
+		return m_impl->m_rasterizerState;
+	}
+
+	void GraphicsDevice::RasterizerState(Xna::RasterizerState const& value) {
+		m_impl->m_rasterizerState = value;
+	}
+
+	int32_t GraphicsDevice::ReferenceStencil() const {
+		return m_impl->m_depthStencilState.ReferenceStencil;
+	}
+
+	void GraphicsDevice::ReferenceStencil(int32_t value) {
+		m_impl->m_depthStencilState.ReferenceStencil = value;
+	}
+
+	const SamplerStateCollection& GraphicsDevice::SamplerStates() const {
+		return m_impl->m_samplerStates;
+	}
+
+	Xna::Viewport GraphicsDevice::Viewport() const {
+		return m_impl->m_viewport;
+	}
+
+	void GraphicsDevice::Viewport(Xna::Viewport const& viewport) {
+		m_impl->m_viewport = viewport;
+		if (m_impl) {
+			bgfx::setViewRect(
+				m_impl->CurrentViewId(),
+				static_cast<uint16_t>(viewport.X),
+				static_cast<uint16_t>(viewport.Y),
+				static_cast<uint16_t>(viewport.Width),
+				static_cast<uint16_t>(viewport.Height)
+			);
 		}
+	}
 
-		vector2.Y = ((int)spriteEffects & (int)SpriteEffects::FlipVertically) != (int)SpriteEffects::FlipVertically
-			? 0.0f : (InternalMeasure(text).Y - impl->lineSpacing) * scale.Y;
+	void GraphicsDevice::Clear(Color const& color) {
+		Clear(ClearOptions::Target | ClearOptions::DepthBuffer | ClearOptions::Stencil, color, 1.0f, 0);
+	}
 
-		vector2.X = num2;
-
-		for (size_t index = 0; index < text.size(); ++index) {
-			const auto character = text[index];
-			switch (character)
-			{
-			case '\n':
-				flag = true;
-				vector2.X = num2;
-
-				if (((int)spriteEffects & (int)SpriteEffects::FlipVertically) == (int)SpriteEffects::FlipVertically) {
-					vector2.Y -= impl->lineSpacing * scale.Y;
-					continue;
-				}
-
-				vector2.Y += impl->lineSpacing * scale.Y;
-				continue;
-			case '\r':
-				continue;
-			default:
-				const auto indexForCharacter = GetIndexForCharacter(character);
-				auto& vector3 = impl->kerning[indexForCharacter];
-
-				if (flag)
-					vector3.X = (std::max)(vector3.X, 0.0f);
-				else
-					vector2.X += impl->spacing * scale.X * num1;
-
-				vector2.X += vector3.X * scale.X * num1;
-				auto& rectangle1 = impl->glyphData[indexForCharacter];
-				auto& rectangle2 = impl->croppingData[indexForCharacter];
-
-				if (((int)spriteEffects & (int)SpriteEffects::FlipVertically) == (int)SpriteEffects::FlipVertically)
-					rectangle2.Y = impl->lineSpacing - rectangle1.Height - rectangle2.Y;
-
-				if (((int)spriteEffects & (int)SpriteEffects::FlipHorizontally) == (int)SpriteEffects::FlipHorizontally)
-					rectangle2.X -= rectangle2.Width;
-
-				auto result3 = vector2;
-				result3.X += rectangle2.X * scale.X;
-				result3.Y += rectangle2.Y * scale.Y;
-
-				result3 = Vector2::Transform(result3, result1);
-
-				result3 = result3 + textblockPosition;
-
-				spriteBatch.Draw(impl->textureValue, result3, color, rectangle1, rotation, Vector2::Zero(), scale, spriteEffects, depth);
-
-				flag = false;
-				vector2.X += (vector3.Y + vector3.Z) * scale.X * (float)num1;
-				continue;
-			}
+	void GraphicsDevice::Clear(ClearOptions options, Color const& color, float depth, int32_t stencil) {
+		if (m_impl) {
+			m_impl->Clear(options, color, depth, stencil);
 		}
+	}
+
+	void GraphicsDevice::Present() {
+		if (m_impl) {
+			m_impl->Present();
+		}
+	}
+
+	void GraphicsDevice::Reset(Xna::PresentationParameters const& presentationParameters) {
+		if (m_impl) {
+			m_impl->Reset(presentationParameters);
+		}
+	}
+
+	void GraphicsDevice::SetRenderTarget(RenderTarget2D const& renderTarget) {
+		if (m_impl) {
+			m_impl->SetRenderTarget(renderTarget);
+		}
+	}
+
+	void GraphicsDevice::SetRenderTarget(RenderTargetCube const& renderTarget, CubeMapFace cubeMapFace) {
+		if (m_impl) {
+			m_impl->SetRenderTarget(renderTarget, cubeMapFace);
+		}
+	}
+
+	void GraphicsDevice::SetVertexBuffer(VertexBuffer const& vertexBuffer, uint32_t vertexOffset) {
+		if (m_impl) {
+			m_impl->SetVertexBuffer(vertexBuffer, vertexOffset);
+		}
+	}
+
+	const IndexBuffer& GraphicsDevice::Indices() const {
+		return m_impl->m_currentIndexBuffer;
+	}
+
+	void GraphicsDevice::Indices(IndexBuffer const& indexBuffer) {
+		m_impl->m_currentIndexBuffer = indexBuffer;
+	}
+
+	uint16_t GraphicsDevice::CurrentViewId() const {
+		return m_impl ? m_impl->CurrentViewId() : 0;
+	}
+
+	void GraphicsDevice::DrawPrimitives(PrimitiveType primitiveType, int32_t startVertex, int32_t primitiveCount) {
+		if (m_impl) {
+			m_impl->DrawPrimitives(primitiveType, startVertex, primitiveCount);
+		}
+	}
+
+	void GraphicsDevice::DrawIndexedPrimitives(
+		PrimitiveType primitiveType,
+		int32_t baseVertex, int32_t minVertexIndex,
+		int32_t numVertices, int32_t startIndex,
+		int32_t primitiveCount) {
+		if (m_impl) {
+			m_impl->DrawIndexedPrimitives(primitiveType, baseVertex, minVertexIndex, numVertices, startIndex, primitiveCount);
+		}
+	}
+
+	// =========================================================================
+	// PENDENTES PARA IMPLEMENTAÇÃO POSTERIOR
+	// =========================================================================
+	void GraphicsDevice::DrawInstancedPrimitives(
+		PrimitiveType /*primitiveType*/,
+		int32_t /*baseVertex*/, int32_t /*minVertexIndex*/,
+		int32_t /*numVertices*/, int32_t /*startIndex*/,
+		int32_t /*primitiveCount*/, int32_t /*instanceCount*/) {
+		XNPP_CORE_ASSERT(false, "GraphicsDevice::DrawInstancedPrimitives ainda nao implementado.");
+	}
+
+	void GraphicsDevice::GetBackBufferData(std::vector<Color>& /*data*/) {
+		// Requer criar uma textura CPU-readable e chamar bgfx::requestScreenShot / bgfx::readTexture
+		XNPP_CORE_ASSERT(false, "GraphicsDevice::GetBackBufferData ainda nao implementado.");
 	}
 }

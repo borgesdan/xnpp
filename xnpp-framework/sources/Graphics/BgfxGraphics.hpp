@@ -174,6 +174,9 @@ namespace Xna {
 	};
 }
 
+//////////////////////////////////////////////////////////////////
+// SPRITE BATCH													//
+//////////////////////////////////////////////////////////////////
 namespace Xna {
 	struct SpriteVertex {
 		float x, y, z;
@@ -265,5 +268,41 @@ namespace Xna {
 		static constexpr uint16_t MAX_SPRITES = 2048;
 		static constexpr uint16_t MAX_VERTICES = MAX_SPRITES * 4;
 		static constexpr uint16_t MAX_INDICES = MAX_SPRITES * 6;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// GRAPHICS DEVICE												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct BgfxGraphicsDeviceImpl final : GraphicsDevice::Impl {
+		~BgfxGraphicsDeviceImpl() override;
+
+		void Init() override;
+		void Clear(ClearOptions options, Color const& color, float depth, int32_t stencil) override;
+		void Present() override;
+		void Reset(Xna::PresentationParameters const& presentationParameters) override;
+
+		void SetRenderTarget(RenderTarget2D const& renderTarget) override;
+		void SetRenderTarget(RenderTargetCube const& renderTarget, CubeMapFace cubeMapFace) override;
+
+		void SetVertexBuffer(VertexBuffer const& vertexBuffer, uint32_t vertexOffset) override;
+		void DrawPrimitives(PrimitiveType primitiveType, int32_t startVertex, int32_t primitiveCount) override;
+		void DrawIndexedPrimitives(
+			PrimitiveType primitiveType,
+			int32_t baseVertex, int32_t minVertexIndex,
+			int32_t numVertices, int32_t startIndex,
+			int32_t primitiveCount) override;
+
+		uint16_t CurrentViewId() const override { return m_currentViewId; }
+
+	private:
+		void ApplyViewport();
+		uint32_t GetBgfxResetFlags() const;
+		uint64_t GetPrimitiveTopologyFlags(PrimitiveType type) const;
+
+		uint16_t m_currentViewId{ 0 };
+		uint16_t m_nextViewId{ 1 };
+		bool m_ownsBgfxContext{ false };
 	};
 }

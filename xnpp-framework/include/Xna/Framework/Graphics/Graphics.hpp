@@ -8,6 +8,9 @@
 #include <memory>
 #include <optional>
 #include <algorithm>
+#include <concepts>
+#include <type_traits>
+#include <Xna/CSharp/Event.hpp>
 #include <Xna/CSharp/Collection.hpp>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/Framework/Color.hpp>
@@ -1047,6 +1050,12 @@ namespace Xna {
 
 		virtual ~VertexBuffer() = default;
 
+		void Dispose() {
+			m_impl.reset();
+		}
+
+		bool IsDisposed() const { return m_impl == nullptr; }
+
 		Xna::BufferUsage BufferUsage() const;
 		size_t VertexCount() const;
 		const Xna::VertexDeclaration& VertexDeclaration() const;
@@ -1385,7 +1394,7 @@ namespace Xna {
 			size_t dataElementSize) const;
 
 	protected:
-		std::shared_ptr<Impl> impl;		
+		std::shared_ptr<Impl> impl;
 	};
 }
 
@@ -1960,7 +1969,7 @@ namespace Xna {
 			zero.Y += num * impl->lineSpacing;
 			zero.X = std::max(zero.X, val2);
 			return zero;
-		}		
+		}
 
 	private:
 		float lineSpacing{ 0 };
@@ -1978,5 +1987,185 @@ namespace Xna {
 // GRAPHICS DEVICE												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	//Implementar
+	//Defines how vertex data is ordered.
+	enum class PrimitiveType {
+		//The data is ordered as a sequence of triangles; each triangle is described by three new vertices.
+		//Back-face culling is affected by the current winding-order render state.
+		TriangleList,
+		//The data is ordered as a sequence of triangles; each triangle is described by two new vertices and one vertex from the previous triangle. 
+		//The back-face culling flag is flipped automatically on even-numbered triangles.
+		TriangleStrip,
+		//The data is ordered as a sequence of line segments; each line segment is described by two new vertices.
+		//The count may be any positive integer
+		LineList,
+		//The data is ordered as a sequence of line segments; each line segment is described by one new vertex and the last vertex from the previous line segment.
+		//The count may be any positive integer.
+		LineStrip,
+	};
+
+	//Specifies the buffer to use when calling Clear.
+	enum class ClearOptions {
+		Target = 1 << 0,
+		DepthBuffer = 1 << 1,
+		Stencil = 1 << 2,
+	};
+
+	constexpr ClearOptions operator|(ClearOptions lhs, ClearOptions rhs) noexcept {
+		return static_cast<ClearOptions>(
+			static_cast<uint32_t>(lhs) | static_cast<uint32_t>(rhs));
+	}
+
+	constexpr bool HasFlag(ClearOptions value, ClearOptions flag) noexcept {
+		return (static_cast<uint32_t>(value) & static_cast<uint32_t>(flag)) != 0;
+	}
+
+	//Performs primitive-based rendering, creates resources, handles system-level variables, and creates shaders.
+	class XNPP_API GraphicsDevice {
+	public:
+		GraphicsDevice() = default;
+
+		// Creates an instance of this object.
+		GraphicsDevice(PresentationParameters const& presentationParameters);		
+
+		// Gets or sets a system-defined instance of a blend state object initialized for alpha blending.
+		// The default value is BlendState.Opaque. 
+		const Xna::BlendState& BlendState() const;
+
+		// Gets or sets a system-defined instance of a blend state object initialized for alpha blending.
+		// The default value is BlendState.Opaque. 
+		void BlendState(Xna::BlendState const& value);
+
+		// Gets or sets the color used for a constant-blend factor during alpha blending. 
+		// The default value is White.
+		Color BlendFactor() const;
+
+		// Gets or sets the color used for a constant-blend factor during alpha blending.
+		// The default value is White.
+		void BlendFactor(Color const& color);
+
+		// Gets or sets a system-defined instance of a depth-stencil state object.
+		// The default value is DepthStencilState.Default.
+		const Xna::DepthStencilState& DepthStencilState() const;
+
+		// Gets or sets a system-defined instance of a depth-stencil state object.
+		// The default value is DepthStencilState.Default.
+		void DepthStencilState(Xna::DepthStencilState const& value);
+
+		// Gets or sets a bitmask controlling modification of the samples in a multisample render target.		
+		int32_t MultiSampleMask() const;
+
+		// Gets or sets a bitmask controlling modification of the samples in a multisample render target.		
+		void MultiSampleMask(int32_t value);
+
+		// Gets the presentation parameters associated with this graphics device.
+		const Xna::PresentationParameters& PresentationParameters() const;
+
+		// Gets or sets rasterizer state. 
+		// The default value is RasterizerState.CullCounterClockwise.
+		const Xna::RasterizerState& RasterizerState() const;
+
+		// Gets or sets rasterizer state. 
+		// The default value is RasterizerState.CullCounterClockwise.
+		void RasterizerState(Xna::RasterizerState const& value);
+
+		// Gets or sets a reference value for stencil testing.
+		// The default value is zero.
+		int32_t ReferenceStencil() const;
+
+		// Gets or sets a reference value for stencil testing.
+		// The default value is zero.
+		void ReferenceStencil(int32_t value);
+
+		//Retrieves a collection of SamplerState objects for the current GraphicsDevice. 
+		const SamplerStateCollection& SamplerStates() const;
+
+		//Gets or sets a viewport identifying the portion of the render target to receive draw calls. 
+		Xna::Viewport Viewport() const;
+
+		//Gets or sets a viewport identifying the portion of the render target to receive draw calls. 
+		void Viewport(Xna::Viewport const& viewport);
+
+		//Clears resource buffers. 
+		void Clear(Color const& color);
+		//Clears resource buffers. 
+		void Clear(ClearOptions options, Color const& color, float depth, int32_t stencil);
+
+		//Renders the specified geometric primitive, based on indexing into an array of vertices.
+		void DrawIndexedPrimitives(
+			PrimitiveType primitiveType,
+			int32_t baseVertex,
+			int32_t minVertexIndex,
+			int32_t numVertices,
+			int32_t startIndex,
+			int32_t primitiveCount);
+
+		//Draws a series of instanced models.
+		void DrawInstancedPrimitives(
+			PrimitiveType primitiveType,
+			int32_t baseVertex, int32_t minVertexIndex,
+			int32_t numVertices, int32_t startIndex,
+			int32_t primitiveCount, int32_t instanceCount);
+
+		//Renders a sequence of non-indexed geometric primitives of the specified type from the current set of data input streams.
+		void DrawPrimitives(
+			PrimitiveType primitiveType,
+			int32_t startVertex,
+			int32_t primitiveCount);		
+
+		//Draws primitives.
+		template <typename T>
+		void DrawUserPrimitives(
+			PrimitiveType primitiveType,
+			std::span<const T> vertexData,
+			int32_t vertexOffset,
+			int32_t primitiveCount,
+			VertexDeclaration vertexDeclaration);		
+
+		// Renders geometric primitives with indexed data specified by the user, 
+		// specifying an index buffer as an array of type Int32 or Int16.
+		template <class T1, class T2>
+			requires (std::same_as<T2, int32_t> || std::same_as<T2, int16_t>)
+		void DrawUserIndexedPrimitives(
+			PrimitiveType primitiveType,
+			std::span<const T1> vertexData,
+			int32_t vertexOffset,
+			int32_t numVertices,
+			std::span<const T2> indexData,
+			int32_t indexOffset,
+			int32_t primitiveCount
+		);
+
+		//Gets the contents of the back buffer.
+		//Usar template<T> ou Color?
+		void GetBackBufferData(std::vector<Color>& data);
+
+		//Presents the display with the contents of the next buffer in the sequence of back buffers owned by the GraphicsDevice.
+		void Present();
+
+		//Resets the presentation parameters for the current GraphicsDevice.
+		void Reset() { Reset(PresentationParameters()); }
+
+		//Resets the presentation parameters for the current GraphicsDevice.
+		void Reset(Xna::PresentationParameters const& presentationParameters);		
+
+		//Sets a new render target for this GraphicsDevice. 
+		void SetRenderTarget(RenderTarget2D const& renderTarget); //Devemos tomar posse do RenderTarget??
+		//Sets a new render target for this GraphicsDevice.
+		void SetRenderTarget(RenderTargetCube const& renderTarget, CubeMapFace cubeMapFace);
+
+		//Sets or binds a vertex buffer to the device.
+		void SetVertexBuffer(VertexBuffer const& vertexBuffer, uint32_t vertexOffset = 0);	//Devemos tomar posse do VertexBuffer?	
+
+		// Necessário para DrawIndexedPrimitives
+		const IndexBuffer& Indices() const;
+		void Indices(IndexBuffer const& indexBuffer);
+
+		// Helper interno para SpriteBatch / Shaders saberem a view ativa
+		uint16_t CurrentViewId() const;
+
+		struct Impl;
+		GraphicsDevice(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+	private:
+		std::shared_ptr<Impl> m_impl;
+	};
 }

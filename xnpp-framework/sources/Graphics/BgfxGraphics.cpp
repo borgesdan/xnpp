@@ -2227,7 +2227,8 @@ namespace Xna {
 				const auto samplerStateFlags = m_samplerState > 0 ? m_samplerState : UINT32_MAX;
 				bgfx::setTexture(0, m_textureUniform, currentBatchTexture, samplerStateFlags);
 
-				bgfx::submit(0, m_program);
+				const uint16_t viewId = m_graphicsDevice ? m_graphicsDevice->CurrentViewId() : 0;
+				bgfx::submit(viewId, m_program);
 
 				// Inicia novo batch
 				if (!isLast) {
@@ -2271,7 +2272,8 @@ namespace Xna {
 		const auto samplerStateFlags = m_samplerState > 0 ? m_samplerState : UINT32_MAX;
 		bgfx::setTexture(0, m_textureUniform, sprite.texture, samplerStateFlags);
 
-		bgfx::submit(0, m_program);
+		const uint16_t viewId = m_graphicsDevice ? m_graphicsDevice->CurrentViewId() : 0;
+		bgfx::submit(viewId, m_program);
 	}
 
 	void BgfxSpriteBatchImpl::sortSprites() {
@@ -2326,5 +2328,227 @@ namespace Xna {
 		target[1].u = u2; target[1].v = v1;
 		target[2].u = u2; target[2].v = v2;
 		target[3].u = u1; target[3].v = v2;
+	}
+}
+
+//////////////////////////////////////////////////////////////////
+// GRAPHICS DEVICE												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	BgfxGraphicsDeviceImpl::~BgfxGraphicsDeviceImpl() {
+		if (m_ownsBgfxContext) {
+			bgfx::shutdown();
+		}
+	}
+
+	uint32_t BgfxGraphicsDeviceImpl::GetBgfxResetFlags() const {
+		uint32_t flags = BGFX_RESET_NONE;
+
+		if (m_presentationParameters.PresentationInterval != PresentationInterval::Immediate) {
+			flags |= BGFX_RESET_VSYNC;
+		}
+
+		if (m_presentationParameters.MultiSampleCount >= 16)     flags |= BGFX_RESET_MSAA_X16;
+		else if (m_presentationParameters.MultiSampleCount >= 8) flags |= BGFX_RESET_MSAA_X8;
+		else if (m_presentationParameters.MultiSampleCount >= 4) flags |= BGFX_RESET_MSAA_X4;
+		else if (m_presentationParameters.MultiSampleCount >= 2) flags |= BGFX_RESET_MSAA_X2;
+
+		return flags;
+	}
+
+	uint64_t BgfxGraphicsDeviceImpl::GetPrimitiveTopologyFlags(PrimitiveType type) const {
+		switch (type) {
+		case PrimitiveType::TriangleStrip: return BGFX_STATE_PT_TRISTRIP;
+		case PrimitiveType::LineList:      return BGFX_STATE_PT_LINES;
+		case PrimitiveType::LineStrip:     return BGFX_STATE_PT_LINESTRIP;
+		case PrimitiveType::TriangleList:
+		default:                           return 0; // TriList é o padrão no bgfx
+		}
+	}
+
+	void BgfxGraphicsDeviceImpl::ApplyViewport() {
+		bgfx::setViewRect(
+			m_currentViewId,
+			static_cast<uint16_t>(m_viewport.X),
+			static_cast<uint16_t>(m_viewport.Y),
+			static_cast<uint16_t>(m_viewport.Width),
+			static_cast<uint16_t>(m_viewport.Height)
+		);
+	}
+
+	void BgfxGraphicsDeviceImpl::Init() {
+		// Inicializa o bgfx caso ainda não tenha sido inicializado pela camada de janela/plataforma
+		if (bgfx::getRendererType() == bgfx::RendererType::Noop) {
+			bgfx::Init init{};
+			init.type = GraphicsAdapter::UseNullDevice
+				? bgfx::RendererType::Noop
+				: bgfx::RendererType::Count; // Autodetect (D3D11/12, Vulkan, OpenGL)
+
+			if (GraphicsAdapter::UseReferenceDevice) {
+				init.vendorId = BGFX_PCI_ID_SOFTWARE_RASTERIZER;
+			}
+
+			init.platformData.nwh = reinterpret_cast<void*>(m_presentationParameters.DeviceWindowHandle);
+			init.resolution.width = static_cast<uint32_t>(m_presentationParameters.BackBufferWidth);
+			init.resolution.height = static_cast<uint32_t>(m_presentationParameters.BackBufferHeight);
+			init.resolution.reset = GetBgfxResetFlags();
+
+			const bool ok = bgfx::init(init);
+			XNPP_CORE_ASSERT(ok, "Falha ao inicializar o contexto bgfx no GraphicsDevice.");
+			m_ownsBgfxContext = ok;
+		}
+
+		m_viewport = Viewport(
+			0.0f, 0.0f,
+			static_cast<float>(m_presentationParameters.BackBufferWidth),
+			static_cast<float>(m_presentationParameters.BackBufferHeight),
+			0.0f, 1.0f
+		);
+
+		m_currentViewId = 0;
+		m_nextViewId = 1;
+		bgfx::setViewFrameBuffer(0, BGFX_INVALID_HANDLE);
+		ApplyViewport();
+	}
+
+	void BgfxGraphicsDeviceImpl::Reset(Xna::PresentationParameters const& presentationParameters) {
+		m_presentationParameters = presentationParameters;
+
+		bgfx::reset(
+			static_cast<uint32_t>(m_presentationParameters.BackBufferWidth),
+			static_cast<uint32_t>(m_presentationParameters.BackBufferHeight),
+			GetBgfxResetFlags()
+		);
+
+		m_viewport = Viewport(
+			0.0f, 0.0f,
+			static_cast<float>(m_presentationParameters.BackBufferWidth),
+			static_cast<float>(m_presentationParameters.BackBufferHeight),
+			0.0f, 1.0f
+		);
+
+		ApplyViewport();
+	}
+
+	void BgfxGraphicsDeviceImpl::Clear(ClearOptions options, Color const& color, float depth, int32_t stencil) {
+		uint16_t flags = BGFX_CLEAR_NONE;
+		if (HasFlag(options, ClearOptions::Target))      flags |= BGFX_CLEAR_COLOR;
+		if (HasFlag(options, ClearOptions::DepthBuffer)) flags |= BGFX_CLEAR_DEPTH;
+		if (HasFlag(options, ClearOptions::Stencil))     flags |= BGFX_CLEAR_STENCIL;
+
+		// bgfx::setViewClear espera cor em formato RGBA8 (R no byte mais significativo)
+		const uint32_t rgba =
+			(static_cast<uint32_t>(color.R()) << 24) |
+			(static_cast<uint32_t>(color.G()) << 16) |
+			(static_cast<uint32_t>(color.B()) << 8) |
+			static_cast<uint32_t>(color.A());
+
+		bgfx::setViewClear(m_currentViewId, flags, rgba, depth, static_cast<uint8_t>(stencil));
+		bgfx::touch(m_currentViewId); // Garante execução do clear mesmo sem draw calls na view
+	}
+
+	void BgfxGraphicsDeviceImpl::Present() {
+		bgfx::frame();
+
+		// Reinicia alocação de views para o próximo frame e restaura o backbuffer padrão
+		m_currentViewId = 0;
+		m_nextViewId = 1;
+		m_currentRenderTarget2D = RenderTarget2D{};
+		m_currentRenderTargetCube = RenderTargetCube{};
+
+		bgfx::setViewFrameBuffer(0, BGFX_INVALID_HANDLE);
+		ApplyViewport();
+	}
+
+	void BgfxGraphicsDeviceImpl::SetRenderTarget(RenderTarget2D const& renderTarget) {
+		m_currentRenderTargetCube = RenderTargetCube{};
+		m_currentRenderTarget2D = renderTarget;
+
+		if (renderTarget.IsDisposed()) {
+			m_currentViewId = 0;
+			bgfx::setViewFrameBuffer(0, BGFX_INVALID_HANDLE);
+			m_viewport = Viewport(
+				0.0f, 0.0f,
+				static_cast<float>(m_presentationParameters.BackBufferWidth),
+				static_cast<float>(m_presentationParameters.BackBufferHeight),
+				0.0f, 1.0f
+			);
+		}
+		else {
+			// Cada troca de RenderTarget no mesmo frame precisa de uma viewId própria no bgfx
+			m_currentViewId = m_nextViewId++;
+			renderTarget.BindAsTarget(m_currentViewId);
+			m_viewport = Viewport(
+				0.0f, 0.0f,
+				static_cast<float>(renderTarget.Width()),
+				static_cast<float>(renderTarget.Height()),
+				0.0f, 1.0f
+			);
+		}
+
+		ApplyViewport();
+	}
+
+	void BgfxGraphicsDeviceImpl::SetRenderTarget(RenderTargetCube const& renderTarget, CubeMapFace cubeMapFace) {
+		m_currentRenderTarget2D = RenderTarget2D{};
+		m_currentRenderTargetCube = renderTarget;
+
+		if (renderTarget.IsDisposed()) {
+			m_currentViewId = 0;
+			bgfx::setViewFrameBuffer(0, BGFX_INVALID_HANDLE);
+			m_viewport = Viewport(
+				0.0f, 0.0f,
+				static_cast<float>(m_presentationParameters.BackBufferWidth),
+				static_cast<float>(m_presentationParameters.BackBufferHeight),
+				0.0f, 1.0f
+			);
+		}
+		else {
+			m_currentViewId = m_nextViewId++;
+			renderTarget.BindAsTarget(m_currentViewId, cubeMapFace);
+			const float size = static_cast<float>(renderTarget.Size());
+			m_viewport = Viewport(0.0f, 0.0f, size, size, 0.0f, 1.0f);
+		}
+
+		ApplyViewport();
+	}
+
+	void BgfxGraphicsDeviceImpl::SetVertexBuffer(VertexBuffer const& vertexBuffer, uint32_t vertexOffset) {
+		m_currentVertexBuffer = vertexBuffer;
+		m_currentVertexOffset = vertexOffset;
+	}
+
+	void BgfxGraphicsDeviceImpl::DrawPrimitives(PrimitiveType primitiveType, int32_t startVertex, int32_t primitiveCount) {
+		XNPP_CORE_ASSERT(!m_currentVertexBuffer.IsDisposed(), "Nenhum VertexBuffer vinculado ao GraphicsDevice.");
+		// TODO: Calcular vertexCount a partir de primitiveType + primitiveCount e aplicar vertexOffset/startVertex no Bind()
+		m_currentVertexBuffer.Bind(0);
+
+		const BgfxBlendState blend(m_blendState);
+		const BgfxDepthStencilState ds(m_depthStencilState);
+		const BgfxRasterizerState rast(m_rasterizerState);
+
+		bgfx::setStencil(ds.frontStencil, ds.backStencil);
+		bgfx::setState(blend.state | ds.depthBuffer | rast.state | GetPrimitiveTopologyFlags(primitiveType), blend.blendFactor);
+		// Nota: bgfx::submit(m_currentViewId, activeProgram) será chamado assim que Effect/Shader estiver integrado
+	}
+
+	void BgfxGraphicsDeviceImpl::DrawIndexedPrimitives(
+		PrimitiveType primitiveType,
+		int32_t baseVertex, int32_t /*minVertexIndex*/,
+		int32_t /*numVertices*/, int32_t startIndex,
+		int32_t primitiveCount) {
+
+		XNPP_CORE_ASSERT(!m_currentVertexBuffer.IsDisposed(), "Nenhum VertexBuffer vinculado.");
+		XNPP_CORE_ASSERT(!m_currentIndexBuffer.IsDisposed(), "Nenhum IndexBuffer vinculado.");
+		// TODO: Estender VertexBuffer::Bind / IndexBuffer::Bind para aceitar baseVertex, startIndex e indexCount
+		m_currentVertexBuffer.Bind(0);
+		m_currentIndexBuffer.Bind();
+
+		const BgfxBlendState blend(m_blendState);
+		const BgfxDepthStencilState ds(m_depthStencilState);
+		const BgfxRasterizerState rast(m_rasterizerState);
+
+		bgfx::setStencil(ds.frontStencil, ds.backStencil);
+		bgfx::setState(blend.state | ds.depthBuffer | rast.state | GetPrimitiveTopologyFlags(primitiveType), blend.blendFactor);
 	}
 }

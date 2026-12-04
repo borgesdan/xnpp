@@ -386,6 +386,9 @@ namespace Xna {
 	};
 }
 
+//////////////////////////////////////////////////////////////////
+// SPRITE BATCH													//
+//////////////////////////////////////////////////////////////////
 namespace Xna {
 	struct SpriteBatch::Impl {
 		virtual ~Impl() = default;
@@ -415,5 +418,47 @@ namespace Xna {
 		virtual void End() = 0;
 
 		GraphicsDevice* m_graphicsDevice = nullptr;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// GRAPHICS DEVICE												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct GraphicsDevice::Impl {
+		virtual ~Impl() = default;
+
+		virtual void Init() = 0;
+		virtual void Clear(ClearOptions options, Color const& color, float depth, int32_t stencil) = 0;
+		virtual void Present() = 0;
+		virtual void Reset(Xna::PresentationParameters const& presentationParameters) = 0;
+
+		virtual void SetRenderTarget(RenderTarget2D const& renderTarget) = 0;
+		virtual void SetRenderTarget(RenderTargetCube const& renderTarget, CubeMapFace cubeMapFace) = 0;
+
+		virtual void SetVertexBuffer(VertexBuffer const& vertexBuffer, uint32_t vertexOffset) = 0;
+		virtual void DrawPrimitives(PrimitiveType primitiveType, int32_t startVertex, int32_t primitiveCount) = 0;
+		virtual void DrawIndexedPrimitives(
+			PrimitiveType primitiveType,
+			int32_t baseVertex, int32_t minVertexIndex,
+			int32_t numVertices, int32_t startIndex,
+			int32_t primitiveCount) = 0;
+
+		virtual uint16_t CurrentViewId() const = 0;
+
+		// Estados cacheados
+		Xna::PresentationParameters m_presentationParameters{};
+		Xna::BlendState m_blendState{ BlendState::Opaque() };
+		Xna::DepthStencilState m_depthStencilState{ DepthStencilState::Default() };
+		Xna::RasterizerState m_rasterizerState{ RasterizerState::CullCounterClockwise() };
+		SamplerStateCollection m_samplerStates{ 16 };
+		Xna::Viewport m_viewport{};
+
+		// Recursos vinculados atualmente
+		RenderTarget2D m_currentRenderTarget2D{};
+		RenderTargetCube m_currentRenderTargetCube{};
+		VertexBuffer m_currentVertexBuffer{};
+		uint32_t m_currentVertexOffset{ 0 };
+		IndexBuffer m_currentIndexBuffer{};
 	};
 }
