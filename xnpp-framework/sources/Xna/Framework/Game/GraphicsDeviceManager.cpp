@@ -291,6 +291,7 @@ namespace Xna {
 
 	void GraphicsDeviceManager::AddDevices(bool anySuitableDevice, std::vector<GraphicsDeviceInformation>& foundDevices) {
 		auto handle = impl->game->Window()->Handle();
+		auto displayHandle = impl->game->Window()->DisplayHandle();
 		auto adapters = GraphicsAdapter::Adapters();
 
 		for (auto& adapter : adapters) {
@@ -298,6 +299,7 @@ namespace Xna {
 			baseDeviceInfo.Adapter(*adapter);
 			baseDeviceInfo.GraphicsProfile(impl->graphicsProfile);
 			baseDeviceInfo.PresentationParameters().DeviceWindowHandle = handle;
+			baseDeviceInfo.PresentationParameters().DeviceDisplayHandle = displayHandle;
 			baseDeviceInfo.PresentationParameters().MultiSampleCount = 0;
 			baseDeviceInfo.PresentationParameters().IsFullScreen = IsFullScreen();
 			baseDeviceInfo.PresentationParameters().PresentationInterval = SynchronizeWithVerticalRetrace()

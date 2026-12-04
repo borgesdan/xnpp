@@ -50,7 +50,8 @@ namespace Xna {
 		//The screen dimensions of the game window's client rectangle.
 		[[nodiscard]] virtual Rectangle ClientBounds() const = 0;
 		//Gets the handle to the system window.
-		[[nodiscard]] virtual intptr_t Handle() const noexcept = 0;
+		[[nodiscard]] virtual intptr_t Handle() const = 0;
+		[[nodiscard]] virtual intptr_t DisplayHandle() const { return 0; }
 	protected:
 		//Atualização da janela, aplica mudança de estilo, tamanho e outras características).
 		virtual void Update() = 0;

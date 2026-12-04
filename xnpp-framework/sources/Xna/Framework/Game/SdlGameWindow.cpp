@@ -129,6 +129,6 @@ namespace Xna {
 
 		UpdateSize(w, h);
 
-		XNPP_ENGINE_INFO("Window updated.");
+		XNPP_ENGINE_INFO("Window updated: size {0}x{1}", w, h);
 	}
 }

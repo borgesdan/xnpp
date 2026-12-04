@@ -1271,6 +1271,8 @@ namespace Xna {
 		SurfaceFormat BackBufferFormat{ SurfaceFormat::Color };
 		//Gets or sets the handle to the device window. 
 		intptr_t DeviceWindowHandle{ 0 };
+		//Gets or sets the handle to the display window. 
+		intptr_t DeviceDisplayHandle{ 0 };
 		//Gets or sets a value indicating whether the application is in full screen mode.
 		bool IsFullScreen{ false };
 		//Gets or sets a value indicating the number of sample locations during multisampling.
