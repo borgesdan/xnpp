@@ -40,8 +40,8 @@ namespace Xna {
 		m_impl->GetData(offsetInBytes, data, startIndex, elementCount, dataElementSize);
 	}
 
-	void IndexBuffer::Bind() const {
-		m_impl->Bind();
+	void IndexBuffer::Bind(uint32_t firstIndex, uint32_t numIndices) const {
+		m_impl->Bind(firstIndex, numIndices);
 	}
 }
 
@@ -70,8 +70,8 @@ namespace Xna {
 		return m_impl->m_vertexDeclaration;
 	}
 
-	void VertexBuffer::Bind(uint8_t stream) const {
-		m_impl->Bind(stream);
+	void VertexBuffer::Bind(uint8_t stream, uint32_t startVertex, uint32_t numVertices) const {
+		m_impl->Bind(stream, startVertex, numVertices);
 	}
 
 	void VertexBuffer::SetDataInternal(size_t offsetInBytes, const void* data, size_t startIndex,
@@ -880,6 +880,65 @@ namespace Xna {
 }
 
 //////////////////////////////////////////////////////////////////
+// EFFECT														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	void EffectParameter::SetValue(float value) {
+		m_impl->m_floatData.resize(4, 0.0f);
+		m_impl->m_floatData[0] = value;
+		m_impl->m_dirty = true;
+	}
+
+	void EffectParameter::SetValue(Vector2 const& value) {
+		m_impl->m_floatData.resize(4, 0.0f);
+		m_impl->m_floatData[0] = value.X;
+		m_impl->m_floatData[1] = value.Y;
+		m_impl->m_dirty = true;
+	}
+
+	void EffectParameter::SetValue(Vector3 const& value) {
+		m_impl->m_floatData.resize(4, 0.0f);
+		m_impl->m_floatData[0] = value.X;
+		m_impl->m_floatData[1] = value.Y;
+		m_impl->m_floatData[2] = value.Z;
+		m_impl->m_dirty = true;
+	}
+
+	void EffectParameter::SetValue(Vector4 const& value) {
+		m_impl->m_floatData = { value.X, value.Y, value.Z, value.W };
+		m_impl->m_dirty = true;
+	}
+
+	void EffectParameter::SetValue(Matrix const& value) {
+		const Matrix t = Matrix::Transpose(value);
+		m_impl->m_floatData.resize(16);
+		std::memcpy(m_impl->m_floatData.data(), &t.M11, 16 * sizeof(float));
+		m_impl->m_dirty = true;
+	}
+
+	void EffectParameter::SetValue(Texture2D const& value) {
+		m_impl->m_texture2D = value;
+		m_impl->m_dirty = true;
+	}
+
+	void EffectPass::Apply() const {
+		if (m_impl) {
+			m_impl->Apply();
+		}
+	}
+
+	Effect::Effect(
+		GraphicsDevice& graphicsDevice,
+		std::span<const uint8_t> vertexShaderCode,
+		std::span<const uint8_t> fragmentShaderCode) {
+		auto bgfxImpl = std::make_shared<BgfxEffectImpl>();
+		bgfxImpl->m_graphicsDevice = &graphicsDevice;
+		bgfxImpl->Init(vertexShaderCode, fragmentShaderCode);
+		m_impl = std::move(bgfxImpl);
+	}
+}
+
+//////////////////////////////////////////////////////////////////
 // GRAPHICS DEVICE												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
@@ -888,6 +947,10 @@ namespace Xna {
 		bgfxImpl->m_presentationParameters = presentationParameters;
 		bgfxImpl->Init();
 		m_impl = std::move(bgfxImpl);
+	}
+
+	void GraphicsDevice::SetActiveProgram(uint16_t programHandle) {
+		m_impl->SetActiveProgram(programHandle);
 	}
 
 	const Xna::BlendState& GraphicsDevice::BlendState() const {

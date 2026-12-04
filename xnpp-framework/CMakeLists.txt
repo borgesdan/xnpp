@@ -5,7 +5,7 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Xna/Framework/Game/Game.cpp"    
     "sources/Xna/Framework/Game/GraphicsDeviceManager.cpp"
     "sources/Xna/Framework/Game/GameComponentCollection.cpp"   
-    "sources/Xna/Framework/Graphics/GraphicsDevice.cpp"
+    
     "sources/Xna/Framework/Graphics/GraphicsContentHelper.cpp"
     "sources/App.cpp"        
     "sources/Xna/Framework/Game/SdlGameHost.cpp"

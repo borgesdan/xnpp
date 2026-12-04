@@ -693,7 +693,7 @@ namespace Xna {
 		void Dispose() { m_impl.reset(); }
 		bool IsDisposed() const { return m_impl == nullptr; }
 
-		void Bind() const;
+		void Bind(uint32_t firstIndex, uint32_t numIndices) const;
 
 		Xna::BufferUsage BufferUsage() const;
 		Xna::IndexElementSize IndexElementSize() const;
@@ -1060,7 +1060,7 @@ namespace Xna {
 		size_t VertexCount() const;
 		const Xna::VertexDeclaration& VertexDeclaration() const;
 
-		void Bind(uint8_t stream = 0) const;
+		void Bind(uint8_t stream = 0, uint32_t startVertex, uint32_t numVertices) const;
 
 		template<typename T>
 		void SetData(std::span<const T> data) {
@@ -1733,10 +1733,182 @@ namespace Xna {
 	};
 }
 
-//TODO: Para uso na classe SpriteBatch, mas ainda não implementado. 
+//////////////////////////////////////////////////////////////////
+// EFFECT                                                       //
+//////////////////////////////////////////////////////////////////
 namespace Xna {
-	struct Effect {
+	enum class EffectParameterClass {
+		Scalar,
+		Vector,
+		Matrix,
+		Object,
+		Struct
+	};
 
+	enum class EffectParameterType {
+		Void,
+		Bool,
+		Int32,
+		Single,
+		String,
+		Texture,
+		Texture1D,
+		Texture2D,
+		Texture3D,
+		TextureCube
+	};
+
+	// Armazena o nome, tipo e valor em cache na CPU (float, Vector2/3/4, Matrix, Texture2D, int32_t, bool), 
+	// além de gerenciar o bgfx::UniformHandle.
+	class XNPP_API EffectParameter {
+	public:
+		EffectParameter() = default;
+
+		const std::string& Name() const;
+		EffectParameterClass ParameterClass() const;
+		EffectParameterType ParameterType() const;
+		size_t RowCount() const;
+		size_t ColumnCount() const;
+
+		// Setters
+		void SetValue(bool value);
+		void SetValue(int32_t value);
+		void SetValue(float value);
+		void SetValue(Vector2 const& value);
+		void SetValue(Vector3 const& value);
+		void SetValue(Vector4 const& value);
+		void SetValue(Matrix const& value);
+		void SetValue(std::span<const Matrix> value);
+		void SetValue(Texture2D const& value);
+		void SetValue(Texture3D const& value);
+		void SetValue(TextureCube const& value);
+
+		// Getters
+		bool GetValueBoolean() const;
+		int32_t GetValueInt32() const;
+		float GetValueSingle() const;
+		Vector2 GetValueVector2() const;
+		Vector3 GetValueVector3() const;
+		Vector4 GetValueVector4() const;
+		Matrix GetValueMatrix() const;
+		Texture2D GetValueTexture2D() const;
+
+		struct Impl;
+		explicit EffectParameter(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+		const std::shared_ptr<Impl>& GetImpl() const noexcept { return m_impl; }
+
+	private:
+		std::shared_ptr<Impl> m_impl;
+	};
+
+	class XNPP_API EffectParameterCollection {
+	public:
+		EffectParameterCollection() = default;
+		explicit EffectParameterCollection(std::vector<EffectParameter> parameters);
+
+		size_t Count() const noexcept { return m_parameters.size(); }
+		const EffectParameter& operator[](size_t index) const { return m_parameters[index]; }
+		const EffectParameter* operator[](std::string_view name) const;
+
+		auto begin() const noexcept { return m_parameters.begin(); }
+		auto end() const noexcept { return m_parameters.end(); }
+
+	private:
+		std::vector<EffectParameter> m_parameters;
+	};
+
+	// EffectPass e EffectTechnique: Ao chamar pass.Apply(), todos os parâmetros marcados como dirty são enviados para 
+	// a GPU via bgfx::setUniform / bgfx::setTexture e o bgfx::ProgramHandle é ativado no GraphicsDevice
+	class XNPP_API EffectPass {
+	public:
+		EffectPass() = default;
+
+		const std::string& Name() const;
+		void Apply() const;
+
+		struct Impl;
+		explicit EffectPass(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+
+	private:
+		std::shared_ptr<Impl> m_impl;
+	};
+
+	class XNPP_API EffectPassCollection {
+	public:
+		EffectPassCollection() = default;
+		explicit EffectPassCollection(std::vector<EffectPass> passes) : m_passes(std::move(passes)) {}
+
+		size_t Count() const noexcept { return m_passes.size(); }
+		const EffectPass& operator[](size_t index) const { return m_passes[index]; }
+		const EffectPass* operator[](std::string_view name) const;
+
+		auto begin() const noexcept { return m_passes.begin(); }
+		auto end() const noexcept { return m_passes.end(); }
+
+	private:
+		std::vector<EffectPass> m_passes;
+	};
+
+	class XNPP_API EffectTechnique {
+	public:
+		EffectTechnique() = default;
+
+		const std::string& Name() const;
+		const EffectPassCollection& Passes() const;
+
+		struct Impl;
+		explicit EffectTechnique(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+
+	private:
+		std::shared_ptr<Impl> m_impl;
+	};
+
+	class XNPP_API EffectTechniqueCollection {
+	public:
+		EffectTechniqueCollection() = default;
+		explicit EffectTechniqueCollection(std::vector<EffectTechnique> techniques) : m_techniques(std::move(techniques)) {}
+
+		size_t Count() const noexcept { return m_techniques.size(); }
+		const EffectTechnique& operator[](size_t index) const { return m_techniques[index]; }
+		const EffectTechnique* operator[](std::string_view name) const;
+
+		auto begin() const noexcept { return m_techniques.begin(); }
+		auto end() const noexcept { return m_techniques.end(); }
+
+	private:
+		std::vector<EffectTechnique> m_techniques;
+	};
+
+	// Carrega os binários de Vertex Shader e Fragment Shader compilados pelo shaderc do bgfx,
+	// descobre automaticamente os uniforms do shader com bgfx::getShaderUniforms
+	// e popula Parameters(), Techniques() e CurrentTechnique()
+	class XNPP_API Effect {
+	public:
+		Effect() = default;
+
+		// No XNA original recebe byte[] compilado; no bgfx recebemos os binários VS e FS compilados pelo shaderc
+		Effect(
+			GraphicsDevice& graphicsDevice,
+			std::span<const uint8_t> vertexShaderCode,
+			std::span<const uint8_t> fragmentShaderCode);
+
+		virtual ~Effect() = default;
+
+		void Dispose() { m_impl.reset(); }
+		bool IsDisposed() const noexcept { return m_impl == nullptr; }
+
+		const EffectParameterCollection& Parameters() const;
+		const EffectTechniqueCollection& Techniques() const;
+
+		const EffectTechnique& CurrentTechnique() const;
+		void CurrentTechnique(EffectTechnique const& technique);
+
+		struct Impl;
+		explicit Effect(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+
+	protected:
+		virtual void OnApply() {}
+		std::shared_ptr<Impl> m_impl;
 	};
 }
 
@@ -2162,6 +2334,8 @@ namespace Xna {
 
 		// Helper interno para SpriteBatch / Shaders saberem a view ativa
 		uint16_t CurrentViewId() const;
+
+		void SetActiveProgram(uint16_t programHandle);
 
 		struct Impl;
 		GraphicsDevice(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}

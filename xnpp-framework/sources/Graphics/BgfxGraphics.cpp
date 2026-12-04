@@ -35,16 +35,16 @@ namespace Xna {
 		}
 	}
 
-	void BgfxIndexBufferImpl::Bind() const {
+	void BgfxIndexBufferImpl::Bind(uint32_t firstIndex, uint32_t numIndices) const {
 		if (m_isDynamic) {
 			auto handle = std::get<bgfx::DynamicIndexBufferHandle>(m_handle);
 			assert(bgfx::isValid(handle));
-			bgfx::setIndexBuffer(handle);
+			bgfx::setIndexBuffer(handle, firstIndex, numIndices);
 		}
 		else {
 			auto handle = std::get<bgfx::IndexBufferHandle>(m_handle);
 			assert(bgfx::isValid(handle) && "IndexBuffer estatico usado antes de SetData()!");
-			bgfx::setIndexBuffer(handle);
+			bgfx::setIndexBuffer(handle, firstIndex, numIndices);
 		}
 	}
 
@@ -109,16 +109,16 @@ namespace Xna {
 		}
 	}
 
-	void BgfxVertexBufferImpl::Bind(uint8_t stream) const {
+	void BgfxVertexBufferImpl::Bind(uint8_t stream, uint32_t startVertex, uint32_t numVertices) const {
 		if (m_isDynamic) {
 			auto handle = std::get<bgfx::DynamicVertexBufferHandle>(m_handle);
 			XNPP_CORE_ASSERT(bgfx::isValid(handle), "Handle do VertexBuffer dinamico e invalido.");
-			bgfx::setVertexBuffer(stream, handle);
+			bgfx::setVertexBuffer(stream, handle, startVertex, numVertices);
 		}
 		else {
 			auto handle = std::get<bgfx::VertexBufferHandle>(m_handle);
 			XNPP_CORE_ASSERT(bgfx::isValid(handle), "Handle do VertexBuffer estatico e invalido.");
-			bgfx::setVertexBuffer(stream, handle);
+			bgfx::setVertexBuffer(stream, handle, startVertex, numVertices);
 		}
 	}
 
@@ -1066,8 +1066,161 @@ namespace Xna {
 	}
 }
 
+//////////////////////////////////////////////////////////////////
+// EFFECT														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	// =========================================================================
+	// EFFECT PARAMETER
+	// =========================================================================
+	BgfxEffectParameterImpl::~BgfxEffectParameterImpl() {
+		// Nota: bgfx::destroy(m_uniformHandle) pode ser chamado apenas se este Impl detiver a posse exclusiva
+		if (bgfx::isValid(m_uniformHandle)) {
+			bgfx::destroy(m_uniformHandle);
+		}
+	}
+
+	void BgfxEffectParameterImpl::Apply(uint8_t& textureStageCounter) {
+		if (!bgfx::isValid(m_uniformHandle)) return;
+
+		if (m_type == EffectParameterType::Texture2D) {
+			if (!m_texture2D.IsDisposed()) {
+				const uint8_t stage = textureStageCounter++;
+				bgfx::TextureHandle tex{ m_texture2D.GetImpl()->GetNativeHandle() };
+				bgfx::setTexture(stage, m_uniformHandle, tex);
+			}
+			return;
+		}
+
+		// No bgfx, uniforms não-textura são enviados como Vec4 / Mat3 / Mat4 via setUniform
+		if (!m_floatData.empty()) {
+			bgfx::setUniform(m_uniformHandle, m_floatData.data(), m_numElements);
+		}
+		else if (!m_intData.empty()) {
+			// bgfx espera float[4] mesmo para valores inteiros/booleanos em uniforms Vec4
+			float padded[4] = {
+				m_intData.size() > 0 ? static_cast<float>(m_intData[0]) : 0.0f,
+				m_intData.size() > 1 ? static_cast<float>(m_intData[1]) : 0.0f,
+				m_intData.size() > 2 ? static_cast<float>(m_intData[2]) : 0.0f,
+				m_intData.size() > 3 ? static_cast<float>(m_intData[3]) : 0.0f
+			};
+			bgfx::setUniform(m_uniformHandle, padded, 1);
+		}
+
+		m_dirty = false;
+	}
+
+	// =========================================================================
+	// EFFECT PASS
+	// =========================================================================
+	void BgfxEffectPassImpl::Apply() {
+		XNPP_CORE_ASSERT(m_graphicsDevice != nullptr, "GraphicsDevice nulo no EffectPass.");
+		XNPP_CORE_ASSERT(bgfx::isValid(m_programHandle), "ProgramHandle invalido no EffectPass.");
+
+		uint8_t textureStage = 0;
+		for (auto& param : m_parameters) {
+			param->Apply(textureStage);
+		}
+
+		m_graphicsDevice->SetActiveProgram(m_programHandle.idx);
+	}
+
+	// =========================================================================
+	// EFFECT
+	// =========================================================================
+	BgfxEffectImpl::~BgfxEffectImpl() {
+		if (bgfx::isValid(m_programHandle)) {
+			bgfx::destroy(m_programHandle);
+		}
+	}
+
+	void BgfxEffectImpl::Init(std::span<const uint8_t> vsCode, std::span<const uint8_t> fsCode) {
+		XNPP_CORE_ASSERT(!vsCode.empty() && !fsCode.empty(), "Binarios de shader vazios.");
+
+		const bgfx::Memory* vsMem = bgfx::copy(vsCode.data(), static_cast<uint32_t>(vsCode.size()));
+		const bgfx::Memory* fsMem = bgfx::copy(fsCode.data(), static_cast<uint32_t>(fsCode.size()));
+
+		bgfx::ShaderHandle vsHandle = bgfx::createShader(vsMem);
+		bgfx::ShaderHandle fsHandle = bgfx::createShader(fsMem);
+
+		// Inspeciona os uniforms declarados dentro dos shaders compilados
+		std::vector<bgfx::UniformHandle> discoveredUniforms(64);
+		uint16_t vsUniformCount = bgfx::getShaderUniforms(vsHandle, discoveredUniforms.data(), 32);
+		uint16_t fsUniformCount = bgfx::getShaderUniforms(fsHandle, discoveredUniforms.data() + vsUniformCount, 32);
+		uint16_t totalUniforms = vsUniformCount + fsUniformCount;
+
+		std::vector<EffectParameter> publicParams;
+		std::vector<std::shared_ptr<EffectParameter::Impl>> internalParams;
+
+		for (uint16_t i = 0; i < totalUniforms; ++i) {
+			bgfx::UniformInfo info{};
+			bgfx::getUniformInfo(discoveredUniforms[i], info);
+
+			auto paramImpl = std::make_shared<BgfxEffectParameterImpl>();
+			paramImpl->m_name = info.name;
+			paramImpl->m_numElements = info.num;
+			paramImpl->m_bgfxType = info.type;
+			// Recria ou referencia o uniform handle para manter o tempo de vida vinculado ao EffectParameter
+			paramImpl->m_uniformHandle = bgfx::createUniform(info.name, info.type, info.num);
+
+			switch (info.type) {
+			case bgfx::UniformType::Sampler:
+				paramImpl->m_class = EffectParameterClass::Object;
+				paramImpl->m_type = EffectParameterType::Texture2D;
+				break;
+			case bgfx::UniformType::Mat4:
+				paramImpl->m_class = EffectParameterClass::Matrix;
+				paramImpl->m_type = EffectParameterType::Single;
+				paramImpl->m_rowCount = 4;
+				paramImpl->m_columnCount = 4;
+				paramImpl->m_floatData.resize(16 * info.num, 0.0f);
+				break;
+			case bgfx::UniformType::Mat3:
+				paramImpl->m_class = EffectParameterClass::Matrix;
+				paramImpl->m_type = EffectParameterType::Single;
+				paramImpl->m_rowCount = 3;
+				paramImpl->m_columnCount = 3;
+				paramImpl->m_floatData.resize(9 * info.num, 0.0f);
+				break;
+			case bgfx::UniformType::Vec4:
+			default:
+				paramImpl->m_class = EffectParameterClass::Vector;
+				paramImpl->m_type = EffectParameterType::Single;
+				paramImpl->m_rowCount = 1;
+				paramImpl->m_columnCount = 4;
+				paramImpl->m_floatData.resize(4 * info.num, 0.0f);
+				break;
+			}
+
+			internalParams.push_back(paramImpl);
+			publicParams.emplace_back(paramImpl);
+		}
+
+		// Cria o programa e destrói os ShaderHandles intermediários
+		m_programHandle = bgfx::createProgram(vsHandle, fsHandle, true);
+		XNPP_CORE_ASSERT(bgfx::isValid(m_programHandle), "Falha ao criar bgfx::ProgramHandle no Effect.");
+
+		m_parameters = EffectParameterCollection(std::move(publicParams));
+
+		// Monta a técnica e o passe padrão
+		auto passImpl = std::make_shared<BgfxEffectPassImpl>();
+		passImpl->m_name = "Pass0";
+		passImpl->m_graphicsDevice = m_graphicsDevice;
+		passImpl->m_programHandle = m_programHandle;
+		passImpl->m_parameters = std::move(internalParams);
+
+		auto techImpl = std::make_shared<EffectTechnique::Impl>();
+		techImpl->m_name = "DefaultTechnique";
+		techImpl->m_passes = EffectPassCollection({ EffectPass(passImpl) });
+
+		EffectTechnique defaultTech(techImpl);
+		m_techniques = EffectTechniqueCollection({ defaultTech });
+		m_currentTechnique = defaultTech;
+	}
+}
+
 ///-------------------------------------------------------------///
-/// Estruturas e funções auxíliares								///
+/// Estruturas e funções auxiliares								///
 ///-------------------------------------------------------------///
 namespace Xna {
 	struct BgfxColor {
@@ -2335,6 +2488,18 @@ namespace Xna {
 // GRAPHICS DEVICE												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
+	namespace {
+		uint32_t GetElementCount(PrimitiveType type, int32_t primitiveCount) {
+			switch (type) {
+			case PrimitiveType::TriangleList:  return static_cast<uint32_t>(primitiveCount * 3);
+			case PrimitiveType::TriangleStrip: return static_cast<uint32_t>(primitiveCount + 2);
+			case PrimitiveType::LineList:      return static_cast<uint32_t>(primitiveCount * 2);
+			case PrimitiveType::LineStrip:     return static_cast<uint32_t>(primitiveCount + 1);
+			default:                           return 0;
+			}
+		}
+	}
+
 	BgfxGraphicsDeviceImpl::~BgfxGraphicsDeviceImpl() {
 		if (m_ownsBgfxContext) {
 			bgfx::shutdown();
@@ -2519,9 +2684,11 @@ namespace Xna {
 	}
 
 	void BgfxGraphicsDeviceImpl::DrawPrimitives(PrimitiveType primitiveType, int32_t startVertex, int32_t primitiveCount) {
-		XNPP_CORE_ASSERT(!m_currentVertexBuffer.IsDisposed(), "Nenhum VertexBuffer vinculado ao GraphicsDevice.");
-		// TODO: Calcular vertexCount a partir de primitiveType + primitiveCount e aplicar vertexOffset/startVertex no Bind()
-		m_currentVertexBuffer.Bind(0);
+		XNPP_CORE_ASSERT(!m_currentVertexBuffer.IsDisposed(), "Nenhum VertexBuffer vinculado.");
+		XNPP_CORE_ASSERT(m_activeProgramHandle != bgfx::kInvalidHandle, "Nenhum EffectPass aplicado antes de DrawPrimitives.");
+
+		const uint32_t vertexCount = GetElementCount(primitiveType, primitiveCount);
+		m_currentVertexBuffer.Bind(0, m_currentVertexOffset + static_cast<uint32_t>(startVertex), vertexCount);
 
 		const BgfxBlendState blend(m_blendState);
 		const BgfxDepthStencilState ds(m_depthStencilState);
@@ -2529,20 +2696,22 @@ namespace Xna {
 
 		bgfx::setStencil(ds.frontStencil, ds.backStencil);
 		bgfx::setState(blend.state | ds.depthBuffer | rast.state | GetPrimitiveTopologyFlags(primitiveType), blend.blendFactor);
-		// Nota: bgfx::submit(m_currentViewId, activeProgram) será chamado assim que Effect/Shader estiver integrado
+		bgfx::submit(m_currentViewId, bgfx::ProgramHandle{ m_activeProgramHandle });
 	}
 
 	void BgfxGraphicsDeviceImpl::DrawIndexedPrimitives(
 		PrimitiveType primitiveType,
 		int32_t baseVertex, int32_t /*minVertexIndex*/,
-		int32_t /*numVertices*/, int32_t startIndex,
+		int32_t numVertices, int32_t startIndex,
 		int32_t primitiveCount) {
 
 		XNPP_CORE_ASSERT(!m_currentVertexBuffer.IsDisposed(), "Nenhum VertexBuffer vinculado.");
 		XNPP_CORE_ASSERT(!m_currentIndexBuffer.IsDisposed(), "Nenhum IndexBuffer vinculado.");
-		// TODO: Estender VertexBuffer::Bind / IndexBuffer::Bind para aceitar baseVertex, startIndex e indexCount
-		m_currentVertexBuffer.Bind(0);
-		m_currentIndexBuffer.Bind();
+		XNPP_CORE_ASSERT(m_activeProgramHandle != bgfx::kInvalidHandle, "Nenhum EffectPass aplicado antes de DrawIndexedPrimitives.");
+
+		const uint32_t indexCount = GetElementCount(primitiveType, primitiveCount);
+		m_currentVertexBuffer.Bind(0, m_currentVertexOffset + static_cast<uint32_t>(baseVertex), static_cast<uint32_t>(numVertices));
+		m_currentIndexBuffer.Bind(static_cast<uint32_t>(startIndex), indexCount);
 
 		const BgfxBlendState blend(m_blendState);
 		const BgfxDepthStencilState ds(m_depthStencilState);
@@ -2550,5 +2719,6 @@ namespace Xna {
 
 		bgfx::setStencil(ds.frontStencil, ds.backStencil);
 		bgfx::setState(blend.state | ds.depthBuffer | rast.state | GetPrimitiveTopologyFlags(primitiveType), blend.blendFactor);
+		bgfx::submit(m_currentViewId, bgfx::ProgramHandle{ m_activeProgramHandle });
 	}
 }

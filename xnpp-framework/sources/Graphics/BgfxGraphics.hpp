@@ -13,7 +13,7 @@ namespace Xna {
 		~BgfxIndexBufferImpl();
 
 		void Init() override;
-		void Bind() const override;
+		void Bind(uint32_t firstIndex, uint32_t numIndices) const override;
 
 		void SetData(size_t offsetInBytes,
 			const void* data,
@@ -37,7 +37,7 @@ namespace Xna {
 		~BgfxVertexBufferImpl() override;
 
 		void Init() override;
-		void Bind(uint8_t stream) const override;
+		void Bind(uint8_t stream, uint32_t startVertex, uint32_t numVertices) const override;
 		void SetData(size_t offsetInBytes, const void* data, size_t startIndex,
 			size_t elementCount, size_t vertexStride, SetDataOptions options) override;
 
@@ -272,6 +272,32 @@ namespace Xna {
 }
 
 //////////////////////////////////////////////////////////////////
+// EFFECT														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct BgfxEffectParameterImpl final : EffectParameter::Impl {
+		~BgfxEffectParameterImpl() override;
+		void Apply(uint8_t& textureStageCounter) override;
+
+		bgfx::UniformHandle m_uniformHandle{ bgfx::kInvalidHandle };
+		bgfx::UniformType::Enum m_bgfxType{ bgfx::UniformType::Vec4 };
+		uint16_t m_numElements{ 1 };
+	};
+
+	struct BgfxEffectPassImpl final : EffectPass::Impl {
+		void Apply() override;
+		bgfx::ProgramHandle m_programHandle{ bgfx::kInvalidHandle };
+	};
+
+	struct BgfxEffectImpl final : Effect::Impl {
+		~BgfxEffectImpl() override;
+		void Init(std::span<const uint8_t> vsCode, std::span<const uint8_t> fsCode);
+
+		bgfx::ProgramHandle m_programHandle{ bgfx::kInvalidHandle };
+	};
+}
+
+//////////////////////////////////////////////////////////////////
 // GRAPHICS DEVICE												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
@@ -295,6 +321,7 @@ namespace Xna {
 			int32_t primitiveCount) override;
 
 		uint16_t CurrentViewId() const override { return m_currentViewId; }
+		void SetActiveProgram(uint16_t handle) override { m_activeProgramHandle = handle; }
 
 	private:
 		void ApplyViewport();
@@ -304,5 +331,6 @@ namespace Xna {
 		uint16_t m_currentViewId{ 0 };
 		uint16_t m_nextViewId{ 1 };
 		bool m_ownsBgfxContext{ false };
+		uint16_t m_activeProgramHandle{ bgfx::kInvalidHandle };
 	};
 }

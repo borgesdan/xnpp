@@ -14,7 +14,7 @@ namespace Xna {
     struct IndexBuffer::Impl {
         virtual ~Impl() = default;
         virtual void Init() {}
-        virtual void Bind() const {}
+        virtual void Bind(uint32_t firstIndex, uint32_t numIndices) const {}
 
         virtual void SetData(size_t offsetInBytes, const void* data, size_t startIndex,
             size_t elementCount, size_t dataElementSize, SetDataOptions options) = 0;
@@ -46,7 +46,7 @@ namespace Xna {
     struct VertexBuffer::Impl {
         virtual ~Impl() = default;
         virtual void Init() {}
-        virtual void Bind(uint8_t stream) const {}
+        virtual void Bind(uint8_t stream, uint32_t startVertex, uint32_t numVertices) const {}
 
         virtual void SetData(size_t offsetInBytes, const void* data, size_t startIndex,
             size_t elementCount, size_t vertexStride, SetDataOptions options) = 0;
@@ -422,6 +422,56 @@ namespace Xna {
 }
 
 //////////////////////////////////////////////////////////////////
+// EFFECT														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct EffectParameter::Impl {
+		virtual ~Impl() = default;
+		virtual void Apply(uint8_t& textureStageCounter) = 0;
+
+		std::string m_name;
+		EffectParameterClass m_class{ EffectParameterClass::Scalar };
+		EffectParameterType m_type{ EffectParameterType::Single };
+		size_t m_rowCount{ 1 };
+		size_t m_columnCount{ 1 };
+		bool m_dirty{ false };
+
+		// Armazenamento em CPU para GetValue* e upload sob demanda
+		std::vector<float> m_floatData;
+		std::vector<int32_t> m_intData;
+		Texture2D m_texture2D;
+		Texture3D m_texture3D;
+		TextureCube m_textureCube;
+	};
+
+	struct EffectPass::Impl {
+		virtual ~Impl() = default;
+		virtual void Apply() = 0;
+
+		std::string m_name{ "Pass0" };
+		GraphicsDevice* m_graphicsDevice{ nullptr };
+		std::vector<std::shared_ptr<EffectParameter::Impl>> m_parameters;
+	};
+
+	struct EffectTechnique::Impl {
+		std::string m_name{ "DefaultTechnique" };
+		EffectPassCollection m_passes;
+	};
+
+	struct Effect::Impl {
+		virtual ~Impl() = default;
+
+		GraphicsDevice* m_graphicsDevice{ nullptr };
+		EffectParameterCollection m_parameters;
+		EffectTechniqueCollection m_techniques;
+		EffectTechnique m_currentTechnique;
+	};
+
+	// Adicione em GraphicsDevice::Impl:
+	// virtual void SetActiveProgram(uint16_t programHandle) = 0;
+}
+
+//////////////////////////////////////////////////////////////////
 // GRAPHICS DEVICE												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
@@ -445,6 +495,8 @@ namespace Xna {
 			int32_t primitiveCount) = 0;
 
 		virtual uint16_t CurrentViewId() const = 0;
+		// Comunicação com o shader ativo ao dispositivo
+		virtual void SetActiveProgram(uint16_t programHandle) = 0;
 
 		// Estados cacheados
 		Xna::PresentationParameters m_presentationParameters{};
