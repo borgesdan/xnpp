@@ -2197,7 +2197,7 @@ namespace Xna {
 		GraphicsDevice() = default;
 
 		// Creates an instance of this object.
-		GraphicsDevice(PresentationParameters const& presentationParameters);		
+		GraphicsDevice(PresentationParameters const& presentationParameters);
 
 		// Gets or sets a system-defined instance of a blend state object initialized for alpha blending.
 		// The default value is BlendState.Opaque. 
@@ -2282,21 +2282,41 @@ namespace Xna {
 		void DrawPrimitives(
 			PrimitiveType primitiveType,
 			int32_t startVertex,
-			int32_t primitiveCount);		
+			int32_t primitiveCount);
 
 		//Draws primitives.
+		// Draws primitives (deduzindo VertexDeclaration via VertexType).
+		template <VertexType T>
+		void DrawUserPrimitives(
+			PrimitiveType primitiveType,
+			std::span<const T> vertexData,
+			int32_t vertexOffset,
+			int32_t primitiveCount) {
+			DrawUserPrimitives(primitiveType, vertexData, vertexOffset, primitiveCount, T::GetVertexDeclaration());
+		}	
+
+		// Draws primitives com VertexDeclaration explícita.
 		template <typename T>
 		void DrawUserPrimitives(
 			PrimitiveType primitiveType,
 			std::span<const T> vertexData,
 			int32_t vertexOffset,
 			int32_t primitiveCount,
-			VertexDeclaration vertexDeclaration);		
+			VertexDeclaration const& vertexDeclaration) {
+			InternalDrawUserPrimitives(
+				primitiveType,
+				vertexData.data(),
+				vertexData.size(),
+				vertexOffset,
+				primitiveCount,
+				vertexDeclaration);
+		}
 
 		// Renders geometric primitives with indexed data specified by the user, 
 		// specifying an index buffer as an array of type Int32 or Int16.
-		template <class T1, class T2>
-			requires (std::same_as<T2, int32_t> || std::same_as<T2, int16_t>)
+		// Draws indexed primitives (deduzindo VertexDeclaration via VertexType).
+		template <VertexType T1, class T2>
+			requires (std::same_as<T2, int32_t> || std::same_as<T2, int16_t> || std::same_as<T2, uint32_t> || std::same_as<T2, uint16_t>)
 		void DrawUserIndexedPrimitives(
 			PrimitiveType primitiveType,
 			std::span<const T1> vertexData,
@@ -2304,8 +2324,38 @@ namespace Xna {
 			int32_t numVertices,
 			std::span<const T2> indexData,
 			int32_t indexOffset,
-			int32_t primitiveCount
-		);
+			int32_t primitiveCount) {
+			DrawUserIndexedPrimitives(
+				primitiveType, vertexData, vertexOffset, numVertices,
+				indexData, indexOffset, primitiveCount, T1::GetVertexDeclaration());
+		}
+
+		// Draws indexed primitives com VertexDeclaration explícita.
+		template <typename T1, class T2>
+			requires (std::same_as<T2, int32_t> || std::same_as<T2, int16_t> || std::same_as<T2, uint32_t> || std::same_as<T2, uint16_t>)
+		void DrawUserIndexedPrimitives(
+			PrimitiveType primitiveType,
+			std::span<const T1> vertexData,
+			int32_t vertexOffset,
+			int32_t numVertices,
+			std::span<const T2> indexData,
+			int32_t indexOffset,
+			int32_t primitiveCount,
+			VertexDeclaration const& vertexDeclaration) {
+			InternalDrawUserIndexedPrimitives(
+				primitiveType,
+				vertexData.data(),
+				vertexData.size(),
+				vertexOffset,
+				numVertices,
+				indexData.data(),
+				indexData.size(),
+				sizeof(T2),
+				indexOffset,
+				primitiveCount,
+				vertexDeclaration);
+		}
+		
 
 		//Gets the contents of the back buffer.
 		//Usar template<T> ou Color?
@@ -2318,7 +2368,7 @@ namespace Xna {
 		void Reset() { Reset(PresentationParameters()); }
 
 		//Resets the presentation parameters for the current GraphicsDevice.
-		void Reset(Xna::PresentationParameters const& presentationParameters);		
+		void Reset(Xna::PresentationParameters const& presentationParameters);
 
 		//Sets a new render target for this GraphicsDevice. 
 		void SetRenderTarget(RenderTarget2D const& renderTarget); //Devemos tomar posse do RenderTarget??
@@ -2339,6 +2389,29 @@ namespace Xna {
 
 		struct Impl;
 		GraphicsDevice(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+	
+private:
+		void InternalDrawUserPrimitives(
+			PrimitiveType primitiveType,
+			const void* vertexData,
+			size_t vertexDataLength,
+			int32_t vertexOffset,
+			int32_t primitiveCount,
+			VertexDeclaration const& vertexDeclaration);
+
+		void InternalDrawUserIndexedPrimitives(
+			PrimitiveType primitiveType,
+			const void* vertexData,
+			size_t vertexDataLength,
+			int32_t vertexOffset,
+			int32_t numVertices,
+			const void* indexData,
+			size_t indexDataLength,
+			size_t indexElementSize,
+			int32_t indexOffset,
+			int32_t primitiveCount,
+			VertexDeclaration const& vertexDeclaration);
+
 	private:
 		std::shared_ptr<Impl> m_impl;
 	};

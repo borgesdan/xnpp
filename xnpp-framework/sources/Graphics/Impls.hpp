@@ -494,6 +494,27 @@ namespace Xna {
 			int32_t numVertices, int32_t startIndex,
 			int32_t primitiveCount) = 0;
 
+		virtual void DrawUserPrimitives(
+			PrimitiveType primitiveType,
+			const void* vertexData,
+			size_t vertexDataLength,
+			int32_t vertexOffset,
+			int32_t primitiveCount,
+			VertexDeclaration const& vertexDeclaration) = 0;
+
+		virtual void DrawUserIndexedPrimitives(
+			PrimitiveType primitiveType,
+			const void* vertexData,
+			size_t vertexDataLength,
+			int32_t vertexOffset,
+			int32_t numVertices,
+			const void* indexData,
+			size_t indexDataLength,
+			size_t indexElementSize,
+			int32_t indexOffset,
+			int32_t primitiveCount,
+			VertexDeclaration const& vertexDeclaration) = 0;
+
 		virtual uint16_t CurrentViewId() const = 0;
 		// Comunicação com o shader ativo ao dispositivo
 		virtual void SetActiveProgram(uint16_t programHandle) = 0;

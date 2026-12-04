@@ -1094,6 +1094,40 @@ namespace Xna {
 		}
 	}
 
+	void GraphicsDevice::InternalDrawUserPrimitives(
+		PrimitiveType primitiveType,
+		const void* vertexData,
+		size_t vertexDataLength,
+		int32_t vertexOffset,
+		int32_t primitiveCount,
+		VertexDeclaration const& vertexDeclaration) {
+		if (m_impl) {
+			m_impl->DrawUserPrimitives(
+				primitiveType, vertexData, vertexDataLength,
+				vertexOffset, primitiveCount, vertexDeclaration);
+		}
+	}
+
+	void GraphicsDevice::InternalDrawUserIndexedPrimitives(
+		PrimitiveType primitiveType,
+		const void* vertexData,
+		size_t vertexDataLength,
+		int32_t vertexOffset,
+		int32_t numVertices,
+		const void* indexData,
+		size_t indexDataLength,
+		size_t indexElementSize,
+		int32_t indexOffset,
+		int32_t primitiveCount,
+		VertexDeclaration const& vertexDeclaration) {
+		if (m_impl) {
+			m_impl->DrawUserIndexedPrimitives(
+				primitiveType, vertexData, vertexDataLength,
+				vertexOffset, numVertices, indexData, indexDataLength,
+				indexElementSize, indexOffset, primitiveCount, vertexDeclaration);
+		}
+	}
+
 	// =========================================================================
 	// PENDENTES PARA IMPLEMENTAÇÃO POSTERIOR
 	// =========================================================================

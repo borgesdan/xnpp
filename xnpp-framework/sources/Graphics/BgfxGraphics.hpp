@@ -314,11 +314,33 @@ namespace Xna {
 
 		void SetVertexBuffer(VertexBuffer const& vertexBuffer, uint32_t vertexOffset) override;
 		void DrawPrimitives(PrimitiveType primitiveType, int32_t startVertex, int32_t primitiveCount) override;
+		
 		void DrawIndexedPrimitives(
 			PrimitiveType primitiveType,
 			int32_t baseVertex, int32_t minVertexIndex,
 			int32_t numVertices, int32_t startIndex,
 			int32_t primitiveCount) override;
+		
+		void DrawUserPrimitives(
+			PrimitiveType primitiveType,
+			const void* vertexData,
+			size_t vertexDataLength,
+			int32_t vertexOffset,
+			int32_t primitiveCount,
+			VertexDeclaration const& vertexDeclaration) override;
+
+		void DrawUserIndexedPrimitives(
+			PrimitiveType primitiveType,
+			const void* vertexData,
+			size_t vertexDataLength,
+			int32_t vertexOffset,
+			int32_t numVertices,
+			const void* indexData,
+			size_t indexDataLength,
+			size_t indexElementSize,
+			int32_t indexOffset,
+			int32_t primitiveCount,
+			VertexDeclaration const& vertexDeclaration) override;
 
 		uint16_t CurrentViewId() const override { return m_currentViewId; }
 		void SetActiveProgram(uint16_t handle) override { m_activeProgramHandle = handle; }

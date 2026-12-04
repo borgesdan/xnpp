@@ -2498,6 +2498,76 @@ namespace Xna {
 			default:                           return 0;
 			}
 		}
+
+		bgfx::Attrib::Enum ToBgfxAttrib(VertexElementUsage usage, uint32_t usageIndex) {
+			switch (usage) {
+			case VertexElementUsage::Position:          return bgfx::Attrib::Position;
+			case VertexElementUsage::Normal:            return bgfx::Attrib::Normal;
+			case VertexElementUsage::Tangent:           return bgfx::Attrib::Tangent;
+			case VertexElementUsage::Binormal:          return bgfx::Attrib::Bitangent;
+			case VertexElementUsage::Color:             return usageIndex == 0 ? bgfx::Attrib::Color0 : bgfx::Attrib::Color1;
+			case VertexElementUsage::BlendIndices:      return bgfx::Attrib::Indices;
+			case VertexElementUsage::BlendWeight:       return bgfx::Attrib::Weight;
+			case VertexElementUsage::TextureCoordinate:
+				return static_cast<bgfx::Attrib::Enum>(bgfx::Attrib::TexCoord0 + std::min<uint32_t>(usageIndex, 7));
+			default:
+				return bgfx::Attrib::Count;
+			}
+		}
+
+		bgfx::VertexLayout ToBgfxVertexLayout(VertexDeclaration const& declaration) {
+			bgfx::VertexLayout layout;
+			layout.begin();
+
+			for (const auto& elem : declaration.GetVertexElements()) {
+				const bgfx::Attrib::Enum attrib = ToBgfxAttrib(elem.VertexElementUsage, elem.UsageIndex);
+				if (attrib == bgfx::Attrib::Count) continue;
+
+				switch (elem.VertexElementFormat) {
+				case VertexElementFormat::Single:
+					layout.add(attrib, 1, bgfx::AttribType::Float);
+					break;
+				case VertexElementFormat::Vector2:
+					layout.add(attrib, 2, bgfx::AttribType::Float);
+					break;
+				case VertexElementFormat::Vector3:
+					layout.add(attrib, 3, bgfx::AttribType::Float);
+					break;
+				case VertexElementFormat::Vector4:
+					layout.add(attrib, 4, bgfx::AttribType::Float);
+					break;
+				case VertexElementFormat::Color:
+					layout.add(attrib, 4, bgfx::AttribType::Uint8, true);
+					break;
+				case VertexElementFormat::Byte4:
+					layout.add(attrib, 4, bgfx::AttribType::Uint8, false);
+					break;
+				case VertexElementFormat::Short2:
+					layout.add(attrib, 2, bgfx::AttribType::Int16, false);
+					break;
+				case VertexElementFormat::Short4:
+					layout.add(attrib, 4, bgfx::AttribType::Int16, false);
+					break;
+				case VertexElementFormat::NormalizedShort2:
+					layout.add(attrib, 2, bgfx::AttribType::Int16, true);
+					break;
+				case VertexElementFormat::NormalizedShort4:
+					layout.add(attrib, 4, bgfx::AttribType::Int16, true);
+					break;
+				case VertexElementFormat::HalfVector2:
+					layout.add(attrib, 2, bgfx::AttribType::Half);
+					break;
+				case VertexElementFormat::HalfVector4:
+					layout.add(attrib, 4, bgfx::AttribType::Half);
+					break;
+				}
+			}
+
+			layout.end();
+			// Garante que o stride do bgfx corresponda exatamente ao stride da estrutura C++
+			layout.m_stride = static_cast<uint16_t>(declaration.VertexStride());
+			return layout;
+		}
 	}
 
 	BgfxGraphicsDeviceImpl::~BgfxGraphicsDeviceImpl() {
@@ -2712,6 +2782,101 @@ namespace Xna {
 		const uint32_t indexCount = GetElementCount(primitiveType, primitiveCount);
 		m_currentVertexBuffer.Bind(0, m_currentVertexOffset + static_cast<uint32_t>(baseVertex), static_cast<uint32_t>(numVertices));
 		m_currentIndexBuffer.Bind(static_cast<uint32_t>(startIndex), indexCount);
+
+		const BgfxBlendState blend(m_blendState);
+		const BgfxDepthStencilState ds(m_depthStencilState);
+		const BgfxRasterizerState rast(m_rasterizerState);
+
+		bgfx::setStencil(ds.frontStencil, ds.backStencil);
+		bgfx::setState(blend.state | ds.depthBuffer | rast.state | GetPrimitiveTopologyFlags(primitiveType), blend.blendFactor);
+		bgfx::submit(m_currentViewId, bgfx::ProgramHandle{ m_activeProgramHandle });
+	}
+
+	void BgfxGraphicsDeviceImpl::DrawUserPrimitives(
+		PrimitiveType primitiveType,
+		const void* vertexData,
+		size_t vertexDataLength,
+		int32_t vertexOffset,
+		int32_t primitiveCount,
+		VertexDeclaration const& vertexDeclaration) {
+
+		XNPP_CORE_ASSERT(vertexData != nullptr, "vertexData nulo em DrawUserPrimitives.");
+		XNPP_CORE_ASSERT(primitiveCount > 0, "primitiveCount deve ser maior que zero.");
+		XNPP_CORE_ASSERT(m_activeProgramHandle != bgfx::kInvalidHandle, "Nenhum EffectPass aplicado antes de DrawUserPrimitives.");
+
+		const uint32_t vertexCount = GetElementCount(primitiveType, primitiveCount);
+		XNPP_CORE_ASSERT(static_cast<size_t>(vertexOffset) + vertexCount <= vertexDataLength, "DrawUserPrimitives fora dos limites de vertexData.");
+
+		const bgfx::VertexLayout layout = ToBgfxVertexLayout(vertexDeclaration);
+		if (bgfx::getAvailTransientVertexBuffer(vertexCount, layout) < vertexCount) {
+			XNPP_CORE_ASSERT(false, "Espaco insuficiente no TransientVertexBuffer do bgfx.");
+			return;
+		}
+
+		bgfx::TransientVertexBuffer tvb{};
+		bgfx::allocTransientVertexBuffer(&tvb, vertexCount, layout);
+
+		const size_t stride = vertexDeclaration.VertexStride();
+		const uint8_t* srcBytes = static_cast<const uint8_t*>(vertexData) + (static_cast<size_t>(vertexOffset) * stride);
+		std::memcpy(tvb.data, srcBytes, vertexCount * stride);
+
+		bgfx::setVertexBuffer(0, &tvb, 0, vertexCount);
+
+		const BgfxBlendState blend(m_blendState);
+		const BgfxDepthStencilState ds(m_depthStencilState);
+		const BgfxRasterizerState rast(m_rasterizerState);
+
+		bgfx::setStencil(ds.frontStencil, ds.backStencil);
+		bgfx::setState(blend.state | ds.depthBuffer | rast.state | GetPrimitiveTopologyFlags(primitiveType), blend.blendFactor);
+		bgfx::submit(m_currentViewId, bgfx::ProgramHandle{ m_activeProgramHandle });
+	}
+
+	void BgfxGraphicsDeviceImpl::DrawUserIndexedPrimitives(
+		PrimitiveType primitiveType,
+		const void* vertexData,
+		size_t vertexDataLength,
+		int32_t vertexOffset,
+		int32_t numVertices,
+		const void* indexData,
+		size_t indexDataLength,
+		size_t indexElementSize,
+		int32_t indexOffset,
+		int32_t primitiveCount,
+		VertexDeclaration const& vertexDeclaration) {
+
+		XNPP_CORE_ASSERT(vertexData != nullptr && indexData != nullptr, "Ponteiro de dados nulo em DrawUserIndexedPrimitives.");
+		XNPP_CORE_ASSERT(numVertices > 0 && primitiveCount > 0, "numVertices e primitiveCount devem ser maiores que zero.");
+		XNPP_CORE_ASSERT(m_activeProgramHandle != bgfx::kInvalidHandle, "Nenhum EffectPass aplicado antes de DrawUserIndexedPrimitives.");
+
+		const uint32_t indexCount = GetElementCount(primitiveType, primitiveCount);
+		const uint32_t uNumVertices = static_cast<uint32_t>(numVertices);
+		const bool is32BitIndex = (indexElementSize == 4);
+
+		XNPP_CORE_ASSERT(static_cast<size_t>(vertexOffset) + uNumVertices <= vertexDataLength, "DrawUserIndexedPrimitives fora dos limites de vertexData.");
+		XNPP_CORE_ASSERT(static_cast<size_t>(indexOffset) + indexCount <= indexDataLength, "DrawUserIndexedPrimitives fora dos limites de indexData.");
+
+		const bgfx::VertexLayout layout = ToBgfxVertexLayout(vertexDeclaration);
+		if (bgfx::getAvailTransientVertexBuffer(uNumVertices, layout) < uNumVertices ||
+			bgfx::getAvailTransientIndexBuffer(indexCount, is32BitIndex) < indexCount) {
+			XNPP_CORE_ASSERT(false, "Espaco insuficiente nos TransientBuffers do bgfx.");
+			return;
+		}
+
+		bgfx::TransientVertexBuffer tvb{};
+		bgfx::allocTransientVertexBuffer(&tvb, uNumVertices, layout);
+
+		const size_t stride = vertexDeclaration.VertexStride();
+		const uint8_t* srcVertices = static_cast<const uint8_t*>(vertexData) + (static_cast<size_t>(vertexOffset) * stride);
+		std::memcpy(tvb.data, srcVertices, uNumVertices * stride);
+
+		bgfx::TransientIndexBuffer tib{};
+		bgfx::allocTransientIndexBuffer(&tib, indexCount, is32BitIndex);
+
+		const uint8_t* srcIndices = static_cast<const uint8_t*>(indexData) + (static_cast<size_t>(indexOffset) * indexElementSize);
+		std::memcpy(tib.data, srcIndices, indexCount * indexElementSize);
+
+		bgfx::setVertexBuffer(0, &tvb, 0, uNumVertices);
+		bgfx::setIndexBuffer(&tib, 0, indexCount);
 
 		const BgfxBlendState blend(m_blendState);
 		const BgfxDepthStencilState ds(m_depthStencilState);

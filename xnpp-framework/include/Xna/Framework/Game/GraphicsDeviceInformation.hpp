@@ -1,8 +1,6 @@
 #pragma once
 
-#include <Xna/Framework/Graphics/GraphicsAdapter.hpp>
-#include <Xna/Framework/Graphics/Shared.hpp>
-#include <Xna/Framework/Graphics/PresentationParameters.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 
 namespace Xna {
 	//Holds the settings for creating a graphics device on Windows.
