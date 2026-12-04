@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <string>
 #include <Xna/Framework/Content/Pipeline/Shared.hpp>
-#include <Xna/Framework/Graphics/Shared.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 #include <Xna/Macros/Api.hpp>
 
 namespace Xna {

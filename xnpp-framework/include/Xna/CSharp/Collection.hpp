@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
+#include <stdexcept>
 
 namespace Xna {
 	// Trait auxiliar: passa por valor (T) se for ponteiro ou tipo primitivo/trivial pequeno;
@@ -59,8 +60,14 @@ namespace Xna {
 		Collection(std::vector<T> vec) : m_items(std::move(vec)) {}
 		Collection(size_t count) : m_items(count) {}
 
-		bool operator==(const Collection<T>& other) const noexcept {
+		// Comparação explícita apenas dos itens; não tenta comparar as bases
+		// virtuais (IList/ICollection/IEnumerable), que não são comparáveis.
+		bool operator==(const Collection<T>& other) const {
 			return m_items == other.m_items;
+		}
+
+		bool operator!=(const Collection<T>& other) const {
+			return !(*this == other);
 		}
 
 		virtual ~Collection() override = default;
@@ -68,9 +75,7 @@ namespace Xna {
 		constexpr size_t Count() const noexcept override { return m_items.size(); }
 
 		T& operator[](size_t index) override {
-			if (index >= m_items.size())
-				index = m_items.size() - 1;
-
+			// Lança std::out_of_range em vez de fazer wrap-around silencioso.
 			return m_items.at(index);
 		}
 
@@ -84,7 +89,7 @@ namespace Xna {
 			if (arrayIndex + m_items.size() > array.size()) {
 				array.resize(arrayIndex + m_items.size());
 			}
-			std::copy(m_items.begin(), m_items.end(), array.begin() + arrayIndex);
+			std::copy(m_items.begin(), m_items.end(), array.begin() + static_cast<std::ptrdiff_t>(arrayIndex));
 		}
 
 		bool Contains(ParamType item) const override {
@@ -131,8 +136,8 @@ namespace Xna {
 
 	protected:
 		virtual void ClearItems() { m_items.clear(); }
-		virtual void InsertItem(size_t index, ParamType item) { m_items.insert(m_items.begin() + index, item); }
-		virtual void RemoveItem(size_t index) { m_items.erase(m_items.begin() + index); }
+		virtual void InsertItem(size_t index, ParamType item) { m_items.insert(m_items.begin() + static_cast<std::ptrdiff_t>(index), item); }
+		virtual void RemoveItem(size_t index) { m_items.erase(m_items.begin() + static_cast<std::ptrdiff_t>(index)); }
 		virtual void SetItem(size_t index, ParamType item) { m_items.at(index) = item; }
 
 		std::vector<T> m_items;

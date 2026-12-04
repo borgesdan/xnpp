@@ -89,7 +89,6 @@ namespace Xna {
 // GRAPHICS ADAPTER												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-
 	namespace {
 		std::vector<GraphicsAdapter>& GetCachedAdapters() {
 			static std::vector<GraphicsAdapter> s_adapters = []() {
@@ -105,6 +104,10 @@ namespace Xna {
 
 			return s_adapters;
 		}
+	}
+
+	const bool GraphicsAdapter::operator==(const GraphicsAdapter& other) const noexcept {
+		return m_impl == other.m_impl;
 	}
 
 	std::vector<GraphicsAdapter*> GraphicsAdapter::Adapters() {
@@ -711,7 +714,7 @@ namespace Xna {
 					const auto indexForCharacter = spriteFont.GetIndexForCharacter(character);
 
 					auto kerning = spriteFont.Kerning();
-					auto& vector3 = kerning[indexForCharacter];
+					auto vector3 = kerning[indexForCharacter];
 
 					if (flag)
 						vector3.X = std::max(vector3.X, 0.0f);
@@ -744,7 +747,7 @@ namespace Xna {
 						spriteFont.Texture(),
 						result3,
 						color,
-						rectangle1,
+						&rectangle1,
 						rotation,
 						Vector2::Zero(),
 						scale,
@@ -842,6 +845,10 @@ namespace Xna {
 		normalizeLayerDepth(layerDepth);
 
 		InternalDrawSpriteFont(text, spriteFont, *this, position, color, rotationInRadians, origin, scale, effects, layerDepth);
+	}
+
+	void SpriteBatch::End() {
+		m_impl->End();
 	}
 }
 

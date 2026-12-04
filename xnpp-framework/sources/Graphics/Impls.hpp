@@ -81,6 +81,10 @@ namespace Xna {
         virtual DisplayMode GetCurrentDisplayMode() const = 0;
         virtual void RefreshHardwareInfo() {}
 
+		constexpr bool operator==(const Impl& other) const noexcept {
+			return m_description == other.m_description;
+		}
+
         AdapterDescription m_description;
         DisplayModeCollection m_supportedDisplayModes;
     };

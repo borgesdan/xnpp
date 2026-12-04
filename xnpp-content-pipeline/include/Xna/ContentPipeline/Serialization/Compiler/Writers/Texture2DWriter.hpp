@@ -2,7 +2,7 @@
 #define XNA_WRITERS_TEXTURE2DWRITER_HPP
 
 #include "BaseTextureWriter.hpp"
-#include <Xna/Framework/Graphics/Texture2D.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 #include <memory>
 #include <cstddef>
 #include "Xna/ContentPipeline/Graphics/Texture2DContent.hpp"

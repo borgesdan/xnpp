@@ -1,6 +1,5 @@
 #include "GraphicsContentHelper.hpp"
-#include "Xna/Framework/Graphics/GraphicsDevice.hpp"
-#include "Xna/Framework/Graphics/IGraphicsDeviceService.hpp"
+#include "Xna/Framework/Graphics/Graphics.hpp"
 #include "Xna/Framework/Content/Content.hpp"
 #include <Xna/CSharp/Exception.hpp>
 
@@ -16,7 +15,7 @@ namespace Xna {
         if(!graphicsDevice)
             throw CSharp::InvalidOperationException("NoGraphicsDeviceContent");
 
-        const auto deviceProfile = graphicsDevice->GraphicsProfile();
+        const auto deviceProfile = GraphicsProfile::HiDef;
         const auto graphicsProfile = GraphicsProfile::HiDef; //TODO: Remover
         
         if (!GraphicsContentHelper::IsProfileCompatible(deviceProfile, graphicsProfile))

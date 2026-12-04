@@ -44,7 +44,7 @@ namespace Xna {
 		template <typename T>
 		void AddService(T* item) {
 			XNPP_CORE_ASSERT(item != nullptr, "Service pointer cannot be null.");
-			XNPP_CORE_ASSERT(ContainsService<TBase>() == false, "A service of this type is already registered.");
+			XNPP_CORE_ASSERT(ContainsService<T>() == false, "A service of this type is already registered.");
 
 			items.push_back(std::make_unique<GameServiceItem<T>>(item));
 		}

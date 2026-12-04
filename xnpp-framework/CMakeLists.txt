@@ -20,14 +20,6 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Graphics/BgfxGraphics.cpp"
     "sources/Graphics/Graphics.cpp")
 
-set(XNPP_PLATFORM_SRC
-    "sources/Xna/Platform/Cross/System.cpp"
-    "sources/Xna/Platform/Cross/Graphics/Device.cpp"    
-    
-    
-    "sources/Xna/Platform/Cross/Graphics/Buffer.cpp"
-)
-
 add_library(xnpp
         ${XNPP_FRAMEWORK_SRC}
         ${XNPP_PLATFORM_SRC}

@@ -12,7 +12,7 @@
 #include <Xna/CSharp/IO.hpp>
 #include "ContentTypeWriter.hpp"
 #include <Xna/Framework/Content/Pipeline/Shared.hpp>
-#include <Xna/Framework/Graphics/Shared.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 
 namespace Xna {
 	class ContentCompiler {

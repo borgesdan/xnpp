@@ -5,9 +5,7 @@
 #include <Xna/CSharp/Exception.hpp>
 #include <Xna/CSharp/TimeSpan.hpp>
 #include "Xna/Framework/Game/Game.hpp"
-#include "Xna/Framework/Graphics/GraphicsDevice.hpp"
-#include "Xna/Framework/Graphics/IGraphicsDeviceService.hpp"
-#include "Xna/Framework/Graphics/Shared.hpp"
+#include "Xna/Framework/Graphics/Graphics.hpp"
 #include "Xna/Macros/Api.hpp"
 #include <cstdint>
 #include <memory>
@@ -29,6 +27,8 @@ namespace Xna {
 	//Handles the configuration and management of the graphics device.
 	class GraphicsDeviceManager : public IGraphicsDeviceManager, public IGraphicsDeviceService {
 	public:
+
+		GraphicsDeviceManager() = default;
 
 		~GraphicsDeviceManager() override = default;
 

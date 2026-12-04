@@ -13,6 +13,8 @@ namespace Xna {
 	struct PixelBitmapContent : public BitmapContent {
 		~PixelBitmapContent() override = default;			
 
+		constexpr bool operator==(const PixelBitmapContent& other) const noexcept = default;
+
 		inline PixelBitmapContent() = default;
 		inline PixelBitmapContent(size_t width, size_t height) : BitmapContent(width, height) {
 			auto size = (static_cast<size_t>(width) * height);

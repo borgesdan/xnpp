@@ -8,9 +8,7 @@
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/Type.hpp>
 #include <Xna/Framework/Content/Pipeline/Shared.hpp>
-#include <Xna/Framework/Graphics/Shared.hpp>
-#include <Xna/Framework/MathTypes.hpp>
-#include <Xna/Framework/MathTypes.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 #include <Xna/Framework/MathTypes.hpp>
 #include <Xna/Framework/Color.hpp>
 

@@ -5,9 +5,8 @@
 #include <Xna/Framework/Game/GameWindow.hpp>
 #include <Xna/Framework/Game/GraphicsDeviceManager.hpp>
 #include <Xna/Framework/Game/IGraphicsDeviceManager.hpp>
-#include <Xna/Framework/Graphics/IGraphicsDeviceService.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 #include <Xna/Internal/App.hpp>
-#include <Xna/Platform/Platform.hpp>
 #include "../../../pch.hpp"
 #include <Xna/Macros/CoreAssert.hpp>
 #include <Xna/CSharp/Exception.hpp>
@@ -260,10 +259,7 @@ namespace Xna {
 			App::InitSubSystems();
 
 			XNPP_ENGINE_INFO("Registering content type readers.");
-			App::RegisterContentTypeReaders();
-
-			XNPP_ENGINE_INFO("Initializing platform system.");
-			Platform::System::Initialize();
+			App::RegisterContentTypeReaders();			
 
 			XNPP_ENGINE_INFO("Initialization of the game's logical resources before the loop.");
 			OnStartRun();
@@ -289,8 +285,6 @@ namespace Xna {
 
 			XNPP_ENGINE_CRITICAL(message);
 		}
-
-		Platform::System::Dispose();
 	}
 
 	void Game::InternalRunGame() {
@@ -464,8 +458,6 @@ namespace Xna {
 		}
 
 		impl->doneFirstUpdate = true;
-		
-		Platform::System::Update();
 	}
 
 	bool Game::BeginDraw() {

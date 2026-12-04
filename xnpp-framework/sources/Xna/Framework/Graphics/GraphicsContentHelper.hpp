@@ -1,7 +1,7 @@
 #ifndef XNA_FRAMEWORK_GRAPHICS_GRAPHICSCONTENTHELPER_HPP
 #define XNA_FRAMEWORK_GRAPHICS_GRAPHICSCONTENTHELPER_HPP
 
-#include "Xna/Framework/Graphics/Shared.hpp"
+#include "Xna/Framework/Graphics/Graphics.hpp"
 
 namespace Xna {
 	class GraphicsDevice;

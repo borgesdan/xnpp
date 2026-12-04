@@ -6,7 +6,7 @@
 #include "OpaqueDataDictionary.hpp"
 #include "ExternalReference.hpp"
 #include <Xna/Framework/Content/Pipeline/Shared.hpp>
-#include <Xna/Framework/Graphics/Shared.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 
 namespace Xna {
 	struct ContentProcessorContext {

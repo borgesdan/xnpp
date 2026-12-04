@@ -29,7 +29,7 @@ public:
 	}
 
 	void LoadContent() override {
-		spriteBatch = Xna::SpriteBatch(GraphicsDevice());
+		spriteBatch = Xna::SpriteBatch(*GraphicsDevice());
 
 		blocks = Content()->Load<Texture2D>("blocks");
 
@@ -48,7 +48,7 @@ public:
 	}
 
 	void Draw(Xna::GameTime& gameTime) override {
-		graphics.GraphicsDevice()->Clear(Colors::CornflowerBlue);
+		graphics.GraphicsDevice()->Clear(Color::CornflowerBlue());
 
 		spriteBatch.Begin();
 		spriteBatch.Draw(blocks, Vector2::Zero(), Color::White());
@@ -58,8 +58,8 @@ public:
 	}
 
 private:
-	Xna::SpriteBatch spriteBatch = nullptr;
-	Xna::GraphicsDeviceManager graphics = nullptr;
+	Xna::SpriteBatch spriteBatch{};
+	Xna::GraphicsDeviceManager graphics{};
 	KeyboardState oldState{};
 	KeyboardState curState{};
 

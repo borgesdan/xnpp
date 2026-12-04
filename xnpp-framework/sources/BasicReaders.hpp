@@ -7,10 +7,9 @@
 #include "Xna/Framework/Color.hpp"
 #include "Xna/Framework/Content/Content.hpp"
 #include "Xna/Framework/Curve.hpp"
-#include "Xna/Framework/Graphics/Texture2D.hpp"
+#include "Xna/Framework/Graphics/Graphics.hpp"
 #include "Xna/Framework/MathTypes.hpp"
 #include "Xna/Framework/Media/Media.hpp"
-#include "Xna/Framework/Graphics/SpriteFont.hpp"
 #include "Xna/Framework/Audio/Audio.hpp"
 #include <any>
 #include <cstdint>

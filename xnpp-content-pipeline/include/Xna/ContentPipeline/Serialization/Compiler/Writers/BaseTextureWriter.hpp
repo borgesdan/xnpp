@@ -8,7 +8,7 @@
 #include <vector>
 #include <cstddef>
 #include <Xna/CSharp/Exception.hpp>
-#include <Xna/Framework/Graphics/Shared.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 
 namespace Xna {
 	template <typename T, typename TRuntime>

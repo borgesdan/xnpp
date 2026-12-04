@@ -625,12 +625,11 @@ namespace Xna {
 			return SamplerState(TextureFilter::Anisotropic, TextureAddressMode::Clamp);
 		}
 
+		constexpr bool operator==(const SamplerState& other) const noexcept = default;
+
 	private:
 		constexpr SamplerState(TextureFilter filter, TextureAddressMode uvw)
 			:Filter(filter), AddressU(uvw), AddressV(uvw), AddressW(uvw) {}
-
-		friend class SamplerStateCollection;
-		friend struct _SamplerState;
 	};
 
 	//Collection of SamplerState objects. 
@@ -639,7 +638,7 @@ namespace Xna {
 		SamplerStateCollection() = default;
 		SamplerStateCollection(size_t maxSamplers) : Collection(maxSamplers) {}
 
-		~SamplerStateCollection() override = default;
+		~SamplerStateCollection() override = default;		
 	};
 }
 
@@ -1060,7 +1059,7 @@ namespace Xna {
 		size_t VertexCount() const;
 		const Xna::VertexDeclaration& VertexDeclaration() const;
 
-		void Bind(uint8_t stream = 0, uint32_t startVertex, uint32_t numVertices) const;
+		void Bind(uint8_t stream, uint32_t startVertex, uint32_t numVertices) const;
 
 		template<typename T>
 		void SetData(std::span<const T> data) {
@@ -1153,6 +1152,8 @@ namespace Xna {
 		constexpr DisplayMode() = default;
 		constexpr DisplayMode(int32_t width, int32_t height, SurfaceFormat format) : Width(width), Height(height), Format(format) {}
 
+		constexpr bool operator==(const DisplayMode& other) const noexcept = default;
+
 		//Gets the aspect ratio used by the graphics device.
 		constexpr float AspectRatio() const noexcept {
 			if (Height == 0 || Width == 0)
@@ -1171,7 +1172,7 @@ namespace Xna {
 
 	//Manipulates a collection of DisplayMode structures. 
 	struct DisplayModeCollection : public Collection<DisplayMode> {
-		~DisplayModeCollection() override = default;
+		~DisplayModeCollection() override = default;		
 	};
 }
 
@@ -1196,6 +1197,8 @@ namespace Xna {
 		uint32_t subSystemId{ 0 };
 		//Retrieves a value used to identify the manufacturer.
 		uint32_t vendorId{ 0 };
+
+		constexpr bool operator==(const AdapterDescription& other) const noexcept = default;
 	};
 
 	//Provides methods to retrieve and manipulate graphics adapters.
@@ -1225,6 +1228,8 @@ namespace Xna {
 		//Gets or sets a NULL device. 
 		//bgfx: init.vendorId = BGFX_PCI_ID_SOFTWARE_RASTERIZER;
 		static inline bool UseReferenceDevice = false;
+
+		const bool operator==(const GraphicsAdapter& other) const noexcept;
 
 		struct Impl;
 		explicit GraphicsAdapter(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
@@ -1334,7 +1339,7 @@ namespace Xna {
 		//Gets a copy of 2D texture data, specifying a start index and number of elements.
 		template <typename T>
 		void GetData(std::span<T> data, size_t startIndex, size_t elementCount) {
-			GetData(0, std::nullopt, data, startIndex, elementCount);
+			GetData(0, nullptr, data, startIndex, elementCount);
 		}
 
 		//Gets a copy of 2D texture data, specifying a mimap level, source rectangle, start index, and number of elements.
@@ -1345,13 +1350,13 @@ namespace Xna {
 
 		//Sets data to the texture.
 		template <typename T>
-		void SetData(std::span<T> const& data) {
+		void SetData(std::span<const T> data) {
 			SetData(data, 0, data.size());
 		}
 
 		//Sets data to the texture.
 		template <typename T>
-		void SetData(std::span<T> const& data, size_t startIndex, size_t elementCount) {
+		void SetData(std::span<const T> data, size_t startIndex, size_t elementCount) {
 			SetData(0, nullptr, data, startIndex, elementCount);
 		}
 
@@ -1795,26 +1800,24 @@ namespace Xna {
 
 		struct Impl;
 		explicit EffectParameter(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
-		const std::shared_ptr<Impl>& GetImpl() const noexcept { return m_impl; }
+		const std::shared_ptr<Impl>& GetImpl() const noexcept { return m_impl; }		
+
+		const bool operator==(const EffectParameter& other) const noexcept {
+			return m_impl == other.m_impl;
+		}
 
 	private:
 		std::shared_ptr<Impl> m_impl;
 	};
 
-	class XNPP_API EffectParameterCollection {
+	class XNPP_API EffectParameterCollection : public Collection<EffectParameter>{
 	public:
 		EffectParameterCollection() = default;
-		explicit EffectParameterCollection(std::vector<EffectParameter> parameters);
 
-		size_t Count() const noexcept { return m_parameters.size(); }
-		const EffectParameter& operator[](size_t index) const { return m_parameters[index]; }
-		const EffectParameter* operator[](std::string_view name) const;
+		explicit EffectParameterCollection(std::vector<EffectParameter> parameters)
+			: Collection<EffectParameter>(std::move(parameters)){}
 
-		auto begin() const noexcept { return m_parameters.begin(); }
-		auto end() const noexcept { return m_parameters.end(); }
-
-	private:
-		std::vector<EffectParameter> m_parameters;
+		~EffectParameterCollection() override = default;
 	};
 
 	// EffectPass e EffectTechnique: Ao chamar pass.Apply(), todos os parâmetros marcados como dirty são enviados para 
@@ -1829,24 +1832,21 @@ namespace Xna {
 		struct Impl;
 		explicit EffectPass(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
+		const bool operator==(const EffectPass& other) const noexcept {
+			return m_impl == other.m_impl;
+		}
+
 	private:
 		std::shared_ptr<Impl> m_impl;
 	};
 
-	class XNPP_API EffectPassCollection {
+	class XNPP_API EffectPassCollection : public Collection<EffectPass> {
 	public:
 		EffectPassCollection() = default;
-		explicit EffectPassCollection(std::vector<EffectPass> passes) : m_passes(std::move(passes)) {}
+		explicit EffectPassCollection(std::vector<EffectPass> passes) 
+			: Collection<EffectPass>(std::move(passes)) {}
 
-		size_t Count() const noexcept { return m_passes.size(); }
-		const EffectPass& operator[](size_t index) const { return m_passes[index]; }
-		const EffectPass* operator[](std::string_view name) const;
-
-		auto begin() const noexcept { return m_passes.begin(); }
-		auto end() const noexcept { return m_passes.end(); }
-
-	private:
-		std::vector<EffectPass> m_passes;
+		~EffectPassCollection() override = default;
 	};
 
 	class XNPP_API EffectTechnique {
@@ -1859,24 +1859,21 @@ namespace Xna {
 		struct Impl;
 		explicit EffectTechnique(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
+		const bool operator==(const EffectTechnique& other) const noexcept {
+			return m_impl == other.m_impl;
+		}
+
 	private:
 		std::shared_ptr<Impl> m_impl;
 	};
 
-	class XNPP_API EffectTechniqueCollection {
+	class XNPP_API EffectTechniqueCollection : public Collection<EffectTechnique> {
 	public:
 		EffectTechniqueCollection() = default;
-		explicit EffectTechniqueCollection(std::vector<EffectTechnique> techniques) : m_techniques(std::move(techniques)) {}
+		explicit EffectTechniqueCollection(std::vector<EffectTechnique> techniques) 
+			: Collection<EffectTechnique>(std::move(techniques)) {}
 
-		size_t Count() const noexcept { return m_techniques.size(); }
-		const EffectTechnique& operator[](size_t index) const { return m_techniques[index]; }
-		const EffectTechnique* operator[](std::string_view name) const;
-
-		auto begin() const noexcept { return m_techniques.begin(); }
-		auto end() const noexcept { return m_techniques.end(); }
-
-	private:
-		std::vector<EffectTechnique> m_techniques;
+		~EffectTechniqueCollection() override = default;
 	};
 
 	// Carrega os binários de Vertex Shader e Fragment Shader compilados pelo shaderc do bgfx,
@@ -1950,6 +1947,8 @@ namespace Xna {
 	//Enables a group of sprites to be drawn using the same settings.
 	class XNPP_API SpriteBatch {
 	public:
+		SpriteBatch() = default;
+
 		//Initializes a new instance of the class, which enables a group of sprites to be drawn using the same settings.
 		SpriteBatch(GraphicsDevice& graphicsDevice);
 
@@ -2019,6 +2018,8 @@ namespace Xna {
 	//Represents a font texture.
 	class XNPP_API SpriteFont {
 	public:
+		SpriteFont() = default;
+
 		SpriteFont(
 			Texture2D texture,
 			std::vector<Rectangle> glyphs,
@@ -2138,7 +2139,7 @@ namespace Xna {
 			}
 
 			zero.X += std::max(val1, 0.0f);
-			zero.Y += num * impl->lineSpacing;
+			zero.Y += num * lineSpacing;
 			zero.X = std::max(zero.X, val2);
 			return zero;
 		}
@@ -2152,6 +2153,29 @@ namespace Xna {
 		std::vector<Rectangle> croppingData;
 		std::vector<char32_t> characterMap;
 		std::vector<Vector3> kerning;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// GRAPHICS DEVICE SERVICE										//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Defines a mechanism for retrieving GraphicsDevice objects.
+	struct IGraphicsDeviceService {
+	public:
+		virtual ~IGraphicsDeviceService() = default;
+
+		//Retrieves a graphcs device.
+		virtual Xna::GraphicsDevice* GraphicsDevice() const = 0;
+
+		//The event that occurs when a graphics device is created.
+		virtual IEvent<EventArgs>& DeviceCreated() const = 0;
+		//The event that occurs when a graphics device is in the process of resetting.
+		virtual IEvent<EventArgs>& DeviceResetting() const = 0;
+		//The event that occurs when a graphics device is reset.
+		virtual IEvent<EventArgs>& DeviceReset() const = 0;
+		//The event that occurs when a graphics device is disposing.
+		virtual IEvent<EventArgs>& DeviceDisposing() const = 0;
 	};
 }
 

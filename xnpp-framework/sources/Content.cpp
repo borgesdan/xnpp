@@ -485,13 +485,18 @@ namespace Xna {
 		const auto width = input.ReadInt32();
 		const auto height = input.ReadInt32();
 		const auto num1 = input.ReadInt32();
-		auto texture2D = Texture2D(GraphicsContentHelper::GraphicsDeviceFromContentReader(input), width, height, num1 > 1, format);
+
+		auto gr = GraphicsContentHelper::GraphicsDeviceFromContentReader(input);
+		auto texture2D = Texture2D(gr, width, height, num1 > 1, format);
 
 		for (size_t level = 0; level < num1; ++level)
 		{
 			const auto num2 = input.ReadInt32();
 			const auto& data = input.ReadByteBuffer(num2);
-			texture2D.SetData(level, std::nullopt, data, 0, num2);
+
+			auto span = std::span{ data };
+
+			texture2D.SetData(level, nullptr, span, 0, num2);
 		}
 
 		return texture2D;

@@ -3,6 +3,7 @@
 # ==========================================
 add_library(miniaudio STATIC
     miniaudio/miniaudio_libvorbis.c
+    miniaudio/miniaudio_impl.cpp
 )
 find_package(Ogg CONFIG REQUIRED)
 find_package(Vorbis CONFIG REQUIRED)

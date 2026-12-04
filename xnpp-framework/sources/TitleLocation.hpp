@@ -1,8 +1,16 @@
-#ifndef XNA_FRAMEWORK_TITLELOCATION_HPP
-#define XNA_FRAMEWORK_TITLELOCATION_HPP
-
+#pragma once
 #include <filesystem>
-#include "Xna/Platform/Platform.hpp"
+#include <Xna/Macros/Platform.hpp>
+
+#if PLATFORM_WINDOWS
+#define NOMINMAX
+#include <Windows.h>
+#elif PLATFORM_LINUX
+#include <unistd.h>
+#include <limits.h>
+#elif PLATFORM_MACOS
+#include <mach-o/dyld.h>
+#endif
 
 namespace Xna {
 	//Internal class
@@ -10,14 +18,30 @@ namespace Xna {
 	private:
 		static inline const std::filesystem::path& Path() {
 			if (_titleLocation.empty())
-				Platform::System::GetExecutablePath(_titleLocation);
+			{
+#if PLATFORM_WINDOWS
+				wchar_t buffer[MAX_PATH]{};
+				const auto length = GetModuleFileNameW(nullptr, buffer, MAX_PATH);
+
+				if (length > 0)
+					_titleLocation = std::filesystem::path(buffer, buffer + length);
+#elif PLATFORM_MACOS
+				char buffer[PATH_MAX];
+				uint32_t size = sizeof(buffer);
+				if (_NSGetExecutablePath(buffer, &size) == 0) {
+					_titleLocation = std::filesystem::path(buffer);
+				}
+#elif PLATFORM_LINUX
+				char buffer[PATH_MAX];
+				ssize_t count = readlink("/proc/self/exe", buffer, PATH_MAX);
+				if (count != -1) {
+					_titleLocation = std::filesystem::path(buffer, buffer + count);
+				}
+#endif
+			}
 
 			return _titleLocation;
-		}
-
-		TitleLocation() = delete;
-		TitleLocation(TitleLocation&) = delete;
-		TitleLocation(TitleLocation&&) = delete;
+		}		
 
 	private:
 		static inline std::filesystem::path _titleLocation = "";
@@ -26,5 +50,3 @@ namespace Xna {
 		friend struct ContentReader;
 	};
 }
-
-#endif

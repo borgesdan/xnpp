@@ -1,7 +1,7 @@
 
 #include "MaAudioEngine.hpp"
-#include "Xna/Platform/Cross/third-party/miniaudio/miniaudio_libvorbis.h"
-#define MINIAUDIO_IMPLEMENTATION
+#include <miniaudio.h>
+#include <miniaudio_libvorbis.h>
 #include "pch.hpp"
 #include <Xna/Macros/CoreAssert.hpp>
 

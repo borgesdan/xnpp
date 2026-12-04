@@ -10,24 +10,22 @@ namespace Xna {
 		GraphicsDeviceInformation() = default;
 
 		//Specifies which graphics adapter to create the device on.
-		inline GraphicsAdapter Adapter() const { return *adapter; }
+		GraphicsAdapter Adapter() const { return *adapter; }
 		//Specifies which graphics adapter to create the device on.
-		inline void Adapter(GraphicsAdapter const& value) { adapter = value; }
+		void Adapter(GraphicsAdapter const& value) { adapter = value; }
 		//Gets the graphics profile, which determines the graphics feature set.
-		inline Xna::GraphicsProfile GraphicsProfile() const { return profile; }
+		Xna::GraphicsProfile GraphicsProfile() const { return profile; }
 		//Gets the graphics profile, which determines the graphics feature set.
-		inline void GraphicsProfile(Xna::GraphicsProfile const& value) { profile = value; }
+		void GraphicsProfile(Xna::GraphicsProfile const& value) { profile = value; }
 		//Specifies the presentation parameters to use when creating a graphics device.
-		inline Xna::PresentationParameters& PresentationParameters() { return presentationParameters; } //TODO: precisa retorna uma referência?
+		Xna::PresentationParameters& PresentationParameters() { return presentationParameters; } //TODO: precisa retorna uma referência?
 		//Specifies the presentation parameters to use when creating a graphics device.
-		inline void PresentationParameters(Xna::PresentationParameters const& value) { presentationParameters = value; }
+		void PresentationParameters(Xna::PresentationParameters const& value) { presentationParameters = value; }
 
-		bool operator==(const GraphicsDeviceInformation& other) const {
-			return adapter == other.adapter && profile == other.profile && presentationParameters == other.presentationParameters;
-		}
+		bool operator==(const GraphicsDeviceInformation& other) const noexcept = default;
 
 	private:
-		std::optional<GraphicsAdapter> adapter = GraphicsAdapter::DefaultAdapter();
+		std::optional<GraphicsAdapter> adapter;
 		Xna::GraphicsProfile profile{};
 		Xna::PresentationParameters presentationParameters{};	
 

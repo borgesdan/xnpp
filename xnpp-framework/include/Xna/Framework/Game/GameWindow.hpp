@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Xna/Framework/MathTypes.hpp"
-#include "Xna/Platform/Platform.hpp"
 #include <cstdint>
 #include <string>
 #include <Xna/CSharp/Event.hpp>
