@@ -4,16 +4,8 @@ set(PROJECT_INCLUDES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include")
 set(XNPP_FRAMEWORK_SRC          
     "sources/Xna/Framework/Game/Game.cpp"    
     "sources/Xna/Framework/Game/GraphicsDeviceManager.cpp"
-    "sources/Xna/Framework/Game/GameComponentCollection.cpp"
-    "sources/Xna/Framework/Graphics/GraphicsResource.cpp"
-    "sources/Xna/Framework/Graphics/Texture3D.cpp"            
+    "sources/Xna/Framework/Game/GameComponentCollection.cpp"   
     "sources/Xna/Framework/Graphics/GraphicsDevice.cpp"
-    "sources/Xna/Framework/Graphics/RenderTarget2D.cpp"
-    "sources/Xna/Framework/Graphics/IndexBuffer.cpp"    
-    "sources/Xna/Framework/Graphics/DisplayModeCollection.cpp"
-    "sources/Xna/Framework/Graphics/GraphicsAdapter.cpp"
-    "sources/Xna/Framework/Graphics/SpriteBatch.cpp"
-    "sources/Xna/Framework/Graphics/SpriteFont.cpp"
     "sources/Xna/Framework/Graphics/GraphicsContentHelper.cpp"
     "sources/App.cpp"        
     "sources/Xna/Framework/Game/SdlGameHost.cpp"
@@ -31,7 +23,7 @@ set(XNPP_FRAMEWORK_SRC
 set(XNPP_PLATFORM_SRC
     "sources/Xna/Platform/Cross/System.cpp"
     "sources/Xna/Platform/Cross/Graphics/Device.cpp"    
-    "sources/Xna/Platform/Cross/Graphics/SpriteBatch.cpp"
+    
     "sources/Xna/Platform/Cross/Graphics/Adapter.cpp"
     "sources/Xna/Platform/Cross/Graphics/Buffer.cpp"
 )

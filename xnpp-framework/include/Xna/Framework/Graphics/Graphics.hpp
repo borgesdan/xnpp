@@ -1327,7 +1327,7 @@ namespace Xna {
 
 		//Gets a copy of 2D texture data, specifying a mimap level, source rectangle, start index, and number of elements.
 		template <typename T>
-		void GetData(size_t level, const Rectangle* rect, std::span<T> data, size_t startIndex, size_t elementCount) {	
+		void GetData(size_t level, const Rectangle* rect, std::span<T> data, size_t startIndex, size_t elementCount) {
 			InternalGetData(level, rect, data.data(), startIndex, elementCount, sizeof(T));
 		}
 
@@ -1355,8 +1355,8 @@ namespace Xna {
 		void SaveAsPng(Stream& stream, size_t width, size_t height);
 
 		//Loads texture data from a stream. 
-		static Texture2D FromStream(GraphicsDevice* device, Stream& stream) { 
-			return FromStream(device, stream, 0, 0, false); 
+		static Texture2D FromStream(GraphicsDevice* device, Stream& stream) {
+			return FromStream(device, stream, 0, 0, false);
 		}
 
 		//Loads texture data from a data. 
@@ -1364,6 +1364,7 @@ namespace Xna {
 
 		struct Impl;
 		Texture2D(std::shared_ptr<Impl> impl) : impl(std::move(impl)) {}
+		const std::shared_ptr<Impl>& GetImpl() const noexcept { return impl; }
 
 	private:
 		void InternalSetData(
@@ -1381,7 +1382,7 @@ namespace Xna {
 			size_t dataElementSize) const;
 
 	protected:
-		std::shared_ptr<Impl> impl;
+		std::shared_ptr<Impl> impl;		
 	};
 }
 
@@ -1732,5 +1733,255 @@ namespace Xna {
 		void BindAsTarget(uint16_t viewId, CubeMapFace face) const;
 
 		struct Impl;
+	};
+}
+
+//TODO: Para uso na classe SpriteBatch, mas ainda não implementado. 
+namespace Xna {
+	struct Effect {
+
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// SPRITE BATCH													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	class SpriteFont;
+
+	enum class SpriteEffects
+	{
+		None = 1 << 0,
+		FlipHorizontally = 1 << 1,
+		FlipVertically = 1 << 2,
+		Both = (int)FlipHorizontally | (int)FlipVertically,
+	};
+
+	//Defines sprite sort-rendering options.
+	enum class SpriteSortMode
+	{
+		//Sprites are not drawn until End is called. End will apply graphics device settings and draw all the sprites in one batch, in the same order calls to Draw were received.
+		//This mode allows Draw calls to two or more instances of SpriteBatch without introducing conflicting graphics device settings.
+		//SpriteBatch defaults to Deferred mode.
+		Deferred,
+		//Begin will apply new graphics device settings, and sprites will be drawn within each Draw call.
+		//In Immediate mode there can only be one active SpriteBatch instance without introducing conflicting device settings.
+		Immediate,
+		//Same as Deferred mode, except sprites are sorted by texture prior to drawing.
+		//This can improve performance when drawing non-overlapping sprites of uniform depth.
+		Texture,
+		//Same as Deferred mode, except sprites are sorted by depth in back-to-front order prior to drawing. 
+		//This procedure is recommended when drawing transparent sprites of varying depths.
+		BackToFront,
+		//Same as Deferred mode, except sprites are sorted by depth in front-to-back order prior to drawing.
+		//This procedure is recommended when drawing opaque sprites of varying depths.
+		FrontToBack,
+	};
+
+	//Enables a group of sprites to be drawn using the same settings.
+	class XNPP_API SpriteBatch {
+	public:
+		//Initializes a new instance of the class, which enables a group of sprites to be drawn using the same settings.
+		SpriteBatch(GraphicsDevice& graphicsDevice);
+
+		//Begins a sprite batch operation using the specified sort, blend, sampler, depth stencil, rasterizer state objects, plus a custom effect and a 2D transformation matrix.
+		//Passing null for any of the state objects selects the default default state objects (BlendState.AlphaBlend, DepthStencilState.None, RasterizerState.CullCounterClockwise, SamplerState.LinearClamp). 
+		//Passing a null effect selects the default SpriteBatch Class shader.
+		void Begin(
+			SpriteSortMode sortMode = SpriteSortMode::Deferred,
+			const BlendState* blendState = nullptr,
+			const SamplerState* samplerState = nullptr,
+			const DepthStencilState* depthStencilState = nullptr,
+			const RasterizerState* rasterizerState = nullptr,
+			const Effect* effect = nullptr,
+			const Matrix* transformMatrix = nullptr); //Matrix::Identity()		
+
+		//Adds a sprite to a batch of sprites for rendering using the specified texture, position, source rectangle, color, rotation, origin, scale, effects and layer.
+		void Draw(
+			Texture2D const& texture,
+			Vector2 position,
+			Color color,
+			const Rectangle* sourceRectangle = nullptr,
+			float rotationInRadians = 0,
+			Vector2 origin = Vector2::Zero(),
+			Vector2 scale = Vector2::One(),
+			SpriteEffects effects = SpriteEffects::None,
+			float layerDepth = 0);
+
+		//Adds a string to a batch of sprites for rendering using the specified font, text, position, color, rotation, origin, scale, effects and layer.
+		void DrawString(
+			SpriteFont const& spriteFont,
+			std::string_view text,
+			Vector2 position,
+			Color color,
+			float rotationInRadians = 0,
+			Vector2 origin = Vector2::Zero(),
+			Vector2 scale = Vector2::One(),
+			SpriteEffects effects = SpriteEffects::None,
+			float layerDepth = 0);
+
+		//Adds a string to a batch of sprites for rendering using the specified font, text, position, color, rotation, origin, scale, effects and layer.
+		void DrawString(
+			SpriteFont const& spriteFont,
+			std::u32string_view text,
+			Vector2 position,
+			Color color,
+			float rotationInRadians = 0,
+			Vector2 origin = Vector2::Zero(),
+			Vector2 scale = Vector2::One(),
+			SpriteEffects effects = SpriteEffects::None,
+			float layerDepth = 0);
+
+		//Flushes the sprite batch and restores the device state to how it was before Begin was called.
+		void End();
+
+		struct Impl;
+		SpriteBatch(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+
+	private:
+		std::shared_ptr<Impl> m_impl;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// SPRITE FONT													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Represents a font texture.
+	class XNPP_API SpriteFont {
+	public:
+		SpriteFont(
+			Texture2D texture,
+			std::vector<Rectangle> glyphs,
+			std::vector<Rectangle> cropping,
+			std::vector<char32_t> charMap,
+			float lineSpacing,
+			float spacing,
+			std::vector<Vector3> kerning,
+			std::optional<char32_t> defaultCharacter)
+			: textureValue(std::move(texture)), glyphData(std::move(glyphs)), croppingData(std::move(cropping)),
+			characterMap(charMap), lineSpacing(lineSpacing), spacing(spacing),
+			kerning(std::move(kerning)), defaultCharacter(defaultCharacter) {}
+
+		// Returns the width and height of a string.
+		Vector2 MeasureString(std::string_view text) const {
+			return InternalMeasure(text);
+		}
+
+		// Returns the width and height of a string.
+		Vector2 MeasureString(std::u32string_view text) const {
+			return InternalMeasure(text);
+		}
+
+		//Gets or sets the default character for the font.
+		std::optional<char32_t> DefaultCharacter() const noexcept {
+			return defaultCharacter;
+		}
+
+		//Gets or sets the default character for the font.
+		constexpr void DefaultCharacter(std::optional<char32_t> value) noexcept {
+			defaultCharacter = value;
+		}
+
+		//Gets or sets the vertical distance (in pixels) between the base lines of two consecutive lines of text
+		constexpr float LineSpacing() const noexcept {
+			return lineSpacing;
+		}
+
+		//Gets or sets the vertical distance (in pixels) between the base lines of two consecutive lines of text
+		void LineSpacing(float value) noexcept {
+			lineSpacing = value;
+		}
+
+		//Gets or sets the spacing of the font characters.
+		float Spacing() const noexcept {
+			return spacing;
+		}
+
+		//Gets or sets the spacing of the font characters.
+		void Spacing(float value) noexcept {
+			spacing = value;
+		}
+
+		std::span<const char32_t> Characters() const {
+			return characterMap;
+		}
+
+		std::span<const Rectangle> GlyphData() const {
+			return glyphData;
+		}
+
+		std::span<const Rectangle> CroppingData() const {
+			return croppingData;
+		}
+
+		std::span<const Vector3> Kerning() const {
+			return kerning;
+		}
+
+		const Texture2D& Texture() const {
+			return textureValue;
+		}
+
+		size_t GetIndexForCharacter(char32_t character) const;
+
+	private:
+		template <typename T>
+		Vector2 InternalMeasure(T text) const {
+			if (text.size() == 0)
+				return {};
+
+			Vector2 zero(0, impl->lineSpacing);
+
+			auto val2 = 0.0f;
+			auto num = 0;
+			auto val1 = 0.0f;
+			auto flag = true;
+
+			for (size_t index = 0; index < text.size(); ++index) {
+				if (text[index] != '\r') {
+					if (text[index] == '\n') {
+						zero.X += std::max(val1, 0.0f);
+						val1 = 0.0f;
+						val2 = std::max(zero.X, val2);
+						zero.Y = impl->lineSpacing;
+						flag = true;
+						++num;
+					}
+					else
+					{
+						auto charIndex = GetIndexForCharacter(text[index]);
+						Vector3 vector3 = impl->kerning[incharIndexdex1];
+						if (flag)
+							vector3.X = std::max(vector3.X, 0.0f);
+						else
+							zero.X += impl->spacing + val1;
+
+						zero.X += vector3.X + vector3.Y;
+						val1 = vector3.Z;
+
+						charIndex = GetIndexForCharacter(text[index]);
+						const auto& rectangle = impl->croppingData[charIndex];
+						zero.Y = std::max(zero.Y, static_cast<float>(rectangle.Height));
+						flag = false;
+					}
+				}
+			}
+
+			zero.X += std::max(val1, 0.0f);
+			zero.Y += num * impl->lineSpacing;
+			zero.X = std::max(zero.X, val2);
+			return zero;
+		}		
+
+	private:
+		float lineSpacing{ 0 };
+		float spacing{ 0 };
+		std::optional<char32_t> defaultCharacter;
+		Xna::Texture2D textureValue;
+		std::vector<Rectangle> glyphData;
+		std::vector<Rectangle> croppingData;
+		std::vector<char32_t> characterMap;
+		std::vector<Vector3> kerning;
 	};
 }

@@ -9,162 +9,261 @@
 // INDEX BUFFER													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    struct BgfxIndexBufferImpl final : IndexBuffer::Impl {
-        ~BgfxIndexBufferImpl();
-        
-        void Init() override;
-        void Bind() const override;
+	struct BgfxIndexBufferImpl final : IndexBuffer::Impl {
+		~BgfxIndexBufferImpl();
 
-        void SetData(size_t offsetInBytes,
-            const void* data,
-            size_t startIndex,
-            size_t elementCount,
-            size_t dataElementSize,
-            SetDataOptions options) override;
+		void Init() override;
+		void Bind() const override;
 
-        std::variant<bgfx::IndexBufferHandle, bgfx::DynamicIndexBufferHandle> m_handle;
-    };
+		void SetData(size_t offsetInBytes,
+			const void* data,
+			size_t startIndex,
+			size_t elementCount,
+			size_t dataElementSize,
+			SetDataOptions options) override;
+
+		std::variant<bgfx::IndexBufferHandle, bgfx::DynamicIndexBufferHandle> m_handle;
+	};
 }
 
 //////////////////////////////////////////////////////////////////
 // VERTEX BUFFER												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    // Helper interno para converter Xna::VertexDeclaration -> bgfx::VertexLayout
-    bgfx::VertexLayout ConvertToBgfxLayout(const Xna::VertexDeclaration& declaration);
+	// Helper interno para converter Xna::VertexDeclaration -> bgfx::VertexLayout
+	bgfx::VertexLayout ConvertToBgfxLayout(const Xna::VertexDeclaration& declaration);
 
-    struct BgfxVertexBufferImpl final : VertexBuffer::Impl {
-        ~BgfxVertexBufferImpl() override;
+	struct BgfxVertexBufferImpl final : VertexBuffer::Impl {
+		~BgfxVertexBufferImpl() override;
 
-        void Init() override;
-        void Bind(uint8_t stream) const override;
-        void SetData(size_t offsetInBytes, const void* data, size_t startIndex,
-            size_t elementCount, size_t vertexStride, SetDataOptions options) override;
+		void Init() override;
+		void Bind(uint8_t stream) const override;
+		void SetData(size_t offsetInBytes, const void* data, size_t startIndex,
+			size_t elementCount, size_t vertexStride, SetDataOptions options) override;
 
-        bgfx::VertexLayout m_bgfxLayout;
-        std::variant<bgfx::VertexBufferHandle, bgfx::DynamicVertexBufferHandle> m_handle;
-    };
+		bgfx::VertexLayout m_bgfxLayout;
+		std::variant<bgfx::VertexBufferHandle, bgfx::DynamicVertexBufferHandle> m_handle;
+	};
 }
 
 //////////////////////////////////////////////////////////////////
 // GRAPHICS ADAPTER												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    struct BgfxGraphicsAdapterImpl final : GraphicsAdapter::Impl {
-        explicit BgfxGraphicsAdapterImpl(SDL_DisplayID displayId, bool isPrimary);
+	struct BgfxGraphicsAdapterImpl final : GraphicsAdapter::Impl {
+		explicit BgfxGraphicsAdapterImpl(SDL_DisplayID displayId, bool isPrimary);
 
-        DisplayMode GetCurrentDisplayMode() const override;
-        void RefreshHardwareInfo() override;
+		DisplayMode GetCurrentDisplayMode() const override;
+		void RefreshHardwareInfo() override;
 
-        static std::vector<std::shared_ptr<GraphicsAdapter::Impl>> EnumerateAdapters();
+		static std::vector<std::shared_ptr<GraphicsAdapter::Impl>> EnumerateAdapters();
 
-        SDL_DisplayID m_displayId{ 0 };
-        bool m_hardwareInfoLoaded{ false };
-    };
+		SDL_DisplayID m_displayId{ 0 };
+		bool m_hardwareInfoLoaded{ false };
+	};
 }
 
 //////////////////////////////////////////////////////////////////
 // TEXTURE2D													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    struct BgfxTexture2DImpl final : Texture2D::Impl {
-        ~BgfxTexture2DImpl() override;
+	struct BgfxTexture2DImpl final : Texture2D::Impl {
+		~BgfxTexture2DImpl() override;
 
-        void Init() override;
-        void Bind(uint8_t stage, uint16_t samplerHandle) const override;
+		void Init() override;
+		void Bind(uint8_t stage, uint16_t samplerHandle) const override;
 
-        void SetData(
-            size_t level, const Rectangle* rect,
-            const void* data, size_t startIndex,
-            size_t elementCount, size_t dataElementSize) override;
+		intptr_t GetNativeHandle() const override { return static_cast<intptr_t>(m_handle.idx); }
 
-        bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
-    };
+		void SetData(
+			size_t level, const Rectangle* rect,
+			const void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) override;
+
+		bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
+	};
 }
 
 //////////////////////////////////////////////////////////////////
 // TEXTURE3D													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    struct BgfxTexture3DImpl final : Texture3D::Impl {
-        ~BgfxTexture3DImpl() override;
+	struct BgfxTexture3DImpl final : Texture3D::Impl {
+		~BgfxTexture3DImpl() override;
 
-        void Init() override;
-        void Bind(uint8_t stage, uint16_t samplerHandle) const override;
+		void Init() override;
+		void Bind(uint8_t stage, uint16_t samplerHandle) const override;
 
-        void SetData(
-            size_t level, size_t left, size_t top, size_t right,
-            size_t bottom, size_t front, size_t back,
-            const void* data, size_t startIndex,
-            size_t elementCount, size_t dataElementSize) override;
+		void SetData(
+			size_t level, size_t left, size_t top, size_t right,
+			size_t bottom, size_t front, size_t back,
+			const void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) override;
 
-        bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
-    };
+		bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
+	};
 }
 
 //////////////////////////////////////////////////////////////////
 // TEXTURE CUBE													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    struct BgfxTextureCubeImpl final : TextureCube::Impl {
-        ~BgfxTextureCubeImpl() override;
+	struct BgfxTextureCubeImpl final : TextureCube::Impl {
+		~BgfxTextureCubeImpl() override;
 
-        void Init() override;
-        void Bind(uint8_t stage, uint16_t samplerHandle) const override;
+		void Init() override;
+		void Bind(uint8_t stage, uint16_t samplerHandle) const override;
 
-        void SetData(
-            CubeMapFace cubeMapFace,
-            size_t level, const Rectangle* rect,
-            const void* data, size_t startIndex,
-            size_t elementCount, size_t dataElementSize) override;
+		void SetData(
+			CubeMapFace cubeMapFace,
+			size_t level, const Rectangle* rect,
+			const void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) override;
 
-        bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
-    };
+		bgfx::TextureHandle m_handle{ bgfx::kInvalidHandle };
+	};
 }
 
 //////////////////////////////////////////////////////////////////
 // RENDERTARGET 2D												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    struct BgfxRenderTarget2DImpl final : RenderTarget2D::Impl {
-        ~BgfxRenderTarget2DImpl() override;
+	struct BgfxRenderTarget2DImpl final : RenderTarget2D::Impl {
+		~BgfxRenderTarget2DImpl() override;
 
-        void Init() override;
-        void Bind(uint8_t stage, uint16_t samplerHandle) const override;
-        void BindAsTarget(uint16_t viewId) const override;
+		void Init() override;
+		void Bind(uint8_t stage, uint16_t samplerHandle) const override;
+		void BindAsTarget(uint16_t viewId) const override;
 
-        void SetData(
-            size_t level, const Rectangle* rect,
-            const void* data, size_t startIndex,
-            size_t elementCount, size_t dataElementSize) override;
+		intptr_t GetNativeHandle() const override { return static_cast<intptr_t>(m_colorHandle.idx); }
 
-        bgfx::TextureHandle m_colorHandle{ bgfx::kInvalidHandle };
-        bgfx::FrameBufferHandle m_fbHandle{ bgfx::kInvalidHandle };
-    };
+		void SetData(
+			size_t level, const Rectangle* rect,
+			const void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) override;
+
+		bgfx::TextureHandle m_colorHandle{ bgfx::kInvalidHandle };
+		bgfx::FrameBufferHandle m_fbHandle{ bgfx::kInvalidHandle };
+	};
 }
 
 //////////////////////////////////////////////////////////////////
 // RENDER TARGET CUBE											//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    struct BgfxRenderTargetCubeImpl final : RenderTargetCube::Impl {
-        ~BgfxRenderTargetCubeImpl() override;
 
-        void Init() override;
-        void Bind(uint8_t stage, uint16_t samplerHandle) const override;
-        void BindAsTarget(uint16_t viewId, CubeMapFace face) const override;
+	struct BgfxRenderTargetCubeImpl final : RenderTargetCube::Impl {
+		~BgfxRenderTargetCubeImpl() override;
 
-        void SetData(
-            CubeMapFace cubeMapFace,
-            size_t level, const Rectangle* rect,
-            const void* data, size_t startIndex,
-            size_t elementCount, size_t dataElementSize) override;
+		void Init() override;
+		void Bind(uint8_t stage, uint16_t samplerHandle) const override;
+		void BindAsTarget(uint16_t viewId, CubeMapFace face) const override;
 
-        bgfx::TextureHandle m_cubeHandle{ bgfx::kInvalidHandle };
-        bgfx::TextureHandle m_depthHandle{ bgfx::kInvalidHandle };
-        std::array<bgfx::FrameBufferHandle, 6> m_fbHandles{
-            bgfx::kInvalidHandle, bgfx::kInvalidHandle, bgfx::kInvalidHandle,
-            bgfx::kInvalidHandle, bgfx::kInvalidHandle, bgfx::kInvalidHandle
-        };
-    };
+		void SetData(
+			CubeMapFace cubeMapFace,
+			size_t level, const Rectangle* rect,
+			const void* data, size_t startIndex,
+			size_t elementCount, size_t dataElementSize) override;
+
+		bgfx::TextureHandle m_cubeHandle{ bgfx::kInvalidHandle };
+		bgfx::TextureHandle m_depthHandle{ bgfx::kInvalidHandle };
+		std::array<bgfx::FrameBufferHandle, 6> m_fbHandles{
+			bgfx::kInvalidHandle, bgfx::kInvalidHandle, bgfx::kInvalidHandle,
+			bgfx::kInvalidHandle, bgfx::kInvalidHandle, bgfx::kInvalidHandle
+		};
+	};
+}
+
+namespace Xna {
+	struct SpriteVertex {
+		float x, y, z;
+		uint32_t color;
+		float u, v;
+
+		static void init() {
+			ms_layout
+				.begin()
+				.add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
+				.add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
+				.add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
+				.end();
+		}
+
+		static bgfx::VertexLayout ms_layout;
+	};
+
+	struct Sprite {
+		float x, y, width, height;
+		float u1, v1, u2, v2;
+		float originX, originY;
+		float scaleX, scaleY;
+		float layerDepth;
+		float m00, m01;
+		float m10, m11;
+		float m02, m12;
+		uint32_t color;
+		uint8_t effects;
+		bgfx::TextureHandle texture;
+	};
+
+	struct BgfxSpriteBatchImpl final : SpriteBatch::Impl {
+		~BgfxSpriteBatchImpl() override;
+
+		void Init() override;
+
+		void Begin(
+			SpriteSortMode sortMode,
+			const BlendState* blendState,
+			const SamplerState* samplerState,
+			const DepthStencilState* depthStencilState,
+			const RasterizerState* rasterizerState,
+			const Effect* effect,
+			const Matrix* transformMatrix) override;
+
+		void Draw(
+			Texture2D const& texture,
+			Vector2 position,
+			Color color,
+			const Rectangle* sourceRectangle,
+			float rotationInRadians,
+			Vector2 origin,
+			Vector2 scale,
+			SpriteEffects effects,
+			float layerDepth) override;
+
+		void End() override;
+
+		void flush();
+		void immediateFlush(Sprite const& sprite);
+		void sortSprites();
+		void updateSpriteVerticesDirect(SpriteVertex* target, Sprite const& s);
+
+
+		bool m_beginCalled{ false };
+		uint32_t m_currentSpriteCount{ 0 };
+		uint64_t m_blendState{ 0 };
+		uint32_t m_blendFactor{ 0 };
+		uint32_t m_samplerState{ 0 };
+		uint64_t m_depthStencilBuffer{ 0 };
+		uint32_t m_depthStencilFrontStencil{ BGFX_STENCIL_NONE };
+		uint32_t m_depthStencilBackStencil{ BGFX_STENCIL_NONE };
+		uint64_t m_rasterizerState{ 0 };
+
+		SpriteSortMode m_sortMode{ SpriteSortMode::Deferred };
+		Matrix m_transformMatrix{ Matrix::Identity() };
+
+		bgfx::ProgramHandle m_program{ bgfx::kInvalidHandle };
+		bgfx::UniformHandle m_textureUniform{ bgfx::kInvalidHandle };
+		bgfx::TextureHandle m_currentTexture{ bgfx::kInvalidHandle };
+		bgfx::DynamicIndexBufferHandle m_ib{ bgfx::kInvalidHandle };
+		bgfx::DynamicVertexBufferHandle m_vb{ bgfx::kInvalidHandle };
+		bgfx::VertexLayout m_layout;
+
+		std::vector<Sprite> m_sprites;
+		std::vector<uint32_t> m_spriteIndices;
+
+		static constexpr uint16_t MAX_SPRITES = 2048;
+		static constexpr uint16_t MAX_VERTICES = MAX_SPRITES * 4;
+		static constexpr uint16_t MAX_INDICES = MAX_SPRITES * 6;
+	};
 }

@@ -7,82 +7,82 @@
 // INDEX BUFFER													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    IndexBuffer::IndexBuffer(GraphicsDevice& device, Xna::IndexElementSize elementSize,
-        size_t indexCount, Xna::BufferUsage usage, bool isDynamic) {
+	IndexBuffer::IndexBuffer(GraphicsDevice& device, Xna::IndexElementSize elementSize,
+		size_t indexCount, Xna::BufferUsage usage, bool isDynamic) {
 
-        m_impl = std::make_shared<BgfxIndexBufferImpl>();
-        m_impl->m_elementSize = elementSize;
-        m_impl->m_indexCount = indexCount;
-        m_impl->m_usage = usage;
-        m_impl->m_isDynamic = isDynamic;
+		m_impl = std::make_shared<BgfxIndexBufferImpl>();
+		m_impl->m_elementSize = elementSize;
+		m_impl->m_indexCount = indexCount;
+		m_impl->m_usage = usage;
+		m_impl->m_isDynamic = isDynamic;
 		m_impl->m_graphicsDevice = &device;
 
-        m_impl->Init();
-    }
+		m_impl->Init();
+	}
 
-    Xna::BufferUsage IndexBuffer::BufferUsage() const {
-        return m_impl->m_usage;
-    }
+	Xna::BufferUsage IndexBuffer::BufferUsage() const {
+		return m_impl->m_usage;
+	}
 
-    Xna::IndexElementSize IndexBuffer::IndexElementSize() const {
-        return m_impl->m_elementSize;
-    }
+	Xna::IndexElementSize IndexBuffer::IndexElementSize() const {
+		return m_impl->m_elementSize;
+	}
 
-    size_t IndexBuffer::IndexCount() const {
-        return m_impl->m_indexCount;
-    }
+	size_t IndexBuffer::IndexCount() const {
+		return m_impl->m_indexCount;
+	}
 
-    void IndexBuffer::InternalSetData(size_t offsetInBytes, const void* data, size_t startIndex, size_t elementCount, size_t dataElementSize, SetDataOptions options) {
-        m_impl->SetData(offsetInBytes, data, startIndex, elementCount, dataElementSize, options);
-    }
+	void IndexBuffer::InternalSetData(size_t offsetInBytes, const void* data, size_t startIndex, size_t elementCount, size_t dataElementSize, SetDataOptions options) {
+		m_impl->SetData(offsetInBytes, data, startIndex, elementCount, dataElementSize, options);
+	}
 
-    void IndexBuffer::InternalGetData(size_t offsetInBytes, void* data, size_t startIndex, size_t elementCount, size_t dataElementSize) const {
-        m_impl->GetData(offsetInBytes, data, startIndex, elementCount, dataElementSize);
-    }
+	void IndexBuffer::InternalGetData(size_t offsetInBytes, void* data, size_t startIndex, size_t elementCount, size_t dataElementSize) const {
+		m_impl->GetData(offsetInBytes, data, startIndex, elementCount, dataElementSize);
+	}
 
-    void IndexBuffer::Bind() const {
-        m_impl->Bind();
-    }
+	void IndexBuffer::Bind() const {
+		m_impl->Bind();
+	}
 }
 
 //////////////////////////////////////////////////////////////////
 // VERTEX BUFFER												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    VertexBuffer::VertexBuffer(const Xna::GraphicsDevice& device, const Xna::VertexDeclaration& vertexDeclaration, size_t vertexCount, Xna::BufferUsage usage, bool isDynamic) {
+	VertexBuffer::VertexBuffer(const Xna::GraphicsDevice& device, const Xna::VertexDeclaration& vertexDeclaration, size_t vertexCount, Xna::BufferUsage usage, bool isDynamic) {
 		m_impl = std::make_shared<BgfxVertexBufferImpl>();
 		m_impl->m_vertexCount = vertexCount;
 		m_impl->m_usage = usage;
 		m_impl->m_isDynamic = isDynamic;
 		m_impl->m_vertexDeclaration = vertexDeclaration;
-        m_impl->Init();
-    }
+		m_impl->Init();
+	}
 
-    Xna::BufferUsage VertexBuffer::BufferUsage() const {
-        return m_impl->m_usage;
-    }
+	Xna::BufferUsage VertexBuffer::BufferUsage() const {
+		return m_impl->m_usage;
+	}
 
-    size_t VertexBuffer::VertexCount() const {
-        return m_impl->m_vertexCount;
-    }
+	size_t VertexBuffer::VertexCount() const {
+		return m_impl->m_vertexCount;
+	}
 
-    const Xna::VertexDeclaration& VertexBuffer::VertexDeclaration() const {
-        return m_impl->m_vertexDeclaration;
-    }    
+	const Xna::VertexDeclaration& VertexBuffer::VertexDeclaration() const {
+		return m_impl->m_vertexDeclaration;
+	}
 
-    void VertexBuffer::Bind(uint8_t stream) const {
-        m_impl->Bind(stream);
-    }
+	void VertexBuffer::Bind(uint8_t stream) const {
+		m_impl->Bind(stream);
+	}
 
-    void VertexBuffer::SetDataInternal(size_t offsetInBytes, const void* data, size_t startIndex,
-        size_t elementCount, size_t vertexStride, SetDataOptions options) {
-        m_impl->SetData(offsetInBytes, data, startIndex, elementCount, vertexStride, options);
-    }
+	void VertexBuffer::SetDataInternal(size_t offsetInBytes, const void* data, size_t startIndex,
+		size_t elementCount, size_t vertexStride, SetDataOptions options) {
+		m_impl->SetData(offsetInBytes, data, startIndex, elementCount, vertexStride, options);
+	}
 
-    void VertexBuffer::GetDataInternal(size_t offsetInBytes, void* data, size_t startIndex,
-        size_t elementCount, size_t vertexStride) const {
-        m_impl->GetData(offsetInBytes, data, startIndex, elementCount, vertexStride);
-    }
+	void VertexBuffer::GetDataInternal(size_t offsetInBytes, void* data, size_t startIndex,
+		size_t elementCount, size_t vertexStride) const {
+		m_impl->GetData(offsetInBytes, data, startIndex, elementCount, vertexStride);
+	}
 }
 
 //////////////////////////////////////////////////////////////////
@@ -90,566 +90,872 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 namespace Xna {
 
-    namespace {
-        std::vector<GraphicsAdapter>& GetCachedAdapters() {
-            static std::vector<GraphicsAdapter> s_adapters = []() {
-                std::vector<GraphicsAdapter> list;
-                auto impls = BgfxGraphicsAdapterImpl::EnumerateAdapters();
-                list.reserve(impls.size());
+	namespace {
+		std::vector<GraphicsAdapter>& GetCachedAdapters() {
+			static std::vector<GraphicsAdapter> s_adapters = []() {
+				std::vector<GraphicsAdapter> list;
+				auto impls = BgfxGraphicsAdapterImpl::EnumerateAdapters();
+				list.reserve(impls.size());
 
-                for (auto& impl : impls) {
-                    list.push_back(GraphicsAdapter(std::move(impl)));
-                }
-                return list;
-                }();
+				for (auto& impl : impls) {
+					list.push_back(GraphicsAdapter(std::move(impl)));
+				}
+				return list;
+				}();
 
-            return s_adapters;
-        }
-    }
+			return s_adapters;
+		}
+	}
 
-    std::vector<GraphicsAdapter*> GraphicsAdapter::Adapters() {
-        auto& cached = GetCachedAdapters();
-        std::vector<GraphicsAdapter*> ptrs;
-        ptrs.reserve(cached.size());
+	std::vector<GraphicsAdapter*> GraphicsAdapter::Adapters() {
+		auto& cached = GetCachedAdapters();
+		std::vector<GraphicsAdapter*> ptrs;
+		ptrs.reserve(cached.size());
 
-        for (auto& adapter : cached) {
-            ptrs.push_back(&adapter);
-        }
-        return ptrs;
-    }
+		for (auto& adapter : cached) {
+			ptrs.push_back(&adapter);
+		}
+		return ptrs;
+	}
 
-    GraphicsAdapter* GraphicsAdapter::DefaultAdapter() {
-        auto& cached = GetCachedAdapters();
-        if (cached.empty()) {
-            return nullptr;
-        }
+	GraphicsAdapter* GraphicsAdapter::DefaultAdapter() {
+		auto& cached = GetCachedAdapters();
+		if (cached.empty()) {
+			return nullptr;
+		}
 
-        for (auto& adapter : cached) {
-            if (adapter.Description().isDefaultAdapter) {
-                return &adapter;
-            }
-        }
+		for (auto& adapter : cached) {
+			if (adapter.Description().isDefaultAdapter) {
+				return &adapter;
+			}
+		}
 
-        return &cached.front();
-    }
+		return &cached.front();
+	}
 
-    DisplayMode GraphicsAdapter::CurrentDisplayMode() const {
-        return m_impl ? m_impl->GetCurrentDisplayMode() : DisplayMode{};
-    }
+	DisplayMode GraphicsAdapter::CurrentDisplayMode() const {
+		return m_impl ? m_impl->GetCurrentDisplayMode() : DisplayMode{};
+	}
 
-    const DisplayModeCollection& GraphicsAdapter::SupportedDisplayModes() const {
-        return m_impl->m_supportedDisplayModes;
-    }
+	const DisplayModeCollection& GraphicsAdapter::SupportedDisplayModes() const {
+		return m_impl->m_supportedDisplayModes;
+	}
 
-    const AdapterDescription& GraphicsAdapter::Description() const {
-        if (m_impl) {
-            m_impl->RefreshHardwareInfo();
-        }
-        return m_impl->m_description;
-    }
+	const AdapterDescription& GraphicsAdapter::Description() const {
+		if (m_impl) {
+			m_impl->RefreshHardwareInfo();
+		}
+		return m_impl->m_description;
+	}
 }
 
 //////////////////////////////////////////////////////////////////
 // TEXTURE2D													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    Texture2D::Texture2D(GraphicsDevice& /*device*/, size_t width, size_t height, bool mipMap, SurfaceFormat format, Xna::BufferUsage usage) {
-        auto bgfxImpl = std::make_shared<BgfxTexture2DImpl>();
-        bgfxImpl->m_width = width;
-        bgfxImpl->m_height = height;
-        bgfxImpl->m_mipMap = mipMap;
-        bgfxImpl->m_format = format;
-        bgfxImpl->m_usage = usage;
-        bgfxImpl->Init();
+	Texture2D::Texture2D(GraphicsDevice& /*device*/, size_t width, size_t height, bool mipMap, SurfaceFormat format, Xna::BufferUsage usage) {
+		auto bgfxImpl = std::make_shared<BgfxTexture2DImpl>();
+		bgfxImpl->m_width = width;
+		bgfxImpl->m_height = height;
+		bgfxImpl->m_mipMap = mipMap;
+		bgfxImpl->m_format = format;
+		bgfxImpl->m_usage = usage;
+		bgfxImpl->Init();
 
-        impl = std::move(bgfxImpl);
-    }
+		impl = std::move(bgfxImpl);
+	}
 
-    SurfaceFormat Texture2D::Format() const {
-        return impl ? impl->m_format : SurfaceFormat::Unknown;
-    }
+	SurfaceFormat Texture2D::Format() const {
+		return impl ? impl->m_format : SurfaceFormat::Unknown;
+	}
 
-    int32_t Texture2D::LevelCount() const {
-        return impl ? impl->m_levelCount : 0;
-    }
+	int32_t Texture2D::LevelCount() const {
+		return impl ? impl->m_levelCount : 0;
+	}
 
-    Rectangle Texture2D::Bounds() const {
-        return impl ? Rectangle{ 0, 0, static_cast<int32_t>(impl->m_width), static_cast<int32_t>(impl->m_height) } : Rectangle{};
-    }
+	Rectangle Texture2D::Bounds() const {
+		return impl ? Rectangle{ 0, 0, static_cast<int32_t>(impl->m_width), static_cast<int32_t>(impl->m_height) } : Rectangle{};
+	}
 
-    size_t Texture2D::Width() const {
-        return impl ? impl->m_width : 0;
-    }
+	size_t Texture2D::Width() const {
+		return impl ? impl->m_width : 0;
+	}
 
-    size_t Texture2D::Height() const {
-        return impl ? impl->m_height : 0;
-    }
+	size_t Texture2D::Height() const {
+		return impl ? impl->m_height : 0;
+	}
 
-    void Texture2D::Bind(uint8_t stage, uint16_t samplerHandle) const {
-        if (impl) {
-            impl->Bind(stage, samplerHandle);
-        }
-    }
+	void Texture2D::Bind(uint8_t stage, uint16_t samplerHandle) const {
+		if (impl) {
+			impl->Bind(stage, samplerHandle);
+		}
+	}
 
-    Xna::BufferUsage Texture2D::BufferUsage() const {
-        return impl ? impl->m_usage : BufferUsage::WriteOnly;
-    }
+	Xna::BufferUsage Texture2D::BufferUsage() const {
+		return impl ? impl->m_usage : BufferUsage::WriteOnly;
+	}
 
-    void Texture2D::InternalSetData(
-        size_t level, const Rectangle* rect,
-        const void* data, size_t startIndex,
-        size_t elementCount, size_t dataElementSize) {
-        XNPP_CORE_ASSERT(impl != nullptr, "Texture2D nao inicializada ou ja descartada.");
-        impl->SetData(level, rect, data, startIndex, elementCount, dataElementSize);
-    }
+	void Texture2D::InternalSetData(
+		size_t level, const Rectangle* rect,
+		const void* data, size_t startIndex,
+		size_t elementCount, size_t dataElementSize) {
+		XNPP_CORE_ASSERT(impl != nullptr, "Texture2D nao inicializada ou ja descartada.");
+		impl->SetData(level, rect, data, startIndex, elementCount, dataElementSize);
+	}
 
-    void Texture2D::InternalGetData(
-        size_t level, const Rectangle* rect,
-        void* data, size_t startIndex,
-        size_t elementCount, size_t dataElementSize) const {
-        XNPP_CORE_ASSERT(impl != nullptr, "Texture2D nao inicializada ou ja descartada.");
-        impl->GetData(level, rect, data, startIndex, elementCount, dataElementSize);
-    }
+	void Texture2D::InternalGetData(
+		size_t level, const Rectangle* rect,
+		void* data, size_t startIndex,
+		size_t elementCount, size_t dataElementSize) const {
+		XNPP_CORE_ASSERT(impl != nullptr, "Texture2D nao inicializada ou ja descartada.");
+		impl->GetData(level, rect, data, startIndex, elementCount, dataElementSize);
+	}
 
 	//Funções auxiliares para leitura/escrita de streams e redimensionamento de imagens
-    namespace {
-        // Lê todo o conteúdo restante do Stream para memória
-        std::vector<uint8_t> ReadAllBytes(Stream& stream) {
-            XNPP_CORE_ASSERT(stream.CanRead(), "O Stream nao suporta leitura.");
-            std::vector<uint8_t> buffer;
+	namespace {
+		// Lê todo o conteúdo restante do Stream para memória
+		std::vector<uint8_t> ReadAllBytes(Stream& stream) {
+			XNPP_CORE_ASSERT(stream.CanRead(), "O Stream nao suporta leitura.");
+			std::vector<uint8_t> buffer;
 
-            if (stream.CanSeek()) {
-                const int64_t remaining = stream.Length() - stream.Position();
-                if (remaining > 0) {
-                    buffer.resize(static_cast<size_t>(remaining));
-                    // Aproveita o ReadExactly que você já implementou no Stream!
-                    [[maybe_unused]] const int64_t read = stream.ReadExactly(buffer);
-                }
-                return buffer;
-            }
+			if (stream.CanSeek()) {
+				const int64_t remaining = stream.Length() - stream.Position();
+				if (remaining > 0) {
+					buffer.resize(static_cast<size_t>(remaining));
+					// Aproveita o ReadExactly que você já implementou no Stream!
+					[[maybe_unused]] const int64_t read = stream.ReadExactly(buffer);
+				}
+				return buffer;
+			}
 
-            // Fallback para streams sem Seek (usando int64_t para evitar warning de sinal)
-            uint8_t chunk[4096];
-            int64_t bytesRead = 0;
-            while ((bytesRead = stream.Read(std::span<uint8_t>(chunk), 0, sizeof(chunk))) > 0) {
-                buffer.insert(buffer.end(), chunk, chunk + static_cast<size_t>(bytesRead));
-            }
-            return buffer;
-        }
+			// Fallback para streams sem Seek (usando int64_t para evitar warning de sinal)
+			uint8_t chunk[4096];
+			int64_t bytesRead = 0;
+			while ((bytesRead = stream.Read(std::span<uint8_t>(chunk), 0, sizeof(chunk))) > 0) {
+				buffer.insert(buffer.end(), chunk, chunk + static_cast<size_t>(bytesRead));
+			}
+			return buffer;
+		}
 
-        // Callback passado para stbi_write_png_to_func / stbi_write_jpg_to_func
-        void StbWriteToStreamCallback(void* context, void* data, int size) {
-            if (!context || !data || size <= 0) return;
+		// Callback passado para stbi_write_png_to_func / stbi_write_jpg_to_func
+		void StbWriteToStreamCallback(void* context, void* data, int size) {
+			if (!context || !data || size <= 0) return;
 
-            auto* stream = static_cast<Stream*>(context);
-            XNPP_CORE_ASSERT(stream->CanWrite(), "O Stream nao suporta escrita.");
+			auto* stream = static_cast<Stream*>(context);
+			XNPP_CORE_ASSERT(stream->CanWrite(), "O Stream nao suporta escrita.");
 
-            stream->Write(std::span<const uint8_t>(static_cast<const uint8_t*>(data), static_cast<size_t>(size)));        
-        }
+			stream->Write(std::span<const uint8_t>(static_cast<const uint8_t*>(data), static_cast<size_t>(size)));
+		}
 
-        // Redimensionamento bilinear simples para RGBA8 (4 canais)
-        std::vector<uint8_t> ResizeRGBA8(const uint8_t* src, size_t srcW, size_t srcH, size_t dstW, size_t dstH) {
-            std::vector<uint8_t> dst(dstW * dstH * 4);
-            const float scaleX = static_cast<float>(srcW) / static_cast<float>(dstW);
-            const float scaleY = static_cast<float>(srcH) / static_cast<float>(dstH);
+		// Redimensionamento bilinear simples para RGBA8 (4 canais)
+		std::vector<uint8_t> ResizeRGBA8(const uint8_t* src, size_t srcW, size_t srcH, size_t dstW, size_t dstH) {
+			std::vector<uint8_t> dst(dstW * dstH * 4);
+			const float scaleX = static_cast<float>(srcW) / static_cast<float>(dstW);
+			const float scaleY = static_cast<float>(srcH) / static_cast<float>(dstH);
 
-            for (size_t y = 0; y < dstH; ++y) {
-                const float fy = (y + 0.5f) * scaleY - 0.5f;
-                const size_t y0 = static_cast<size_t>(std::max(0.0f, std::floor(fy)));
-                const size_t y1 = std::min(srcH - 1, y0 + 1);
-                const float wy = fy - static_cast<float>(y0);
+			for (size_t y = 0; y < dstH; ++y) {
+				const float fy = (y + 0.5f) * scaleY - 0.5f;
+				const size_t y0 = static_cast<size_t>(std::max(0.0f, std::floor(fy)));
+				const size_t y1 = std::min(srcH - 1, y0 + 1);
+				const float wy = fy - static_cast<float>(y0);
 
-                for (size_t x = 0; x < dstW; ++x) {
-                    const float fx = (x + 0.5f) * scaleX - 0.5f;
-                    const size_t x0 = static_cast<size_t>(std::max(0.0f, std::floor(fx)));
-                    const size_t x1 = std::min(srcW - 1, x0 + 1);
-                    const float wx = fx - static_cast<float>(x0);
+				for (size_t x = 0; x < dstW; ++x) {
+					const float fx = (x + 0.5f) * scaleX - 0.5f;
+					const size_t x0 = static_cast<size_t>(std::max(0.0f, std::floor(fx)));
+					const size_t x1 = std::min(srcW - 1, x0 + 1);
+					const float wx = fx - static_cast<float>(x0);
 
-                    const uint8_t* p00 = src + (y0 * srcW + x0) * 4;
-                    const uint8_t* p10 = src + (y0 * srcW + x1) * 4;
-                    const uint8_t* p01 = src + (y1 * srcW + x0) * 4;
-                    const uint8_t* p11 = src + (y1 * srcW + x1) * 4;
-                    uint8_t* out = dst.data() + (y * dstW + x) * 4;
+					const uint8_t* p00 = src + (y0 * srcW + x0) * 4;
+					const uint8_t* p10 = src + (y0 * srcW + x1) * 4;
+					const uint8_t* p01 = src + (y1 * srcW + x0) * 4;
+					const uint8_t* p11 = src + (y1 * srcW + x1) * 4;
+					uint8_t* out = dst.data() + (y * dstW + x) * 4;
 
-                    for (int c = 0; c < 4; ++c) {
-                        const float top = p00[c] * (1.0f - wx) + p10[c] * wx;
-                        const float bot = p01[c] * (1.0f - wx) + p11[c] * wx;
-                        out[c] = static_cast<uint8_t>(top * (1.0f - wy) + bot * wy + 0.5f);
-                    }
-                }
-            }
-            return dst;
-        }
-    }
-    
-    void Texture2D::SaveAsJpeg(Stream& stream, size_t width, size_t height) {
-        XNPP_CORE_ASSERT(impl != nullptr, "Texture2D invalida.");
-        XNPP_CORE_ASSERT(impl->m_format == SurfaceFormat::Color, "SaveAsJpeg suporta apenas SurfaceFormat::Color.");
-        XNPP_CORE_ASSERT(impl->m_usage == BufferUsage::None, "A textura precisa ser criada com BufferUsage::None para ser salva.");
+					for (int c = 0; c < 4; ++c) {
+						const float top = p00[c] * (1.0f - wx) + p10[c] * wx;
+						const float bot = p01[c] * (1.0f - wx) + p11[c] * wx;
+						out[c] = static_cast<uint8_t>(top * (1.0f - wy) + bot * wy + 0.5f);
+					}
+				}
+			}
+			return dst;
+		}
+	}
 
-        const size_t srcW = Width();
-        const size_t srcH = Height();
-        const size_t dstW = (width > 0) ? width : srcW;
-        const size_t dstH = (height > 0) ? height : srcH;
+	void Texture2D::SaveAsJpeg(Stream& stream, size_t width, size_t height) {
+		XNPP_CORE_ASSERT(impl != nullptr, "Texture2D invalida.");
+		XNPP_CORE_ASSERT(impl->m_format == SurfaceFormat::Color, "SaveAsJpeg suporta apenas SurfaceFormat::Color.");
+		XNPP_CORE_ASSERT(impl->m_usage == BufferUsage::None, "A textura precisa ser criada com BufferUsage::None para ser salva.");
 
-        std::vector<uint8_t> pixels(srcW * srcH * 4);
-        GetData(std::span<uint8_t>(pixels));
+		const size_t srcW = Width();
+		const size_t srcH = Height();
+		const size_t dstW = (width > 0) ? width : srcW;
+		const size_t dstH = (height > 0) ? height : srcH;
 
-        if (dstW != srcW || dstH != srcH) {
-            pixels = ResizeRGBA8(pixels.data(), srcW, srcH, dstW, dstH);
-        }
+		std::vector<uint8_t> pixels(srcW * srcH * 4);
+		GetData(std::span<uint8_t>(pixels));
 
-        // Qualidade 90 é o padrão equilibrado utilizado pelo MonoGame
-        constexpr int jpegQuality = 90;
-        const int ok = stbi_write_jpg_to_func(
-            &StbWriteToStreamCallback,
-            &stream,
-            static_cast<int>(dstW),
-            static_cast<int>(dstH),
-            4,
-            pixels.data(),
-            jpegQuality
-        );
+		if (dstW != srcW || dstH != srcH) {
+			pixels = ResizeRGBA8(pixels.data(), srcW, srcH, dstW, dstH);
+		}
 
-        XNPP_CORE_ASSERT(ok != 0, "Falha ao codificar JPEG com stb_image_write.");
-    }
+		// Qualidade 90 é o padrão equilibrado utilizado pelo MonoGame
+		constexpr int jpegQuality = 90;
+		const int ok = stbi_write_jpg_to_func(
+			&StbWriteToStreamCallback,
+			&stream,
+			static_cast<int>(dstW),
+			static_cast<int>(dstH),
+			4,
+			pixels.data(),
+			jpegQuality
+		);
 
-    void Texture2D::SaveAsPng(Stream& stream, size_t width, size_t height) {
-        XNPP_CORE_ASSERT(impl != nullptr, "Texture2D invalida.");
-        XNPP_CORE_ASSERT(impl->m_format == SurfaceFormat::Color, "SaveAsPng suporta apenas SurfaceFormat::Color.");
-        XNPP_CORE_ASSERT(impl->m_usage == BufferUsage::None, "A textura precisa ser criada com BufferUsage::None para ser salva.");
+		XNPP_CORE_ASSERT(ok != 0, "Falha ao codificar JPEG com stb_image_write.");
+	}
 
-        const size_t srcW = Width();
-        const size_t srcH = Height();
-        const size_t dstW = (width > 0) ? width : srcW;
-        const size_t dstH = (height > 0) ? height : srcH;
+	void Texture2D::SaveAsPng(Stream& stream, size_t width, size_t height) {
+		XNPP_CORE_ASSERT(impl != nullptr, "Texture2D invalida.");
+		XNPP_CORE_ASSERT(impl->m_format == SurfaceFormat::Color, "SaveAsPng suporta apenas SurfaceFormat::Color.");
+		XNPP_CORE_ASSERT(impl->m_usage == BufferUsage::None, "A textura precisa ser criada com BufferUsage::None para ser salva.");
 
-        std::vector<uint8_t> pixels(srcW * srcH * 4);
-        GetData(std::span<uint8_t>(pixels));
+		const size_t srcW = Width();
+		const size_t srcH = Height();
+		const size_t dstW = (width > 0) ? width : srcW;
+		const size_t dstH = (height > 0) ? height : srcH;
 
-        if (dstW != srcW || dstH != srcH) {
-            pixels = ResizeRGBA8(pixels.data(), srcW, srcH, dstW, dstH);
-        }
+		std::vector<uint8_t> pixels(srcW * srcH * 4);
+		GetData(std::span<uint8_t>(pixels));
 
-        const int strideInBytes = static_cast<int>(dstW * 4);
-        const int ok = stbi_write_png_to_func(
-            &StbWriteToStreamCallback,
-            &stream,
-            static_cast<int>(dstW),
-            static_cast<int>(dstH),
-            4,
-            pixels.data(),
-            strideInBytes
-        );
+		if (dstW != srcW || dstH != srcH) {
+			pixels = ResizeRGBA8(pixels.data(), srcW, srcH, dstW, dstH);
+		}
 
-        XNPP_CORE_ASSERT(ok != 0, "Falha ao codificar PNG com stb_image_write.");    
-    }
+		const int strideInBytes = static_cast<int>(dstW * 4);
+		const int ok = stbi_write_png_to_func(
+			&StbWriteToStreamCallback,
+			&stream,
+			static_cast<int>(dstW),
+			static_cast<int>(dstH),
+			4,
+			pixels.data(),
+			strideInBytes
+		);
 
-    Texture2D Texture2D::FromStream(GraphicsDevice* device, Stream& stream, size_t width, size_t height, bool zoom) {
-        XNPP_CORE_ASSERT(device != nullptr, "GraphicsDevice nao pode ser nulo em FromStream.");
+		XNPP_CORE_ASSERT(ok != 0, "Falha ao codificar PNG com stb_image_write.");
+	}
 
-        const std::vector<uint8_t> fileBytes = ReadAllBytes(stream);
-        XNPP_CORE_ASSERT(!fileBytes.empty(), "Stream vazio ao carregar Texture2D.");
+	Texture2D Texture2D::FromStream(GraphicsDevice* device, Stream& stream, size_t width, size_t height, bool zoom) {
+		XNPP_CORE_ASSERT(device != nullptr, "GraphicsDevice nao pode ser nulo em FromStream.");
 
-        int imgWidth = 0;
-        int imgHeight = 0;
-        int channelsInFile = 0;
+		const std::vector<uint8_t> fileBytes = ReadAllBytes(stream);
+		XNPP_CORE_ASSERT(!fileBytes.empty(), "Stream vazio ao carregar Texture2D.");
 
-        // Força 4 canais (RGBA8 -> SurfaceFormat::Color)
-        stbi_uc* decoded = stbi_load_from_memory(
-            fileBytes.data(),
-            static_cast<int>(fileBytes.size()),
-            &imgWidth,
-            &imgHeight,
-            &channelsInFile,
-            STBI_rgb_alpha
-        );
+		int imgWidth = 0;
+		int imgHeight = 0;
+		int channelsInFile = 0;
 
-        XNPP_CORE_ASSERT(decoded != nullptr, "Falha ao decodificar imagem com stb_image.");
+		// Força 4 canais (RGBA8 -> SurfaceFormat::Color)
+		stbi_uc* decoded = stbi_load_from_memory(
+			fileBytes.data(),
+			static_cast<int>(fileBytes.size()),
+			&imgWidth,
+			&imgHeight,
+			&channelsInFile,
+			STBI_rgb_alpha
+		);
 
-        size_t finalWidth = static_cast<size_t>(imgWidth);
-        size_t finalHeight = static_cast<size_t>(imgHeight);
-        std::vector<uint8_t> pixelBuffer(decoded, decoded + (finalWidth * finalHeight * 4));
-        stbi_image_free(decoded);
+		XNPP_CORE_ASSERT(decoded != nullptr, "Falha ao decodificar imagem com stb_image.");
 
-        // Redimensionamento opcional conforme regras do XNA
-        if (width > 0 && height > 0 && (width != finalWidth || height != finalHeight)) {
-            if (!zoom) {
-                // Preserva a proporção original (fit)
-                const float scale = std::min(
-                    static_cast<float>(width) / static_cast<float>(finalWidth),
-                    static_cast<float>(height) / static_cast<float>(finalHeight)
-                );
-                finalWidth = std::max<size_t>(1, static_cast<size_t>(finalWidth * scale));
-                finalHeight = std::max<size_t>(1, static_cast<size_t>(finalHeight * scale));
-            }
-            else {
-                // Preenche exatamente (width, height)
-                finalWidth = width;
-                finalHeight = height;
-            }
+		size_t finalWidth = static_cast<size_t>(imgWidth);
+		size_t finalHeight = static_cast<size_t>(imgHeight);
+		std::vector<uint8_t> pixelBuffer(decoded, decoded + (finalWidth * finalHeight * 4));
+		stbi_image_free(decoded);
 
-            pixelBuffer = ResizeRGBA8(pixelBuffer.data(), static_cast<size_t>(imgWidth), static_cast<size_t>(imgHeight), finalWidth, finalHeight);
-        }
+		// Redimensionamento opcional conforme regras do XNA
+		if (width > 0 && height > 0 && (width != finalWidth || height != finalHeight)) {
+			if (!zoom) {
+				// Preserva a proporção original (fit)
+				const float scale = std::min(
+					static_cast<float>(width) / static_cast<float>(finalWidth),
+					static_cast<float>(height) / static_cast<float>(finalHeight)
+				);
+				finalWidth = std::max<size_t>(1, static_cast<size_t>(finalWidth * scale));
+				finalHeight = std::max<size_t>(1, static_cast<size_t>(finalHeight * scale));
+			}
+			else {
+				// Preenche exatamente (width, height)
+				finalWidth = width;
+				finalHeight = height;
+			}
 
-        // Padrão do XNA: converte para Premultiplied Alpha no carregamento
-        for (size_t i = 0; i < pixelBuffer.size(); i += 4) {
-            const uint32_t a = pixelBuffer[i + 3];
-            if (a < 255) {
-                pixelBuffer[i + 0] = static_cast<uint8_t>((pixelBuffer[i + 0] * a) / 255);
-                pixelBuffer[i + 1] = static_cast<uint8_t>((pixelBuffer[i + 1] * a) / 255);
-                pixelBuffer[i + 2] = static_cast<uint8_t>((pixelBuffer[i + 2] * a) / 255);
-            }
-        }
+			pixelBuffer = ResizeRGBA8(pixelBuffer.data(), static_cast<size_t>(imgWidth), static_cast<size_t>(imgHeight), finalWidth, finalHeight);
+		}
 
-        Texture2D texture(*device, finalWidth, finalHeight, false, SurfaceFormat::Color);
-        texture.SetData(std::span<const uint8_t>(pixelBuffer));
-        return texture;
-    }
+		// Padrão do XNA: converte para Premultiplied Alpha no carregamento
+		for (size_t i = 0; i < pixelBuffer.size(); i += 4) {
+			const uint32_t a = pixelBuffer[i + 3];
+			if (a < 255) {
+				pixelBuffer[i + 0] = static_cast<uint8_t>((pixelBuffer[i + 0] * a) / 255);
+				pixelBuffer[i + 1] = static_cast<uint8_t>((pixelBuffer[i + 1] * a) / 255);
+				pixelBuffer[i + 2] = static_cast<uint8_t>((pixelBuffer[i + 2] * a) / 255);
+			}
+		}
+
+		Texture2D texture(*device, finalWidth, finalHeight, false, SurfaceFormat::Color);
+		texture.SetData(std::span<const uint8_t>(pixelBuffer));
+		return texture;
+	}
 }
 
 //////////////////////////////////////////////////////////////////
 // TEXTURE3D													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    Texture3D::Texture3D(
-        GraphicsDevice& /*graphicsDevice*/,
-        size_t width, size_t height, size_t depth,
-        bool mipMap, SurfaceFormat format, Xna::BufferUsage usage) {
+	Texture3D::Texture3D(
+		GraphicsDevice& /*graphicsDevice*/,
+		size_t width, size_t height, size_t depth,
+		bool mipMap, SurfaceFormat format, Xna::BufferUsage usage) {
 
-        auto bgfxImpl = std::make_shared<BgfxTexture3DImpl>();
-        bgfxImpl->m_width = width;
-        bgfxImpl->m_height = height;
-        bgfxImpl->m_depth = depth;
-        bgfxImpl->m_mipMap = mipMap;
-        bgfxImpl->m_format = format;
-        bgfxImpl->m_usage = usage;
-        bgfxImpl->Init();
+		auto bgfxImpl = std::make_shared<BgfxTexture3DImpl>();
+		bgfxImpl->m_width = width;
+		bgfxImpl->m_height = height;
+		bgfxImpl->m_depth = depth;
+		bgfxImpl->m_mipMap = mipMap;
+		bgfxImpl->m_format = format;
+		bgfxImpl->m_usage = usage;
+		bgfxImpl->Init();
 
-        m_impl = std::move(bgfxImpl);
-    }
+		m_impl = std::move(bgfxImpl);
+	}
 
-    void Texture3D::Bind(uint8_t stage, uint16_t samplerHandle) const {
-        if (m_impl) {
-            m_impl->Bind(stage, samplerHandle);
-        }
-    }
+	void Texture3D::Bind(uint8_t stage, uint16_t samplerHandle) const {
+		if (m_impl) {
+			m_impl->Bind(stage, samplerHandle);
+		}
+	}
 
-    Xna::BufferUsage Texture3D::BufferUsage() const {
-        return m_impl ? m_impl->m_usage : BufferUsage::WriteOnly;
-    }
+	Xna::BufferUsage Texture3D::BufferUsage() const {
+		return m_impl ? m_impl->m_usage : BufferUsage::WriteOnly;
+	}
 
-    SurfaceFormat Texture3D::Format() const {
-        return m_impl ? m_impl->m_format : SurfaceFormat::Unknown;
-    }
+	SurfaceFormat Texture3D::Format() const {
+		return m_impl ? m_impl->m_format : SurfaceFormat::Unknown;
+	}
 
-    int32_t Texture3D::LevelCount() const {
-        return m_impl ? m_impl->m_levelCount : 0;
-    }
+	int32_t Texture3D::LevelCount() const {
+		return m_impl ? m_impl->m_levelCount : 0;
+	}
 
-    size_t Texture3D::Width() const {
-        return m_impl ? m_impl->m_width : 0;
-    }
+	size_t Texture3D::Width() const {
+		return m_impl ? m_impl->m_width : 0;
+	}
 
-    size_t Texture3D::Height() const {
-        return m_impl ? m_impl->m_height : 0;
-    }
+	size_t Texture3D::Height() const {
+		return m_impl ? m_impl->m_height : 0;
+	}
 
-    size_t Texture3D::Depth() const {
-        return m_impl ? m_impl->m_depth : 0;
-    }
+	size_t Texture3D::Depth() const {
+		return m_impl ? m_impl->m_depth : 0;
+	}
 
-    void Texture3D::InternalSetData(
-        size_t level, size_t left, size_t top, size_t right,
-        size_t bottom, size_t front, size_t back,
-        const void* data, size_t startIndex,
-        size_t elementCount, size_t dataElementSize) {
-        XNPP_CORE_ASSERT(m_impl != nullptr, "Texture3D nao inicializada ou ja descartada.");
-        m_impl->SetData(level, left, top, right, bottom, front, back, data, startIndex, elementCount, dataElementSize);
-    }
+	void Texture3D::InternalSetData(
+		size_t level, size_t left, size_t top, size_t right,
+		size_t bottom, size_t front, size_t back,
+		const void* data, size_t startIndex,
+		size_t elementCount, size_t dataElementSize) {
+		XNPP_CORE_ASSERT(m_impl != nullptr, "Texture3D nao inicializada ou ja descartada.");
+		m_impl->SetData(level, left, top, right, bottom, front, back, data, startIndex, elementCount, dataElementSize);
+	}
 
-    void Texture3D::InternalGetData(
-        size_t level, size_t left, size_t top, size_t right,
-        size_t bottom, size_t front, size_t back,
-        void* data, size_t startIndex,
-        size_t elementCount, size_t dataElementSize) const {
-        XNPP_CORE_ASSERT(m_impl != nullptr, "Texture3D nao inicializada ou ja descartada.");
-        m_impl->GetData(level, left, top, right, bottom, front, back, data, startIndex, elementCount, dataElementSize);
-    }
+	void Texture3D::InternalGetData(
+		size_t level, size_t left, size_t top, size_t right,
+		size_t bottom, size_t front, size_t back,
+		void* data, size_t startIndex,
+		size_t elementCount, size_t dataElementSize) const {
+		XNPP_CORE_ASSERT(m_impl != nullptr, "Texture3D nao inicializada ou ja descartada.");
+		m_impl->GetData(level, left, top, right, bottom, front, back, data, startIndex, elementCount, dataElementSize);
+	}
 }
 
 //////////////////////////////////////////////////////////////////
 // TEXTURE CUBE													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    TextureCube::TextureCube(
-        GraphicsDevice& /*graphicsDevice*/,
-        size_t size,
-        bool mipMap,
-        SurfaceFormat format,
-        Xna::BufferUsage usage) {
+	TextureCube::TextureCube(
+		GraphicsDevice& /*graphicsDevice*/,
+		size_t size,
+		bool mipMap,
+		SurfaceFormat format,
+		Xna::BufferUsage usage) {
 
-        auto bgfxImpl = std::make_shared<BgfxTextureCubeImpl>();
-        bgfxImpl->m_size = size;
-        bgfxImpl->m_mipMap = mipMap;
-        bgfxImpl->m_format = format;
-        bgfxImpl->m_usage = usage;
-        bgfxImpl->Init();
+		auto bgfxImpl = std::make_shared<BgfxTextureCubeImpl>();
+		bgfxImpl->m_size = size;
+		bgfxImpl->m_mipMap = mipMap;
+		bgfxImpl->m_format = format;
+		bgfxImpl->m_usage = usage;
+		bgfxImpl->Init();
 
-        m_impl = std::move(bgfxImpl);
-    }
+		m_impl = std::move(bgfxImpl);
+	}
 
-    void TextureCube::Bind(uint8_t stage, uint16_t samplerHandle) const {
-        if (m_impl) {
-            m_impl->Bind(stage, samplerHandle);
-        }
-    }
+	void TextureCube::Bind(uint8_t stage, uint16_t samplerHandle) const {
+		if (m_impl) {
+			m_impl->Bind(stage, samplerHandle);
+		}
+	}
 
-    Xna::BufferUsage TextureCube::BufferUsage() const {
-        return m_impl ? m_impl->m_usage : BufferUsage::WriteOnly;
-    }
+	Xna::BufferUsage TextureCube::BufferUsage() const {
+		return m_impl ? m_impl->m_usage : BufferUsage::WriteOnly;
+	}
 
-    SurfaceFormat TextureCube::Format() const {
-        return m_impl ? m_impl->m_format : SurfaceFormat::Unknown;
-    }
+	SurfaceFormat TextureCube::Format() const {
+		return m_impl ? m_impl->m_format : SurfaceFormat::Unknown;
+	}
 
-    int32_t TextureCube::LevelCount() const {
-        return m_impl ? m_impl->m_levelCount : 0;
-    }
+	int32_t TextureCube::LevelCount() const {
+		return m_impl ? m_impl->m_levelCount : 0;
+	}
 
-    size_t TextureCube::Size() const {
-        return m_impl ? m_impl->m_size : 0;
-    }
+	size_t TextureCube::Size() const {
+		return m_impl ? m_impl->m_size : 0;
+	}
 
-    void TextureCube::InternalSetData(
-        CubeMapFace cubeMapFace,
-        size_t level, const Rectangle* rect,
-        const void* data, size_t startIndex,
-        size_t elementCount, size_t dataElementSize) {
-        XNPP_CORE_ASSERT(m_impl != nullptr, "TextureCube nao inicializado ou ja descartado.");
-        m_impl->SetData(cubeMapFace, level, rect, data, startIndex, elementCount, dataElementSize);
-    }
+	void TextureCube::InternalSetData(
+		CubeMapFace cubeMapFace,
+		size_t level, const Rectangle* rect,
+		const void* data, size_t startIndex,
+		size_t elementCount, size_t dataElementSize) {
+		XNPP_CORE_ASSERT(m_impl != nullptr, "TextureCube nao inicializado ou ja descartado.");
+		m_impl->SetData(cubeMapFace, level, rect, data, startIndex, elementCount, dataElementSize);
+	}
 
-    void TextureCube::InternalGetData(
-        CubeMapFace cubeMapFace,
-        size_t level, const Rectangle* rect,
-        void* data, size_t startIndex,
-        size_t elementCount, size_t dataElementSize) const {
-        XNPP_CORE_ASSERT(m_impl != nullptr, "TextureCube nao inicializado ou ja descartado.");
-        m_impl->GetData(cubeMapFace, level, rect, data, startIndex, elementCount, dataElementSize);
-    }
+	void TextureCube::InternalGetData(
+		CubeMapFace cubeMapFace,
+		size_t level, const Rectangle* rect,
+		void* data, size_t startIndex,
+		size_t elementCount, size_t dataElementSize) const {
+		XNPP_CORE_ASSERT(m_impl != nullptr, "TextureCube nao inicializado ou ja descartado.");
+		m_impl->GetData(cubeMapFace, level, rect, data, startIndex, elementCount, dataElementSize);
+	}
 }
 
 //////////////////////////////////////////////////////////////////
 // RENDERTARGET 2D												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    RenderTarget2D::RenderTarget2D(
-        GraphicsDevice& /*graphicsDevice*/,
-        size_t width,
-        size_t height,
-        bool mipMap,
-        SurfaceFormat preferredFormat,
-        DepthFormat preferredDepthFormat,
-        int32_t preferredMultiSampleCount,
-        Xna::RenderTargetUsage usage,
-        Xna::BufferUsage bufferUsage) {
+	RenderTarget2D::RenderTarget2D(
+		GraphicsDevice& /*graphicsDevice*/,
+		size_t width,
+		size_t height,
+		bool mipMap,
+		SurfaceFormat preferredFormat,
+		DepthFormat preferredDepthFormat,
+		int32_t preferredMultiSampleCount,
+		Xna::RenderTargetUsage usage,
+		Xna::BufferUsage bufferUsage) {
 
-        auto bgfxImpl = std::make_shared<BgfxRenderTarget2DImpl>();
-        bgfxImpl->m_width = width;
-        bgfxImpl->m_height = height;
-        bgfxImpl->m_mipMap = mipMap;
-        bgfxImpl->m_format = preferredFormat;
-        bgfxImpl->m_depthFormat = preferredDepthFormat;
-        bgfxImpl->m_multiSampleCount = preferredMultiSampleCount;
-        bgfxImpl->m_rtUsage = usage;
-        bgfxImpl->m_usage = bufferUsage;
-        bgfxImpl->Init();
+		auto bgfxImpl = std::make_shared<BgfxRenderTarget2DImpl>();
+		bgfxImpl->m_width = width;
+		bgfxImpl->m_height = height;
+		bgfxImpl->m_mipMap = mipMap;
+		bgfxImpl->m_format = preferredFormat;
+		bgfxImpl->m_depthFormat = preferredDepthFormat;
+		bgfxImpl->m_multiSampleCount = preferredMultiSampleCount;
+		bgfxImpl->m_rtUsage = usage;
+		bgfxImpl->m_usage = bufferUsage;
+		bgfxImpl->Init();
 
-        // Armazena no ponteiro 'impl' herdado de Texture2D
-        impl = std::move(bgfxImpl);
-    }
+		// Armazena no ponteiro 'impl' herdado de Texture2D
+		impl = std::move(bgfxImpl);
+	}
 
-    DepthFormat RenderTarget2D::DepthStencilFormat() const {
-        if (!impl) return DepthFormat::None;
-        return static_cast<const RenderTarget2D::Impl*>(impl.get())->m_depthFormat;
-    }
+	DepthFormat RenderTarget2D::DepthStencilFormat() const {
+		if (!impl) return DepthFormat::None;
+		return static_cast<const RenderTarget2D::Impl*>(impl.get())->m_depthFormat;
+	}
 
-    int32_t RenderTarget2D::MultiSampleCount() const {
-        if (!impl) return 0;
-        return static_cast<const RenderTarget2D::Impl*>(impl.get())->m_multiSampleCount;
-    }
+	int32_t RenderTarget2D::MultiSampleCount() const {
+		if (!impl) return 0;
+		return static_cast<const RenderTarget2D::Impl*>(impl.get())->m_multiSampleCount;
+	}
 
-    Xna::RenderTargetUsage RenderTarget2D::RenderTargetUsage() const {
-        if (!impl) return RenderTargetUsage::DiscardContents;
-        return static_cast<const RenderTarget2D::Impl*>(impl.get())->m_rtUsage;
-    }
+	Xna::RenderTargetUsage RenderTarget2D::RenderTargetUsage() const {
+		if (!impl) return RenderTargetUsage::DiscardContents;
+		return static_cast<const RenderTarget2D::Impl*>(impl.get())->m_rtUsage;
+	}
 
-    void RenderTarget2D::RenderTargetUsage(Xna::RenderTargetUsage usage) {
-        if (impl) {
-            static_cast<RenderTarget2D::Impl*>(impl.get())->m_rtUsage = usage;
-        }
-    }
+	void RenderTarget2D::RenderTargetUsage(Xna::RenderTargetUsage usage) {
+		if (impl) {
+			static_cast<RenderTarget2D::Impl*>(impl.get())->m_rtUsage = usage;
+		}
+	}
 
-    void RenderTarget2D::BindAsTarget(uint16_t viewId) const {
-        if (impl) {
-            static_cast<const RenderTarget2D::Impl*>(impl.get())->BindAsTarget(viewId);
-        }
-    }
+	void RenderTarget2D::BindAsTarget(uint16_t viewId) const {
+		if (impl) {
+			static_cast<const RenderTarget2D::Impl*>(impl.get())->BindAsTarget(viewId);
+		}
+	}
 }
 
 //////////////////////////////////////////////////////////////////
 // RENDER TARGET CUBE											//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-    RenderTargetCube::RenderTargetCube(
-        GraphicsDevice& /*graphicsDevice*/,
-        size_t size,
-        bool mipMap,
-        SurfaceFormat preferredFormat,
-        DepthFormat preferredDepthFormat,
-        int32_t preferredMultiSampleCount,
-        Xna::RenderTargetUsage usage,
-        Xna::BufferUsage bufferUsage) {
+	RenderTargetCube::RenderTargetCube(
+		GraphicsDevice& /*graphicsDevice*/,
+		size_t size,
+		bool mipMap,
+		SurfaceFormat preferredFormat,
+		DepthFormat preferredDepthFormat,
+		int32_t preferredMultiSampleCount,
+		Xna::RenderTargetUsage usage,
+		Xna::BufferUsage bufferUsage) {
 
-        auto bgfxImpl = std::make_shared<BgfxRenderTargetCubeImpl>();
-        bgfxImpl->m_size = size;
-        bgfxImpl->m_mipMap = mipMap;
-        bgfxImpl->m_format = preferredFormat;
-        bgfxImpl->m_depthFormat = preferredDepthFormat;
-        bgfxImpl->m_multiSampleCount = preferredMultiSampleCount;
-        bgfxImpl->m_rtUsage = usage;
-        bgfxImpl->m_usage = bufferUsage;
-        bgfxImpl->Init();
+		auto bgfxImpl = std::make_shared<BgfxRenderTargetCubeImpl>();
+		bgfxImpl->m_size = size;
+		bgfxImpl->m_mipMap = mipMap;
+		bgfxImpl->m_format = preferredFormat;
+		bgfxImpl->m_depthFormat = preferredDepthFormat;
+		bgfxImpl->m_multiSampleCount = preferredMultiSampleCount;
+		bgfxImpl->m_rtUsage = usage;
+		bgfxImpl->m_usage = bufferUsage;
+		bgfxImpl->Init();
 
-        // Armazena no ponteiro 'm_impl' herdado de TextureCube
-        m_impl = std::move(bgfxImpl);
-    }
+		// Armazena no ponteiro 'm_impl' herdado de TextureCube
+		m_impl = std::move(bgfxImpl);
+	}
 
-    DepthFormat RenderTargetCube::DepthStencilFormat() const {
-        if (!m_impl) return DepthFormat::None;
-        return static_cast<const RenderTargetCube::Impl*>(m_impl.get())->m_depthFormat;
-    }
+	DepthFormat RenderTargetCube::DepthStencilFormat() const {
+		if (!m_impl) return DepthFormat::None;
+		return static_cast<const RenderTargetCube::Impl*>(m_impl.get())->m_depthFormat;
+	}
 
-    int32_t RenderTargetCube::MultiSampleCount() const {
-        if (!m_impl) return 0;
-        return static_cast<const RenderTargetCube::Impl*>(m_impl.get())->m_multiSampleCount;
-    }
+	int32_t RenderTargetCube::MultiSampleCount() const {
+		if (!m_impl) return 0;
+		return static_cast<const RenderTargetCube::Impl*>(m_impl.get())->m_multiSampleCount;
+	}
 
-    Xna::RenderTargetUsage RenderTargetCube::RenderTargetUsage() const {
-        if (!m_impl) return RenderTargetUsage::DiscardContents;
-        return static_cast<const RenderTargetCube::Impl*>(m_impl.get())->m_rtUsage;
-    }
+	Xna::RenderTargetUsage RenderTargetCube::RenderTargetUsage() const {
+		if (!m_impl) return RenderTargetUsage::DiscardContents;
+		return static_cast<const RenderTargetCube::Impl*>(m_impl.get())->m_rtUsage;
+	}
 
-    void RenderTargetCube::RenderTargetUsage(Xna::RenderTargetUsage usage) {
-        if (m_impl) {
-            static_cast<RenderTargetCube::Impl*>(m_impl.get())->m_rtUsage = usage;
-        }
-    }
+	void RenderTargetCube::RenderTargetUsage(Xna::RenderTargetUsage usage) {
+		if (m_impl) {
+			static_cast<RenderTargetCube::Impl*>(m_impl.get())->m_rtUsage = usage;
+		}
+	}
 
-    void RenderTargetCube::BindAsTarget(uint16_t viewId, CubeMapFace face) const {
-        if (m_impl) {
-            static_cast<const RenderTargetCube::Impl*>(m_impl.get())->BindAsTarget(viewId, face);
-        }
-    }
+	void RenderTargetCube::BindAsTarget(uint16_t viewId, CubeMapFace face) const {
+		if (m_impl) {
+			static_cast<const RenderTargetCube::Impl*>(m_impl.get())->BindAsTarget(viewId, face);
+		}
+	}
+}
+
+namespace Xna {
+	namespace {
+		template <typename T> void static InternalDrawSpriteFont(
+			T text,
+			SpriteFont const& spriteFont,
+			SpriteBatch& spriteBatch,
+			Vector2 textblockPosition,
+			Color color,
+			float rotation,
+			Vector2 origin,
+			Vector2 scale,
+			SpriteEffects spriteEffects, float depth) {
+
+			auto result1 = Matrix::CreateRotationZ(rotation);
+			auto result2 = Matrix::CreateTranslation(-origin.X * scale.X, -origin.Y * scale.Y, 0.0f);
+
+			result1 = Matrix::Multiply(result2, result1);
+
+			int32_t num1 = 1;
+			float num2 = 0.0f;
+			Vector2 vector2;
+			bool flag = true;
+
+			if (((int)spriteEffects & (int)SpriteEffects::FlipHorizontally) == (int)SpriteEffects::FlipHorizontally) {
+				num2 = spriteFont.MeasureString(text).X * scale.X;
+				num1 = -1;
+			}
+
+			vector2.Y = ((int)spriteEffects & (int)SpriteEffects::FlipVertically) != (int)SpriteEffects::FlipVertically
+				? 0.0f : (spriteFont.MeasureString(text).Y - spriteFont.LineSpacing()) * scale.Y;
+
+			vector2.X = num2;
+
+			for (size_t index = 0; index < text.size(); ++index) {
+				const auto character = text[index];
+				switch (character)
+				{
+				case '\n':
+					flag = true;
+					vector2.X = num2;
+
+					if (((int)spriteEffects & (int)SpriteEffects::FlipVertically) == (int)SpriteEffects::FlipVertically) {
+						vector2.Y -= spriteFont.LineSpacing() * scale.Y;
+						continue;
+					}
+
+					vector2.Y += spriteFont.LineSpacing() * scale.Y;
+					continue;
+				case '\r':
+					continue;
+				default:
+					const auto indexForCharacter = spriteFont.GetIndexForCharacter(character);
+
+					auto kerning = spriteFont.Kerning();
+					auto& vector3 = kerning[indexForCharacter];
+
+					if (flag)
+						vector3.X = std::max(vector3.X, 0.0f);
+					else
+						vector2.X += spriteFont.Spacing() * scale.X * num1;
+
+					vector2.X += vector3.X * scale.X * num1;
+
+					auto glyphData = spriteFont.GlyphData();
+					auto croppingData = spriteFont.CroppingData();
+
+					auto rectangle1 = glyphData[indexForCharacter];
+					auto rectangle2 = croppingData[indexForCharacter];
+
+					if (((int)spriteEffects & (int)SpriteEffects::FlipVertically) == (int)SpriteEffects::FlipVertically)
+						rectangle2.Y = spriteFont.LineSpacing() - rectangle1.Height - rectangle2.Y;
+
+					if (((int)spriteEffects & (int)SpriteEffects::FlipHorizontally) == (int)SpriteEffects::FlipHorizontally)
+						rectangle2.X -= rectangle2.Width;
+
+					auto result3 = vector2;
+					result3.X += rectangle2.X * scale.X;
+					result3.Y += rectangle2.Y * scale.Y;
+
+					result3 = Vector2::Transform(result3, result1);
+
+					result3 = result3 + textblockPosition;
+
+					spriteBatch.Draw(
+						spriteFont.Texture(),
+						result3,
+						color,
+						rectangle1,
+						rotation,
+						Vector2::Zero(),
+						scale,
+						spriteEffects,
+						depth);
+
+					flag = false;
+					vector2.X += (vector3.Y + vector3.Z) * scale.X * (float)num1;
+					continue;
+				}
+			}
+		}
+	}
+
+	SpriteBatch::SpriteBatch(GraphicsDevice& device) {
+		m_impl = std::make_shared<BgfxSpriteBatchImpl>();
+		m_impl->m_graphicsDevice = &device;
+		m_impl->Init();
+	}
+
+	void SpriteBatch::Begin(SpriteSortMode sortMode,
+		const BlendState* blendState,
+		const SamplerState* samplerState,
+		const DepthStencilState* depthStencilState,
+		const RasterizerState* rasterizerState,
+		const Effect* effect,
+		const Matrix* transformMatrix)
+	{
+		m_impl->Begin(sortMode, blendState, samplerState, depthStencilState, rasterizerState, effect, transformMatrix);
+	}
+
+	static void normalizeLayerDepth(float& layerDepth) {
+		if (layerDepth < 0)
+			layerDepth = 0.0f;
+		else if (layerDepth > 1.0f)
+			layerDepth = 1.0f;
+	}
+
+	void SpriteBatch::Draw(
+		Texture2D const& texture,
+		Vector2 position,
+		Color color,
+		const Rectangle* sourceRectangle,
+		float rotationInRadians,
+		Vector2 origin,
+		Vector2 scale,
+		SpriteEffects effects,
+		float layerDepth)
+	{
+		if (scale.X == 0.0f || scale.Y == 0.0f)
+			return;
+
+		normalizeLayerDepth(layerDepth);
+
+		m_impl->Draw(texture, position, color, sourceRectangle, rotationInRadians, origin, scale, effects, layerDepth);
+	}	
+
+	void SpriteBatch::DrawString(
+		SpriteFont const& spriteFont,
+		std::string_view text,
+		Vector2 position,
+		Color color,
+		float rotationInRadians,
+		Vector2 origin,
+		Vector2 scale,
+		SpriteEffects effects,
+		float layerDepth) 
+	{
+		if (text.empty()) return;
+
+		if (scale.X == 0.0f || scale.Y == 0.0f)
+			return;
+
+		normalizeLayerDepth(layerDepth);
+
+		InternalDrawSpriteFont(text, spriteFont, *this, position, color, rotationInRadians, origin, scale, effects, layerDepth);
+	}
+
+	void SpriteBatch::DrawString(
+		SpriteFont const& spriteFont,
+		std::u32string_view text,
+		Vector2 position,
+		Color color,
+		float rotationInRadians,
+		Vector2 origin,
+		Vector2 scale,
+		SpriteEffects effects,
+		float layerDepth)
+	{
+		if (text.empty()) return;
+
+		if (scale.X == 0.0f || scale.Y == 0.0f)
+			return;
+
+		normalizeLayerDepth(layerDepth);
+
+		InternalDrawSpriteFont(text, spriteFont, *this, position, color, rotationInRadians, origin, scale, effects, layerDepth);
+	}
+}
+
+//////////////////////////////////////////////////////////////////
+// SPRITE FONT													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	size_t SpriteFont::GetIndexForCharacter(char32_t character) const {
+		size_t num1 = 0;
+		size_t num2 = characterMap.size() - 1;
+
+		while (num1 <= num2) {
+			auto index = num1 + (num2 - num1 >> 1);
+			const auto character1 = characterMap[index];
+
+			if (character1 == character)
+				return index;
+
+			if (character1 < character)
+				num1 = index + 1;
+			else
+				num2 = index - 1;
+		}
+
+		XNPP_CORE_ASSERT(defaultCharacter, "Default character is empty.");
+
+		const auto character2 = *defaultCharacter;
+
+		XNPP_CORE_ASSERT(character != character2, "Invalid default character!.");
+
+		if (character != character2)
+			return GetIndexForCharacter(character2);
+
+		return 0;
+	}
+
+	template <typename T>
+	static void DrawSpriteFont(
+		T text,
+		SpriteBatch& spriteBatch,
+		Vector2 textblockPosition,
+		Color color,
+		float rotation,
+		Vector2 origin,
+		Vector2 scale,
+		SpriteEffects spriteEffects, float depth) const {
+
+		auto result1 = Matrix::CreateRotationZ(rotation);
+		auto result2 = Matrix::CreateTranslation(-origin.X * scale.X, -origin.Y * scale.Y, 0.0f);
+
+		result1 = Matrix::Multiply(result2, result1);
+
+		int32_t num1 = 1;
+		float num2 = 0.0f;
+		Vector2 vector2;
+		bool flag = true;
+
+		if (((int)spriteEffects & (int)SpriteEffects::FlipHorizontally) == (int)SpriteEffects::FlipHorizontally) {
+			num2 = InternalMeasure(text).X * scale.X;
+			num1 = -1;
+		}
+
+		vector2.Y = ((int)spriteEffects & (int)SpriteEffects::FlipVertically) != (int)SpriteEffects::FlipVertically
+			? 0.0f : (InternalMeasure(text).Y - impl->lineSpacing) * scale.Y;
+
+		vector2.X = num2;
+
+		for (size_t index = 0; index < text.size(); ++index) {
+			const auto character = text[index];
+			switch (character)
+			{
+			case '\n':
+				flag = true;
+				vector2.X = num2;
+
+				if (((int)spriteEffects & (int)SpriteEffects::FlipVertically) == (int)SpriteEffects::FlipVertically) {
+					vector2.Y -= impl->lineSpacing * scale.Y;
+					continue;
+				}
+
+				vector2.Y += impl->lineSpacing * scale.Y;
+				continue;
+			case '\r':
+				continue;
+			default:
+				const auto indexForCharacter = GetIndexForCharacter(character);
+				auto& vector3 = impl->kerning[indexForCharacter];
+
+				if (flag)
+					vector3.X = (std::max)(vector3.X, 0.0f);
+				else
+					vector2.X += impl->spacing * scale.X * num1;
+
+				vector2.X += vector3.X * scale.X * num1;
+				auto& rectangle1 = impl->glyphData[indexForCharacter];
+				auto& rectangle2 = impl->croppingData[indexForCharacter];
+
+				if (((int)spriteEffects & (int)SpriteEffects::FlipVertically) == (int)SpriteEffects::FlipVertically)
+					rectangle2.Y = impl->lineSpacing - rectangle1.Height - rectangle2.Y;
+
+				if (((int)spriteEffects & (int)SpriteEffects::FlipHorizontally) == (int)SpriteEffects::FlipHorizontally)
+					rectangle2.X -= rectangle2.Width;
+
+				auto result3 = vector2;
+				result3.X += rectangle2.X * scale.X;
+				result3.Y += rectangle2.Y * scale.Y;
+
+				result3 = Vector2::Transform(result3, result1);
+
+				result3 = result3 + textblockPosition;
+
+				spriteBatch.Draw(impl->textureValue, result3, color, rectangle1, rotation, Vector2::Zero(), scale, spriteEffects, depth);
+
+				flag = false;
+				vector2.X += (vector3.Y + vector3.Z) * scale.X * (float)num1;
+				continue;
+			}
+		}
+	}
 }

@@ -96,6 +96,8 @@ namespace Xna {
 		virtual void Init() = 0;
 		virtual void Bind(uint8_t stage, uint16_t samplerHandle) const = 0;
 
+		virtual intptr_t GetNativeHandle() const = 0;
+
 		virtual void SetData(
 			size_t level, const Rectangle* rect,
 			const void* data, size_t startIndex,
@@ -381,5 +383,37 @@ namespace Xna {
 		DepthFormat m_depthFormat{ DepthFormat::None };
 		int32_t m_multiSampleCount{ 0 };
 		Xna::RenderTargetUsage m_rtUsage{ RenderTargetUsage::DiscardContents };
+	};
+}
+
+namespace Xna {
+	struct SpriteBatch::Impl {
+		virtual ~Impl() = default;
+
+		virtual void Init() = 0;
+
+		virtual void Begin(
+			SpriteSortMode sortMode,
+			const BlendState* blendState,
+			const SamplerState* samplerState,
+			const DepthStencilState* depthStencilState,
+			const RasterizerState* rasterizerState,
+			const Effect* effect,
+			const Matrix* transformMatrix) = 0;
+
+		virtual void Draw(
+			Texture2D const& texture,
+			Vector2 position,
+			Color color,
+			const Rectangle* sourceRectangle = nullptr,
+			float rotationInRadians = 0,
+			Vector2 origin = Vector2::Zero(),
+			Vector2 scale = Vector2::One(),
+			SpriteEffects effects = SpriteEffects::None,
+			float layerDepth = 0) = 0;
+
+		virtual void End() = 0;
+
+		GraphicsDevice* m_graphicsDevice = nullptr;
 	};
 }
