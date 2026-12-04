@@ -2630,7 +2630,10 @@ namespace Xna {
 			}
 
 			init.platformData.nwh = reinterpret_cast<void*>(m_presentationParameters.DeviceWindowHandle);
-			init.platformData.ndt = reinterpret_cast<void*>(m_presentationParameters.DeviceDisplayHandle);
+
+			if(m_presentationParameters.DeviceDisplayHandle != 0)
+				init.platformData.ndt = reinterpret_cast<void*>(m_presentationParameters.DeviceDisplayHandle);
+
 			init.resolution.width = static_cast<uint32_t>(m_presentationParameters.BackBufferWidth);
 			init.resolution.height = static_cast<uint32_t>(m_presentationParameters.BackBufferHeight);
 			init.resolution.reset = GetBgfxResetFlags();

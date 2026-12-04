@@ -116,7 +116,7 @@ namespace Xna {
 		XNPP_CORE_ASSERT(result, SDL_GetError());
 
 		if (Width() != w || Height() != h)
-			result = SDL_SetWindowSize(window, Width(), Height());
+			result = SDL_SetWindowSize(window, w, h);
 
 		XNPP_CORE_ASSERT(result, SDL_GetError());
 

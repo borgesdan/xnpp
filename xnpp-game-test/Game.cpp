@@ -21,9 +21,9 @@ public:
 	}
 
 	void Initialize() override {
-		graphics.PreferredBackBufferWidth(1280);
+		/*graphics.PreferredBackBufferWidth(1280);
 		graphics.PreferredBackBufferHeight(720);
-		graphics.ApplyChanges(); //TODO: Implementar método Reset do bgfx
+		graphics.ApplyChanges();*/ //TODO: Implementar método Reset do bgfx
 
 		base::Initialize();
 	}
