@@ -2,8 +2,7 @@
 #include "SdlGameWindow.hpp"
 #include <memory>
 #include <SDL3/SDL.h>
-#include <Xna/Framework/Game/GameHost.hpp>
-#include <Xna/Framework/Game/GameWindow.hpp>
+#include <Xna/Framework/Game/Game.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
 
 namespace Xna {

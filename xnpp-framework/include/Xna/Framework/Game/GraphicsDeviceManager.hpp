@@ -3,7 +3,6 @@
 #include "GraphicsDeviceInformation.hpp"
 #include "IGraphicsDeviceManager.hpp"
 #include "Xna/Framework/Game/Game.hpp"
-#include "Xna/Framework/Game/GameWindow.hpp"
 #include "Xna/Framework/Graphics/Graphics.hpp"
 #include "Xna/Macros/Api.hpp"
 #include <cstdint>

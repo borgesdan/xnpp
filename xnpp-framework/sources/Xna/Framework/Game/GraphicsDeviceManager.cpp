@@ -4,8 +4,6 @@
 #include <Xna/CSharp/Platform.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
 #include <cmath>
-#include <Xna/Framework/Game/GameWindow.hpp>
-#include <Xna/Framework/Game/GameServiceContainer.hpp>
 
 //Helpers
 namespace Xna {

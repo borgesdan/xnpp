@@ -1,8 +1,5 @@
 #include <Xna/Framework/Content/Content.hpp>
 #include <Xna/Framework/Game/Game.hpp>
-#include <Xna/Framework/Game/GameHost.hpp>
-#include <Xna/Framework/Game/GameServiceContainer.hpp>
-#include <Xna/Framework/Game/GameWindow.hpp>
 #include <Xna/Framework/Game/GraphicsDeviceManager.hpp>
 #include <Xna/Framework/Game/IGraphicsDeviceManager.hpp>
 #include <Xna/Framework/Graphics/Graphics.hpp>

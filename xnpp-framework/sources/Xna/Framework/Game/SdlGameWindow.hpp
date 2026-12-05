@@ -1,7 +1,7 @@
 #pragma once
 
 #include <SDL3/SDL.h>
-#include <Xna/Framework/Game/GameWindow.hpp>
+#include <Xna/Framework/Game/Game.hpp>
 #include <Xna/Macros/Platform.hpp>
 
 namespace Xna {

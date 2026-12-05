@@ -25,8 +25,6 @@
 
 //Game
 #include "Framework/Game/Game.hpp"
-#include "Framework/Game/GameServiceContainer.hpp"
-#include "Framework/Game/GameWindow.hpp"
 #include "Framework/Game/GraphicsDeviceInformation.hpp"
 #include "Framework/Game/GraphicsDeviceManager.hpp"
 #include "Framework/Game/IGraphicsDeviceManager.hpp"
