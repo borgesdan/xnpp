@@ -272,9 +272,7 @@ namespace Xna {
 		//Raised when the game is exiting.
 		XNPP_API [[nodiscard]] IEvent<EventArgs>& Exiting() const;
 
-	protected:
-		//A function called when the game starts, before the game loop begins, for the preliminary initialization of the game's logical resources.
-		XNPP_API virtual void OnStartRun();
+	protected:		
 		//Starts the drawing of a frame. This method is followed by calls to Draw and EndDraw.
 		XNPP_API virtual bool BeginDraw();
 		//Called after all components are initialized but before the first update in the game loop.

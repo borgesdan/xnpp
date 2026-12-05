@@ -223,20 +223,7 @@ namespace Xna {
 
 		App::ShutdownSubSystems();
 		Log::Shutdown();
-	}
-
-	void Game::OnStartRun()
-	{
-		EnsureHost();
-
-		impl->gameComponents.ComponentAdded().Add([this](void* sender, GameComponentCollectionEventArgs const& e) {
-			GameComponentAdded(sender, e);
-			});
-
-		impl->gameComponents.ComponentRemoved().Add([this](void* sender, GameComponentCollectionEventArgs const& e) {
-			GameComponentRemoved(sender, e);
-			});
-	}
+	}	
 
 	GameComponentCollection& Game::Components() noexcept { return impl->gameComponents; }
 	ContentManager* Game::Content() const noexcept { return impl->content.get(); }
@@ -262,7 +249,17 @@ namespace Xna {
 			App::RegisterContentTypeReaders();			
 
 			XNPP_ENGINE_INFO("Initialization of the game's logical resources before the loop.");
-			OnStartRun();
+			BeginRun();
+
+			EnsureHost();
+
+			impl->gameComponents.ComponentAdded().Add([this](void* sender, GameComponentCollectionEventArgs const& e) {
+				GameComponentAdded(sender, e);
+				});
+
+			impl->gameComponents.ComponentRemoved().Add([this](void* sender, GameComponentCollectionEventArgs const& e) {
+				GameComponentRemoved(sender, e);
+				});
 
 			XNPP_ENGINE_INFO("Running game.");
 			RunGame();
@@ -599,10 +596,7 @@ namespace Xna {
 
 		impl->graphicsDeviceService->DeviceCreated().Add([this](void* sender, EventArgs const& args) {
 			DeviceCreated(sender, args);
-			});
-		impl->graphicsDeviceService->DeviceResetting().Add([this](void* sender, EventArgs const& args) {
-			DeviceResetting(sender, args);
-			});
+			});		
 		impl->graphicsDeviceService->DeviceReset().Add([this](void* sender, EventArgs const& args) {
 			DeviceReset(sender, args);
 			});

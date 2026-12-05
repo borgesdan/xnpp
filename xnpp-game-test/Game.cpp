@@ -12,12 +12,10 @@ public:
 	Game1() : Xna::Game() {
 		graphics = Xna::GraphicsDeviceManager(this);
 		Content()->RootDirectory("Content");
-	}
+	}	
 
-	void OnStartRun() override {
-		graphics.Initialize();		
-
-		base::OnStartRun();
+	void BeginRun() override {
+		graphics.Init();
 	}
 
 	void Initialize() override {
@@ -50,9 +48,9 @@ public:
 	void Draw(Xna::GameTime& gameTime) override {
 		graphics.GraphicsDevice()->Clear(Color::CornflowerBlue());
 
-		spriteBatch.Begin();
+		/*spriteBatch.Begin();
 		spriteBatch.Draw(blocks, Vector2(0,0), Color::White());
-		spriteBatch.End();
+		spriteBatch.End();*/
 
 		base::Draw(gameTime);
 	}

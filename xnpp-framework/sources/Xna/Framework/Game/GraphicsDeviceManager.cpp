@@ -26,41 +26,45 @@ namespace Xna {
 }
 
 namespace Xna {
-	GraphicsDeviceManager::GraphicsDeviceManager(Game* game) {
-		const auto currentService = game->Services()->GetService<IGraphicsDeviceManager>();
+	GraphicsDeviceManager::~GraphicsDeviceManager() {
+		game->Window()->ClientSizeChanged().Remove(eventTokens[0]);
+		game->Window()->OrientationChanged().Remove(eventTokens[1]);
+		
+		game->Services()->RemoveService<IGraphicsDeviceManager>();
+		game->Services()->RemoveService<IGraphicsDeviceService>();
 
-		XNPP_CORE_ASSERT(currentService == nullptr, "There is already a GraphicsDeviceManager registered with the game service.");
-
-		impl = std::make_shared<Implementation>();
-		impl->game = game;
-		impl->graphicsProfile = ReadDefaultGraphicsProfile();
+		XNPP_ENGINE_INFO("GraphicsDeviceManager destruido.");
+		XNPP_ENGINE_INFO("->x[E]: removidos eventos se adicionado.");
+		XNPP_ENGINE_INFO("->x[S]: removidos servicos se adicionado.");
 	}
 
-	void GraphicsDeviceManager::Initialize() {
-		if (impl->isInitialized)
+	void GraphicsDeviceManager::Init() {
+		if (isInitialized)
 			return;
 
-		impl->game->Window()->ClientSizeChanged().Add([this](void* sender, EventArgs const& e) {
+		eventTokens[0] = game->Window()->ClientSizeChanged().Add([this](void* sender, EventArgs const& e) {
 			GameWindowClientSizeChanged(sender, e);
 			});
 
-		impl->game->Window()->ScreenDeviceNameChanged().Add([this](void* sender, EventArgs const& e) {
-			GameWindowScreenDeviceNameChanged(sender, e);
-			});
-
-		impl->game->Window()->OrientationChanged().Add([this](void* sender, EventArgs const& e) {
+		eventTokens[1] = game->Window()->OrientationChanged().Add([this](void* sender, EventArgs const& e) {
 			GameWindowOrientationChanged(sender, e);
 			});
 
-		impl->game->Services()->AddService<IGraphicsDeviceManager, GraphicsDeviceManager>(this);
-		impl->game->Services()->AddService<IGraphicsDeviceService, GraphicsDeviceManager>(this);
+		XNPP_ENGINE_INFO("->[E]: GraphicsDeviceManager se registrou nos eventos da janela.");
 
-		impl->isInitialized = true;
+		game->Services()->AddService<IGraphicsDeviceManager, GraphicsDeviceManager>(this);
+		game->Services()->AddService<IGraphicsDeviceService, GraphicsDeviceManager>(this);
+
+		XNPP_ENGINE_INFO("->[S]: GraphicsDeviceManager se registrou nos servicos do jogo.");
+
+		isInitialized = true;
 	}
 
 	void GraphicsDeviceManager::ApplyChanges() {
-		if (impl->device && !impl->isDeviceDirty)
+		if (device.GetImpl() && !isDeviceDirty)
 			return;
+
+		XNPP_ENGINE_INFO("Aplicando mudanças no dispositivo gráfico.");
 
 		ChangeDevice(false);
 	}
@@ -69,82 +73,89 @@ namespace Xna {
 		const auto isFullScreen = IsFullScreen();
 		IsFullScreen(!isFullScreen);
 
-		//TODO: No directX11 não é necessário recriar o dispositivo gráfico
+		XNPP_ENGINE_INFO("Modo fullscreen alterado.");
+
 		ChangeDevice(false);
 	}
 
-	void GraphicsDeviceManager::GameWindowScreenDeviceNameChanged(void* sender, EventArgs const& e) {
-		if (impl->inDeviceTransition)
+	void GraphicsDeviceManager::GameWindowClientSizeChanged(void* sender, EventArgs e) {
+		XNPP_ENGINE_INFO("[E]->: Callback do evento ClientSizeChanged, da janela de jogo, foi chamado em GraphicsDeviceManager.");
+
+		auto clientBounds = game->Window()->ClientBounds();
+
+		if (inDeviceTransition || (clientBounds.Height == 0 && clientBounds.Width == 0))
 			return;
-		ChangeDevice(false);
-	}
 
-	void GraphicsDeviceManager::GameWindowClientSizeChanged(void* sender, EventArgs const& e) {
-		if (impl->inDeviceTransition || impl->game->Window()->ClientBounds().Height == 0 && impl->game->Window()->ClientBounds().Width == 0)
-			return;
-
-		impl->resizedBackBufferWidth = impl->game->Window()->ClientBounds().Width;
-		impl->resizedBackBufferHeight = impl->game->Window()->ClientBounds().Height;
-		impl->useResizedBackBuffer = true;
+		resizedBackBufferWidth = clientBounds.Width;
+		resizedBackBufferHeight = clientBounds.Height;
+		useResizedBackBuffer = true;
 
 		ChangeDevice(false);
 	}
-	void GraphicsDeviceManager::GameWindowOrientationChanged(void* sender, EventArgs const& e) {
-		if (impl->inDeviceTransition || impl->game->Window()->ClientBounds().Height == 0 && impl->game->Window()->ClientBounds().Width == 0 || impl->game->Window()->CurrentOrientation() == impl->currentWindowOrientation)
+
+	void GraphicsDeviceManager::GameWindowOrientationChanged(void* sender, EventArgs e) {
+		XNPP_ENGINE_INFO("[E]->: Callback do evento OrientationChanged, da janela de jogo, foi chamado em GraphicsDeviceManager.");
+
+		auto clientBounds = game->Window()->ClientBounds();
+		auto orientation = game->Window()->CurrentOrientation();
+
+		if (inDeviceTransition || (clientBounds.Height == 0 && clientBounds.Width == 0) || orientation == currentWindowOrientation)
 			return;
 
 		ChangeDevice(false);
 	}
 
 	bool GraphicsDeviceManager::EnsureDevice() {
-		return impl->device && EnsureDevicePlatform();
+		return device.GetImpl() && EnsureDevicePlatform();
 	}
 
 	void GraphicsDeviceManager::CreateDevice(GraphicsDeviceInformation& newInfo) {
-		impl->device = nullptr;
+		XNPP_ENGINE_INFO("Criando dispositivo grafico.");
+
+		device.Dispose();
+
 		OnPreparingDeviceSettings(this, PreparingDeviceSettingsEventArgs(newInfo));
-		MassagePresentParameters(newInfo.PresentationParameters());
+		MassagePresentParameters(newInfo.PresentationParameters);
 
-		ValidateGraphicsDeviceInformation(newInfo);
-		impl->device = std::make_unique<Xna::GraphicsDevice>(newInfo.PresentationParameters());
+		device = Xna::GraphicsDevice(newInfo.PresentationParameters);
 
-		ConfigureTouchInput(newInfo.PresentationParameters());
 		OnDeviceCreated(this, EventArgs::Empty());
 	}
 
 	void GraphicsDeviceManager::ChangeDevice(bool forceCreate) {
-		if (!impl->game)
-			throw CSharp::InvalidOperationException("GraphicsComponentNotAttachedToGame");
+		inDeviceTransition = true;
 
-		impl->inDeviceTransition = true;
-		auto clientWidth = impl->game->Window()->ClientBounds().Width;
-		int clientHeight = impl->game->Window()->ClientBounds().Height;
-		bool flag1 = false;
+		const auto preferredBbWidth = PreferredBackBufferWidth();
+		const auto preferredBbHeight = PreferredBackBufferHeight();
 
-		impl->game->Window()->SetSupportedOrientations(ChooseOrientation(impl->supportedOrientations, PreferredBackBufferWidth(), PreferredBackBufferHeight(), true));
+		auto orientation = ChooseOrientation(supportedOrientations, preferredBbWidth, preferredBbHeight, true);
+
+		auto window = game->Window();
+		window->SetSupportedOrientations(orientation);
+
 		auto bestDevice = FindBestDevice(forceCreate);
-		impl->game->Window()->BeginScreenDeviceChange(bestDevice.PresentationParameters().IsFullScreen);
-		flag1 = true;
-		bool flag2 = true;
+		window->BeginScreenDeviceChange(bestDevice.PresentationParameters.IsFullScreen);
 
-		if (!forceCreate && impl->device) {
+		bool createFlag = true;
+
+		if (!forceCreate && device.GetImpl()) {
 			OnPreparingDeviceSettings(this, PreparingDeviceSettingsEventArgs(bestDevice));
 
-			if (CanResetDevice(bestDevice)) {
-				auto deviceInformation = bestDevice;
-				MassagePresentParameters(bestDevice.PresentationParameters());
-				ValidateGraphicsDeviceInformation(bestDevice);
-				impl->device->Reset(deviceInformation.PresentationParameters());
-				ConfigureTouchInput(deviceInformation.PresentationParameters());
-				flag2 = false;
-			}
+			MassagePresentParameters(bestDevice.PresentationParameters);
+			device.Reset(bestDevice.PresentationParameters);
+
+			createFlag = false;
 		}
 
-		if (flag2)
+		if (createFlag)
 			CreateDevice(bestDevice);
 
-		auto& presentationParameters = impl->device->PresentationParameters();
-		impl->isReallyFullScreen = presentationParameters.IsFullScreen;
+		auto& presentationParameters = device.PresentationParameters();
+		isReallyFullScreen = presentationParameters.IsFullScreen;
+
+		const auto clientBounds = window->ClientBounds();
+		auto clientWidth = clientBounds.Width;
+		auto clientHeight = clientBounds.Height;
 
 		if (presentationParameters.BackBufferWidth != 0)
 			clientWidth = presentationParameters.BackBufferWidth;
@@ -152,51 +163,22 @@ namespace Xna {
 		if (presentationParameters.BackBufferHeight != 0)
 			clientHeight = presentationParameters.BackBufferHeight;
 
-		impl->isDeviceDirty = false;
+		isDeviceDirty = false;
 
-		if (flag1)
-			impl->game->Window()->EndScreenDeviceChange(clientWidth, clientHeight);
+		window->EndScreenDeviceChange(clientWidth, clientHeight);
 
-		impl->currentWindowOrientation = impl->game->Window()->CurrentOrientation();
-		impl->inDeviceTransition = false;
+		currentWindowOrientation = window->CurrentOrientation();
+		inDeviceTransition = false;
 	}
 
-	void GraphicsDeviceManager::MassagePresentParameters(PresentationParameters& pp) {
-		auto flag1 = pp.BackBufferWidth == 0;
-		auto flag2 = pp.BackBufferHeight == 0;
-
+	void GraphicsDeviceManager::MassagePresentParameters(PresentationParameters& pp) const {
 		if (pp.IsFullScreen)
 			return;
 
-		auto hWnd = pp.DeviceWindowHandle;
-		if (hWnd == 0) {
-			if (!impl->game)
-				throw CSharp::InvalidOperationException("GraphicsComponentNotAttachedToGame");
-
-			hWnd = impl->game->Window()->Handle();
-		}
-
-		int32_t right{ 0 };
-		int32_t bottom{ 0 };
-
-		const auto rect = CSharp::Platform::System::ClientRect(hWnd);
-		right = rect.Right();
-		bottom = rect.Bottom();
-
-		if (flag1 && right == 0)
+		if (pp.BackBufferWidth == 0)
 			pp.BackBufferWidth = 1;
-		if (!flag2 || bottom != 0)
-			return;
-
-		pp.BackBufferHeight = 1;
-	}
-
-	void GraphicsDeviceManager::ConfigureTouchInput(PresentationParameters const& pp) {
-		//TODO: implementar
-	}
-
-	bool GraphicsDeviceManager::CanResetDevice(GraphicsDeviceInformation const& newDeviceInfo) {
-		return true;
+		if (pp.BackBufferHeight == 0)
+			pp.BackBufferHeight = 1;
 	}
 
 	GraphicsDeviceInformation GraphicsDeviceManager::FindBestDevice(bool anySuitableDevice) {
@@ -207,61 +189,39 @@ namespace Xna {
 		RankDevicesPlatform(foundDevices);
 	}
 
-	void GraphicsDeviceManager::HandleDisposing(void* sender, EventArgs  const& e) {
-		OnDeviceDisposing(this, EventArgs::Empty());
-	}
-
-	void GraphicsDeviceManager::HandleDeviceLost(void* sender, EventArgs const& e) {}
-
-	void GraphicsDeviceManager::HandleDeviceReset(void* sender, EventArgs const& e) {
+	void GraphicsDeviceManager::HandleDeviceReset(void* sender, EventArgs e) {
 		OnDeviceReset(this, EventArgs::Empty());
 	}
-	void GraphicsDeviceManager::HandleDeviceResetting(void* sender, EventArgs const& e) {
-		OnDeviceResetting(this, EventArgs::Empty());
+
+	void GraphicsDeviceManager::OnDeviceCreated(void* sender, EventArgs e) const {
+		events->deviceCreated.Invoke(sender, e);
 	}
 
-	void GraphicsDeviceManager::OnDeviceCreated(void* sender, EventArgs const& e) {
-		impl->deviceCreated.Invoke(sender, e);
+	void GraphicsDeviceManager::OnDeviceReset(void* sender, EventArgs e) const {
+		events->deviceReset.Invoke(sender, e);
 	}
 
-	void GraphicsDeviceManager::OnDeviceDisposing(void* sender, EventArgs const& e) {
-		impl->deviceDisposing.Invoke(sender, e);
-	}
-
-	void GraphicsDeviceManager::OnDeviceReset(void* sender, EventArgs  const& e) {
-		impl->deviceReset.Invoke(sender, e);
-	}
-
-	void GraphicsDeviceManager::OnDeviceResetting(void* sender, EventArgs  const& e) {
-		impl->deviceResetting.Invoke(sender, e);
-	}
-
-	void GraphicsDeviceManager::OnPreparingDeviceSettings(void* sender, PreparingDeviceSettingsEventArgs const& e) {
-		impl->preparingDeviceSettings.Invoke(sender, e);
+	void GraphicsDeviceManager::OnPreparingDeviceSettings(void* sender, PreparingDeviceSettingsEventArgs const& e) const {
+		events->preparingDeviceSettings.Invoke(sender, e);
 	}
 
 	bool GraphicsDeviceManager::BeginDraw() {
 		if (!EnsureDevice())
 			return false;
 
-		impl->beginDrawOk = true;
-		//TODO:: aqui tinha uma chamada de código a Platform::GraphicsDevice_SetRenderTargets
+		beginDrawOk = true;
 
 		return true;
 	}
 
 	void GraphicsDeviceManager::EndDraw() {
-		if (!impl->beginDrawOk)
+		if (!beginDrawOk)
 			return;
 
-		if (!impl->device)
+		if (!device.GetImpl())
 			return;
 
-		impl->device->Present();
-	}
-
-	Xna::GraphicsProfile GraphicsDeviceManager::ReadDefaultGraphicsProfile() {
-		return GraphicsProfile::HiDef;
+		device.Present();
 	}
 
 	void GraphicsDeviceManager::RankDevicesPlatform(std::vector<GraphicsDeviceInformation>& foundDevices) {
@@ -278,32 +238,32 @@ namespace Xna {
 			AddDevices(anySuitableDevice, foundDevices);
 		}
 
-		if (foundDevices.empty())
-			throw CSharp::InvalidOperationException("NoCompatibleDevices");
+		XNPP_CORE_ASSERT(!foundDevices.empty(), "No compatible devices");
 
 		RankDevices(foundDevices);
 
-		if (foundDevices.size() == 0)
-			throw CSharp::InvalidOperationException("NoCompatibleDevicesAfterRanking");
+		XNPP_CORE_ASSERT(!foundDevices.empty(), "No compatible devices after ranking.");
 
 		return foundDevices[0];
 	}
 
 	void GraphicsDeviceManager::AddDevices(bool anySuitableDevice, std::vector<GraphicsDeviceInformation>& foundDevices) {
-		auto handle = impl->game->Window()->Handle();
-		auto displayHandle = impl->game->Window()->DisplayHandle();
+		auto handle = game->Window()->Handle();
+		auto displayHandle = game->Window()->DisplayHandle();
 		auto adapters = GraphicsAdapter::Adapters();
 
 		for (auto& adapter : adapters) {
 			auto baseDeviceInfo = GraphicsDeviceInformation();
-			baseDeviceInfo.Adapter(*adapter);
-			baseDeviceInfo.GraphicsProfile(impl->graphicsProfile);
-			baseDeviceInfo.PresentationParameters().DeviceWindowHandle = handle;
-			baseDeviceInfo.PresentationParameters().DeviceDisplayHandle = displayHandle;
-			baseDeviceInfo.PresentationParameters().MultiSampleCount = 0;
-			baseDeviceInfo.PresentationParameters().IsFullScreen = IsFullScreen();
-			baseDeviceInfo.PresentationParameters().PresentationInterval = SynchronizeWithVerticalRetrace()
-				? PresentationInterval::One : PresentationInterval::Immediate;
+
+			baseDeviceInfo.Adapter = *adapter;
+			baseDeviceInfo.PresentationParameters.DeviceWindowHandle = handle;
+			baseDeviceInfo.PresentationParameters.DeviceDisplayHandle = displayHandle;
+			baseDeviceInfo.PresentationParameters.MultiSampleCount = 0;
+			baseDeviceInfo.PresentationParameters.IsFullScreen = IsFullScreen();
+
+			auto synchroV = SynchronizeWithVerticalRetrace();
+
+			baseDeviceInfo.PresentationParameters.PresentationInterval = synchroV ? PresentationInterval::One : PresentationInterval::Immediate;
 
 			AddDevices(*adapter, adapter->CurrentDisplayMode(), baseDeviceInfo, foundDevices);
 
@@ -319,23 +279,23 @@ namespace Xna {
 		}
 	}
 
-	void GraphicsDeviceManager::AddDevices(GraphicsAdapter const& adapter, DisplayMode const& mode, GraphicsDeviceInformation const& baseDeviceInfo, std::vector<GraphicsDeviceInformation>& foundDevices) {
+	void GraphicsDeviceManager::AddDevices(GraphicsAdapter const& adapter, DisplayMode const& mode, GraphicsDeviceInformation const& baseDeviceInfo, std::vector<GraphicsDeviceInformation>& foundDevices) const {
 		auto deviceInformation = baseDeviceInfo;
 
 		if (IsFullScreen())
 		{
-			deviceInformation.PresentationParameters().BackBufferWidth = mode.Width;
-			deviceInformation.PresentationParameters().BackBufferHeight = mode.Height;
+			deviceInformation.PresentationParameters.BackBufferWidth = mode.Width;
+			deviceInformation.PresentationParameters.BackBufferHeight = mode.Height;
 		}
-		else if (impl->useResizedBackBuffer)
+		else if (useResizedBackBuffer)
 		{
-			deviceInformation.PresentationParameters().BackBufferWidth = impl->resizedBackBufferWidth;
-			deviceInformation.PresentationParameters().BackBufferHeight = impl->resizedBackBufferHeight;
+			deviceInformation.PresentationParameters.BackBufferWidth = resizedBackBufferWidth;
+			deviceInformation.PresentationParameters.BackBufferHeight = resizedBackBufferHeight;
 		}
 		else
 		{
-			deviceInformation.PresentationParameters().BackBufferWidth = PreferredBackBufferWidth();
-			deviceInformation.PresentationParameters().BackBufferHeight = PreferredBackBufferHeight();
+			deviceInformation.PresentationParameters.BackBufferWidth = PreferredBackBufferWidth();
+			deviceInformation.PresentationParameters.BackBufferHeight = PreferredBackBufferHeight();
 		}
 
 		if (std::find(foundDevices.begin(), foundDevices.end(), deviceInformation) != foundDevices.end())
@@ -344,55 +304,16 @@ namespace Xna {
 		foundDevices.push_back(deviceInformation);
 	}
 
-	bool GraphicsDeviceManager::EnsureDevicePlatform() {
-		if (impl->isReallyFullScreen)
+	bool GraphicsDeviceManager::EnsureDevicePlatform() const {
+		if (isReallyFullScreen)
 			return false;
 
 		return true;
 	}
 
-	void GraphicsDeviceManager::ValidateGraphicsDeviceInformation(GraphicsDeviceInformation const& devInfo) {
-		auto adapter = devInfo.Adapter();
-		const auto& presentationParameters = devInfo.presentationParameters;
-
-		if (!presentationParameters.IsFullScreen)
-			return;
-
-		if (presentationParameters.BackBufferWidth == 0 || presentationParameters.BackBufferHeight == 0)
-			throw CSharp::ArgumentException("ValidateBackBufferDimsFullScreen");
-
-		bool flag = true;
-		DisplayMode currentDisplayMode = adapter.CurrentDisplayMode();
-		if (currentDisplayMode.Format != presentationParameters.BackBufferFormat
-			&& currentDisplayMode.Width != presentationParameters.BackBufferWidth
-			&& currentDisplayMode.Height != presentationParameters.BackBufferHeight)
-		{
-			flag = false;
-			auto& displayModes = adapter.SupportedDisplayModes();
-
-			for (auto& displayMode : displayModes) {
-				if (displayMode.Format != presentationParameters.BackBufferFormat)
-					continue;
-
-				if (displayMode.Width == presentationParameters.BackBufferWidth
-					&& displayMode.Height == presentationParameters.BackBufferHeight)
-				{
-					flag = true;
-					break;
-				}
-			}
-		}
-
-		if (!flag)
-			throw CSharp::ArgumentException("ValidateBackBufferDimsModeFullScreen");
-	}
-
 	bool GraphicsDeviceInformationComparer::operator()(GraphicsDeviceInformation const& d1, GraphicsDeviceInformation const& d2) const {
-		if (d1.GraphicsProfile() != d2.GraphicsProfile())
-			return d1.GraphicsProfile() < d2.GraphicsProfile();
-
-		const auto presentationParameters1 = d1.presentationParameters;
-		const auto presentationParameters2 = d2.presentationParameters;
+		const auto& presentationParameters1 = d1.PresentationParameters;
+		const auto& presentationParameters2 = d2.PresentationParameters;
 
 		if (presentationParameters1.IsFullScreen != presentationParameters2.IsFullScreen)
 			return graphics->IsFullScreen() == presentationParameters1.IsFullScreen;
@@ -426,9 +347,9 @@ namespace Xna {
 		{
 			if (graphics->PreferredBackBufferWidth() == 0 || graphics->PreferredBackBufferHeight() == 0)
 			{
-				const auto adapter1 = d1.Adapter();
+				const auto& adapter1 = d1.Adapter;
 				num8 = adapter1.CurrentDisplayMode().Width * adapter1.CurrentDisplayMode().Height;
-				const auto adapter2 = d2.Adapter();
+				const auto& adapter2 = d2.Adapter;
 				num9 = adapter2.CurrentDisplayMode().Width * adapter2.CurrentDisplayMode().Height;
 			}
 			else
@@ -445,11 +366,11 @@ namespace Xna {
 		if (num10 != num11)
 			return num10 < num11;
 
-		if (d1.Adapter() != d2.Adapter())
+		if (d1.Adapter != d2.Adapter)
 		{
-			if (d1.Adapter().Description().isDefaultAdapter)
+			if (d1.Adapter.Description().isDefaultAdapter)
 				return true;
-			if (d2.Adapter().Description().isDefaultAdapter)
+			if (d2.Adapter.Description().isDefaultAdapter)
 				return false;
 		}
 

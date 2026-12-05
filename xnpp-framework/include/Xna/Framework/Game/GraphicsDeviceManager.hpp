@@ -2,15 +2,14 @@
 
 #include "GraphicsDeviceInformation.hpp"
 #include "IGraphicsDeviceManager.hpp"
-#include <Xna/CSharp/Exception.hpp>
-#include <Xna/CSharp/TimeSpan.hpp>
 #include "Xna/Framework/Game/Game.hpp"
+#include "Xna/Framework/Game/GameWindow.hpp"
 #include "Xna/Framework/Graphics/Graphics.hpp"
 #include "Xna/Macros/Api.hpp"
 #include <cstdint>
 #include <memory>
-#include <optional>
-#include "Xna/Framework/Game/GameWindow.hpp"
+#include <Xna/CSharp/TimeSpan.hpp>
+#include <array>
 
 namespace Xna {
 	class Game;
@@ -18,211 +17,206 @@ namespace Xna {
 	struct PreparingDeviceSettingsEventArgs : public EventArgs {
 		PreparingDeviceSettingsEventArgs(GraphicsDeviceInformation const& graphicsDeviceInformation)
 			: graphicsDeviceInformation(graphicsDeviceInformation)
-		{
-		}
+		{}
 
 		GraphicsDeviceInformation graphicsDeviceInformation;
 	};
 
 	//Handles the configuration and management of the graphics device.
-	class GraphicsDeviceManager : public IGraphicsDeviceManager, public IGraphicsDeviceService {
+	class XNPP_API GraphicsDeviceManager : public IGraphicsDeviceManager, public IGraphicsDeviceService {
 	public:
-
-		GraphicsDeviceManager() = default;
-
-		~GraphicsDeviceManager() override = default;
+		GraphicsDeviceManager() {
+			events = std::make_shared<Events>();
+		}
 
 		//Creates a new GraphicsDeviceManager and registers it to handle the configuration and management of the graphics device for the specified Game.
-		XNPP_API GraphicsDeviceManager(Game* game);
-		XNPP_API void Initialize() override;
+		GraphicsDeviceManager(Game* game) : game(game) {
+			events = std::make_shared<Events>();
+		}
+
+		~GraphicsDeviceManager() override;
+
+		void Init();
 
 		//Gets the GraphicsDevice associated with the GraphicsDeviceManager.
-		inline Xna::GraphicsDevice* GraphicsDevice() const override { return impl->device.get(); }
-
-		//Gets the graphics profile, which determines the graphics feature set.
-		inline Xna::GraphicsProfile GraphicsProfile() const { return impl->graphicsProfile; }
-
-		//Gets the graphics profile, which determines the graphics feature set.
-		inline void GraphicsProfile(Xna::GraphicsProfile const& value) {
-			impl->graphicsProfile = value;
-			impl->isDeviceDirty = true;
-		}
+		Xna::GraphicsDevice* GraphicsDevice() override { return &device; }
 
 		//Gets or sets a value that indicates whether the device should start in full-screen mode.
-		inline bool IsFullScreen() const { return impl->isFullScreen; }
+		constexpr bool IsFullScreen() const noexcept { return isFullScreen; }
 
 		//Gets or sets a value that indicates whether the device should start in full-screen mode.
-		inline void IsFullScreen(bool value) {
-			impl->isFullScreen = value;
-			impl->isDeviceDirty = true;
+		constexpr void IsFullScreen(bool value) {
+			isFullScreen = value;
+			isDeviceDirty = true;
 		}
 
 		//Gets or sets a value that indicates whether to enable a multisampled back buffer.
-		inline bool PreferMultiSampling() const { return impl->allowMultiSampling; }
+		constexpr bool PreferMultiSampling() const noexcept {
+			return allowMultiSampling;
+		}
 
 		//Gets or sets a value that indicates whether to enable a multisampled back buffer.
-		inline void PreferMultiSampling(bool value) {
-			impl->allowMultiSampling = value;
-			impl->isDeviceDirty = true;
+		constexpr void PreferMultiSampling(bool value) {
+			allowMultiSampling = value;
+			isDeviceDirty = true;
 		}
 
 		//Gets or sets the format of the back buffer.
-		inline SurfaceFormat PreferredBackBufferFormat() const { return impl->backBufferFormat; }
+		constexpr SurfaceFormat PreferredBackBufferFormat() const noexcept { 
+			return backBufferFormat; 
+		}
 
 		//Gets or sets the format of the back buffer.
-		inline void PreferredBackBufferFormat(SurfaceFormat value) {
-			impl->backBufferFormat = value;
-			impl->isDeviceDirty = true;
+		constexpr void PreferredBackBufferFormat(SurfaceFormat value) {
+			backBufferFormat = value;
+			isDeviceDirty = true;
 		}
 
 		//Gets or sets the preferred back-buffer height.
-		inline int32_t PreferredBackBufferHeight() const { return impl->backBufferHeight; }
+		constexpr int32_t PreferredBackBufferHeight() const noexcept {
+			return backBufferHeight; 
+		}
 
 		//Gets or sets the preferred back-buffer height.
-		inline void PreferredBackBufferHeight(int32_t value) {
-			if (value <= 0) throw CSharp::ArgumentOutOfRangeException("value");
-			impl->backBufferHeight = value;
-			impl->useResizedBackBuffer = false;
-			impl->isDeviceDirty = true;
+		constexpr void PreferredBackBufferHeight(int32_t value) noexcept {
+			if (value <= 0)	value = 1;
+
+			backBufferHeight = value;
+			useResizedBackBuffer = false;
+			isDeviceDirty = true;
 		}
 
 		//Gets or sets the preferred back-buffer width.
-		inline int32_t PreferredBackBufferWidth() const { return impl->backBufferWidth; }
+		constexpr int32_t PreferredBackBufferWidth() const noexcept { return backBufferWidth; }
 
 		//Gets or sets the preferred back-buffer width.
-		inline void PreferredBackBufferWidth(int32_t value) const {
-			if (value <= 0) throw CSharp::ArgumentOutOfRangeException("value");
-			impl->backBufferWidth = value;
-			impl->useResizedBackBuffer = false;
-			impl->isDeviceDirty = true;
+		constexpr void PreferredBackBufferWidth(int32_t value) noexcept {
+			if (value <= 0)
+				value = 1;
+
+			backBufferWidth = value;
+			useResizedBackBuffer = false;
+			isDeviceDirty = true;
 		}
 
 		//Gets or sets the format of the depth stencil.
-		inline DepthFormat PreferredDepthStencilFormat() const { return impl->depthStencilFormat; }
+		constexpr DepthFormat PreferredDepthStencilFormat() const noexcept { 
+			return depthStencilFormat; 
+		}
 
 		//Gets or sets the format of the depth stencil.
-		inline void PreferredDepthStencilFormat(DepthFormat value) const {
-			impl->depthStencilFormat = value;
-			impl->isDeviceDirty = true;
+		constexpr void PreferredDepthStencilFormat(DepthFormat value) noexcept {
+			depthStencilFormat = value;
+			isDeviceDirty = true;
 		}
 
 		//Gets or sets the display orientations that are available if automatic rotation and scaling is enabled.
-		inline DisplayOrientation SupportedOrientations() const { return impl->supportedOrientations; }
+		constexpr DisplayOrientation SupportedOrientations() const noexcept { 
+			return supportedOrientations; 
+		}
 
 		//Gets or sets the display orientations that are available if automatic rotation and scaling is enabled.
-		inline void SupportedOrientations(DisplayOrientation value) {
-			impl->supportedOrientations = value;
-			impl->isDeviceDirty = true;
+		constexpr void SupportedOrientations(DisplayOrientation value) noexcept{
+			supportedOrientations = value;
+			isDeviceDirty = true;
 		}
 
 		//Gets or sets a value that indicates whether to sync to the vertical trace (vsync) when presenting the back buffer.		
-		inline bool SynchronizeWithVerticalRetrace() const { { return impl->synchronizeWithVerticalRetrace; } }
+		constexpr bool SynchronizeWithVerticalRetrace() const { 
+			return synchronizeWithVerticalRetrace; 
+		}
+		
 		//Gets or sets a value that indicates whether to sync to the vertical trace (vsync) when presenting the back buffer.
-		inline void SynchronizeWithVerticalRetrace(bool value) {
-			impl->synchronizeWithVerticalRetrace = value;
-			impl->isDeviceDirty = true;
+		constexpr void SynchronizeWithVerticalRetrace(bool value) noexcept {
+			synchronizeWithVerticalRetrace = value;
+			isDeviceDirty = true;
 		}
 
 		//Applies any changes to device-related properties, changing the graphics device as necessary.
-		XNPP_API void ApplyChanges();
+		void ApplyChanges();
 		//Toggles between full screen and windowed mode.
-		XNPP_API void ToggleFullScreen();
+		void ToggleFullScreen();
 
-		inline IEvent<EventArgs>& DeviceCreated() const override { return impl->deviceCreated; }
-		inline IEvent<EventArgs>& DeviceResetting() const override { return impl->deviceResetting; }
-		inline IEvent<EventArgs>& DeviceReset() const override { return impl->deviceReset; }
-		inline IEvent<EventArgs>& DeviceDisposing() const override { return impl->deviceDisposing; }
-		inline IEvent<PreparingDeviceSettingsEventArgs>& PreparingDeviceSettings() const { return impl->preparingDeviceSettings; }
+		IEvent<EventArgs>& DeviceCreated() override { return events->deviceCreated; }
+		IEvent<EventArgs>& DeviceReset() override { return events->deviceReset; }		
+		IEvent<PreparingDeviceSettingsEventArgs>& PreparingDeviceSettings() const { return events->preparingDeviceSettings; }
 
 		//Specifies the default minimum back-buffer height.
 		static constexpr int DefaultBackBufferHeight = 480;
 		//Specifies the default minimum back-buffer width.
 		static constexpr int DefaultBackBufferWidth = 800;
 
-		inline GraphicsDeviceManager(std::nullptr_t) { impl = nullptr; }
-		inline bool operator==(GraphicsDeviceManager const& other) const noexcept { return impl == other.impl; }
-		inline bool operator==(std::nullptr_t) const noexcept { return impl == nullptr; }
-		inline explicit operator bool() const noexcept { return impl != nullptr; }
+	protected:		
+		GraphicsDeviceInformation FindBestDevice(bool anySuitableDevice);
+		void RankDevices(std::vector<GraphicsDeviceInformation>& foundDevices);
+		void OnDeviceCreated(void* sender, EventArgs e) const;
+		void OnDeviceDisposing(void* sender, EventArgs e);
+		void OnDeviceReset(void* sender, EventArgs e) const;
+		void OnDeviceResetting(void* sender, EventArgs e);
+		void OnPreparingDeviceSettings(void* sender, PreparingDeviceSettingsEventArgs const& e) const;
 
-	protected:
-		//Determines whether the given GraphicsDeviceInformation is compatible with the existing graphics device.
-		XNPP_API bool CanResetDevice(GraphicsDeviceInformation const& newDeviceInfo);
-		//Finds the best device configuration that is compatible with the current device preferences.
-		XNPP_API GraphicsDeviceInformation FindBestDevice(bool anySuitableDevice);
-		//Ranks the given list of devices that satisfy the given preferences.
-		XNPP_API void RankDevices(std::vector<GraphicsDeviceInformation>& foundDevices);
+		virtual void CreateDevice() override { ChangeDevice(true); };
+		virtual bool BeginDraw() override;
+		virtual void EndDraw() override;
 
-		XNPP_API void OnDeviceCreated(void* sender, EventArgs const& e);
-		XNPP_API void OnDeviceDisposing(void* sender, EventArgs const& e);
-		XNPP_API void OnDeviceReset(void* sender, EventArgs const& e);
-		XNPP_API void OnDeviceResetting(void* sender, EventArgs const& e);
-		XNPP_API void OnPreparingDeviceSettings(void* sender, PreparingDeviceSettingsEventArgs const& e);
-
-	private:
-		void GameWindowScreenDeviceNameChanged(void* sender, EventArgs const& e);
-		void GameWindowClientSizeChanged(void* sender, EventArgs const& e);
-		void GameWindowOrientationChanged(void* sender, EventArgs const& e);
+	private:		
+		void GameWindowClientSizeChanged(void* sender, EventArgs e);
+		void GameWindowOrientationChanged(void* sender, EventArgs e);
 
 		bool EnsureDevice();
 		void CreateDevice(GraphicsDeviceInformation& newInfo);
-		XNPP_API void ChangeDevice(bool forceCreate);
-		void MassagePresentParameters(PresentationParameters& pp);
-		static void ConfigureTouchInput(PresentationParameters const& pp);
-
-		void HandleDisposing(void* sender, EventArgs const& e);
-		void HandleDeviceLost(void* sender, EventArgs const& e);
-		void HandleDeviceReset(void* sender, EventArgs const& e);
-		void HandleDeviceResetting(void* sender, EventArgs const& e);
-		Xna::GraphicsProfile ReadDefaultGraphicsProfile();
+		void ChangeDevice(bool forceCreate);
+		void MassagePresentParameters(PresentationParameters& pp) const;
+		
+		void HandleDeviceReset(void* sender, EventArgs e);
 		void RankDevicesPlatform(std::vector<GraphicsDeviceInformation>& foundDevices);
 		GraphicsDeviceInformation FindBestPlatformDevice(bool anySuitableDevice);
 		void AddDevices(bool anySuitableDevice, std::vector<GraphicsDeviceInformation>& foundDevices);
-		void AddDevices(GraphicsAdapter const& adapter, DisplayMode const& mode, GraphicsDeviceInformation const& baseDeviceInfo, std::vector<GraphicsDeviceInformation>& foundDevices);
-		bool EnsureDevicePlatform();
-		void ValidateGraphicsDeviceInformation(GraphicsDeviceInformation const& devInfo);
+		void AddDevices(GraphicsAdapter const& adapter, DisplayMode const& mode, GraphicsDeviceInformation const& baseDeviceInfo, std::vector<GraphicsDeviceInformation>& foundDevices) const;
+		bool EnsureDevicePlatform() const;		
 
 	public:
-		inline virtual void CreateDevice() override { ChangeDevice(true); };
-		XNPP_API virtual bool BeginDraw() override;
-		XNPP_API virtual void EndDraw() override;
+		bool beginDrawOk{ false };
+		bool isInitialized{ false };
+		bool isReallyFullScreen{ false };
+		bool isDeviceDirty{ false };
+		bool inDeviceTransition{ false };
+		bool synchronizeWithVerticalRetrace{ true };
+		bool isFullScreen{ false };
+		bool allowMultiSampling{ false };
+		bool useResizedBackBuffer{ false };
 
-	public:
-		struct Implementation {
-			TimeSpan deviceLostSleepTime{ 50 };
-			Game* game;
-			bool isReallyFullScreen{ false };
-			bool isDeviceDirty{ false };
-			bool inDeviceTransition{ false };
-			std::unique_ptr<Xna::GraphicsDevice> device;
-			bool synchronizeWithVerticalRetrace{ true };
-			bool isFullScreen{ false };
-			Xna::GraphicsProfile graphicsProfile{};
-			SurfaceFormat backBufferFormat{ SurfaceFormat::Color };
-			DepthFormat depthStencilFormat{ DepthFormat::Depth24 };
-			int32_t backBufferWidth{ DefaultBackBufferWidth };
-			int32_t backBufferHeight{ DefaultBackBufferHeight };
-			bool allowMultiSampling{ false };
-			DisplayOrientation supportedOrientations{ DisplayOrientation::Default };
-			DisplayOrientation currentWindowOrientation{ DisplayOrientation::Default };
-			int32_t resizedBackBufferWidth{ 0 };
-			int32_t resizedBackBufferHeight{ 0 };
-			bool useResizedBackBuffer{ false };
+		int32_t backBufferWidth{ DefaultBackBufferWidth };
+		int32_t backBufferHeight{ DefaultBackBufferHeight };
+		int32_t resizedBackBufferWidth{ 0 };
+		int32_t resizedBackBufferHeight{ 0 };
+
+		TimeSpan deviceLostSleepTime{ 50 };
+		Game* game;
+		Xna::GraphicsDevice device{};
+		SurfaceFormat backBufferFormat{ SurfaceFormat::Color };
+		DepthFormat depthStencilFormat{ DepthFormat::Depth24 };
+
+		DisplayOrientation supportedOrientations{ DisplayOrientation::Default };
+		DisplayOrientation currentWindowOrientation{ DisplayOrientation::Default };
+
+		struct Events {
 			Event<EventArgs> deviceCreated;
-			Event<EventArgs> deviceResetting;
 			Event<EventArgs> deviceReset;
-			Event<EventArgs> deviceDisposing;
 			Event<PreparingDeviceSettingsEventArgs> preparingDeviceSettings;
-			bool beginDrawOk{ false };
-			bool isInitialized{ false };
 		};
 
-		std::shared_ptr<Implementation> impl;		
+		std::shared_ptr<Events> events;
+		
+		//0 - Window::ClientSizeChanged
+		//1 - Window::OrientationChangedToken
+		std::array<int, 2> eventTokens;
 	};
 
 	struct GraphicsDeviceInformationComparer {
 		GraphicsDeviceManager* graphics;
 
-		GraphicsDeviceInformationComparer(GraphicsDeviceManager* graphicsComponent) : graphics(graphicsComponent){}
+		GraphicsDeviceInformationComparer(GraphicsDeviceManager* graphicsComponent) : graphics(graphicsComponent) {}
 
 		XNPP_API bool operator()(GraphicsDeviceInformation const& d1, GraphicsDeviceInformation const& d2) const;
 

@@ -1280,7 +1280,7 @@ namespace Xna {
 		//Gets or sets the maximum rate at which the swap chain's back buffers can be presented to the front buffer.
 		Xna::PresentationInterval PresentationInterval{ Xna::PresentationInterval::Default };
 		//Gets or sets the depth stencil data format.
-		DepthFormat DepthStencilFormat{ DepthFormat::None };
+		DepthFormat DepthStencilFormat{ DepthFormat::None };		
 
 		constexpr bool operator==(const PresentationParameters& other) const noexcept = default;
 	};
@@ -2167,17 +2167,12 @@ namespace Xna {
 	public:
 		virtual ~IGraphicsDeviceService() = default;
 
-		//Retrieves a graphcs device.
-		virtual Xna::GraphicsDevice* GraphicsDevice() const = 0;
-
+		//Retrieves a graphics device.
+		virtual Xna::GraphicsDevice* GraphicsDevice() = 0;
 		//The event that occurs when a graphics device is created.
-		virtual IEvent<EventArgs>& DeviceCreated() const = 0;
-		//The event that occurs when a graphics device is in the process of resetting.
-		virtual IEvent<EventArgs>& DeviceResetting() const = 0;
+		virtual IEvent<EventArgs>& DeviceCreated() = 0;
 		//The event that occurs when a graphics device is reset.
-		virtual IEvent<EventArgs>& DeviceReset() const = 0;
-		//The event that occurs when a graphics device is disposing.
-		virtual IEvent<EventArgs>& DeviceDisposing() const = 0;
+		virtual IEvent<EventArgs>& DeviceReset() = 0;		
 	};
 }
 
@@ -2218,9 +2213,17 @@ namespace Xna {
 	}
 
 	//Performs primitive-based rendering, creates resources, handles system-level variables, and creates shaders.
-	class XNPP_API GraphicsDevice {
+	class XNPP_API GraphicsDevice final {
 	public:
-		GraphicsDevice() = default;
+		GraphicsDevice() = default;		
+
+		void Dispose() {
+			m_impl = nullptr;
+		}
+
+		bool IsDisposed() const {			
+			return m_impl == nullptr;
+		}
 
 		// Creates an instance of this object.
 		GraphicsDevice(PresentationParameters const& presentationParameters);
@@ -2415,7 +2418,8 @@ namespace Xna {
 
 		struct Impl;
 		GraphicsDevice(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
-	
+
+		const Impl* GetImpl() const noexcept { return m_impl.get(); }
 private:
 		void InternalDrawUserPrimitives(
 			PrimitiveType primitiveType,

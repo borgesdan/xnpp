@@ -10,26 +10,10 @@ namespace Xna {
 		GraphicsDeviceInformation() = default;
 
 		//Specifies which graphics adapter to create the device on.
-		GraphicsAdapter Adapter() const { return *adapter; }
-		//Specifies which graphics adapter to create the device on.
-		void Adapter(GraphicsAdapter const& value) { adapter = value; }
-		//Gets the graphics profile, which determines the graphics feature set.
-		Xna::GraphicsProfile GraphicsProfile() const { return profile; }
-		//Gets the graphics profile, which determines the graphics feature set.
-		void GraphicsProfile(Xna::GraphicsProfile const& value) { profile = value; }
+		GraphicsAdapter Adapter;
 		//Specifies the presentation parameters to use when creating a graphics device.
-		Xna::PresentationParameters& PresentationParameters() { return presentationParameters; } //TODO: precisa retorna uma referência?
-		//Specifies the presentation parameters to use when creating a graphics device.
-		void PresentationParameters(Xna::PresentationParameters const& value) { presentationParameters = value; }
+		Xna::PresentationParameters PresentationParameters;
 
 		bool operator==(const GraphicsDeviceInformation& other) const noexcept = default;
-
-	private:
-		std::optional<GraphicsAdapter> adapter;
-		Xna::GraphicsProfile profile{};
-		Xna::PresentationParameters presentationParameters{};	
-
-		friend class GraphicsDeviceManager;
-		friend struct GraphicsDeviceInformationComparer;
 	};
 }
