@@ -15,11 +15,11 @@ namespace Xna {
 	class Game;
 
 	struct PreparingDeviceSettingsEventArgs : public EventArgs {
-		PreparingDeviceSettingsEventArgs(GraphicsDeviceInformation const& graphicsDeviceInformation)
+		PreparingDeviceSettingsEventArgs(GraphicsDeviceInformation* graphicsDeviceInformation)
 			: graphicsDeviceInformation(graphicsDeviceInformation)
 		{}
 
-		GraphicsDeviceInformation graphicsDeviceInformation;
+		GraphicsDeviceInformation* graphicsDeviceInformation;
 	};
 
 	//Handles the configuration and management of the graphics device.

@@ -114,7 +114,7 @@ namespace Xna {
 
 		device.Dispose();
 
-		OnPreparingDeviceSettings(this, PreparingDeviceSettingsEventArgs(newInfo));
+		OnPreparingDeviceSettings(this, PreparingDeviceSettingsEventArgs(&newInfo));
 		MassagePresentParameters(newInfo.PresentationParameters);
 
 		device = Xna::GraphicsDevice(newInfo.PresentationParameters);
@@ -139,7 +139,7 @@ namespace Xna {
 		bool createFlag = true;
 
 		if (!forceCreate && device.GetImpl()) {
-			OnPreparingDeviceSettings(this, PreparingDeviceSettingsEventArgs(bestDevice));
+			OnPreparingDeviceSettings(this, PreparingDeviceSettingsEventArgs(&bestDevice));
 
 			MassagePresentParameters(bestDevice.PresentationParameters);
 			device.Reset(bestDevice.PresentationParameters);
@@ -255,7 +255,7 @@ namespace Xna {
 		for (auto& adapter : adapters) {
 			auto baseDeviceInfo = GraphicsDeviceInformation();
 
-			baseDeviceInfo.Adapter = *adapter;
+			baseDeviceInfo.Adapter = adapter;
 			baseDeviceInfo.PresentationParameters.DeviceWindowHandle = handle;
 			baseDeviceInfo.PresentationParameters.DeviceDisplayHandle = displayHandle;
 			baseDeviceInfo.PresentationParameters.MultiSampleCount = 0;
@@ -347,10 +347,10 @@ namespace Xna {
 		{
 			if (graphics->PreferredBackBufferWidth() == 0 || graphics->PreferredBackBufferHeight() == 0)
 			{
-				const auto& adapter1 = d1.Adapter;
-				num8 = adapter1.CurrentDisplayMode().Width * adapter1.CurrentDisplayMode().Height;
+				const auto adapter1 = d1.Adapter;
+				num8 = adapter1->CurrentDisplayMode().Width * adapter1->CurrentDisplayMode().Height;
 				const auto& adapter2 = d2.Adapter;
-				num9 = adapter2.CurrentDisplayMode().Width * adapter2.CurrentDisplayMode().Height;
+				num9 = adapter2->CurrentDisplayMode().Width * adapter2->CurrentDisplayMode().Height;
 			}
 			else
 				num8 = num9 = graphics->PreferredBackBufferWidth() * graphics->PreferredBackBufferHeight();
@@ -368,9 +368,9 @@ namespace Xna {
 
 		if (d1.Adapter != d2.Adapter)
 		{
-			if (d1.Adapter.Description().isDefaultAdapter)
+			if (d1.Adapter->Description().isDefaultAdapter)
 				return true;
-			if (d2.Adapter.Description().isDefaultAdapter)
+			if (d2.Adapter->Description().isDefaultAdapter)
 				return false;
 		}
 

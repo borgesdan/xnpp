@@ -10,7 +10,7 @@ namespace Xna {
 		GraphicsDeviceInformation() = default;
 
 		//Specifies which graphics adapter to create the device on.
-		GraphicsAdapter Adapter;
+		GraphicsAdapter* Adapter;
 		//Specifies the presentation parameters to use when creating a graphics device.
 		Xna::PresentationParameters PresentationParameters;
 
