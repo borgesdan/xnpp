@@ -1,7 +1,6 @@
 #include <Xna/Framework/Content/Content.hpp>
 #include <Xna/Framework/Game/Game.hpp>
 #include <Xna/Framework/Game/GraphicsDeviceManager.hpp>
-#include <Xna/Framework/Game/IGraphicsDeviceManager.hpp>
 #include <Xna/Framework/Graphics/Graphics.hpp>
 #include <Xna/Internal/App.hpp>
 #include "../../../pch.hpp"

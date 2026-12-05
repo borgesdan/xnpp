@@ -1,9 +1,7 @@
 #pragma once
 
-#include "GraphicsDeviceInformation.hpp"
-#include "IGraphicsDeviceManager.hpp"
 #include "Xna/Framework/Game/Game.hpp"
-#include "Xna/Framework/Graphics/Graphics.hpp"
+#include <Xna/Framework/Graphics/Graphics.hpp>
 #include "Xna/Macros/Api.hpp"
 #include <cstdint>
 #include <memory>
@@ -12,6 +10,32 @@
 
 namespace Xna {
 	class Game;
+
+	//Holds the settings for creating a graphics device on Windows.
+	class GraphicsDeviceInformation {
+	public:
+		//Initializes a new instance of this class.
+		GraphicsDeviceInformation() = default;
+
+		//Specifies which graphics adapter to create the device on.
+		GraphicsAdapter* Adapter;
+		//Specifies the presentation parameters to use when creating a graphics device.
+		Xna::PresentationParameters PresentationParameters;
+
+		bool operator==(const GraphicsDeviceInformation& other) const noexcept = default;
+	};
+
+	//Defines the interface for an object that manages a GraphicsDevice.
+	class IGraphicsDeviceManager {
+	public:
+		virtual ~IGraphicsDeviceManager() = default;
+		//Called to ensure that the device manager has created a valid device.
+		virtual void CreateDevice() = 0;
+		//Starts the drawing of a frame.
+		virtual bool BeginDraw() = 0;
+		//Called by the game at the end of drawing; presents the final rendering.
+		virtual void EndDraw() = 0;
+	};
 
 	struct PreparingDeviceSettingsEventArgs : public EventArgs {
 		PreparingDeviceSettingsEventArgs(GraphicsDeviceInformation* graphicsDeviceInformation)
