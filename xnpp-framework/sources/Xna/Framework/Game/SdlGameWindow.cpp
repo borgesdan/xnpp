@@ -116,7 +116,7 @@ namespace Xna {
 		XNPP_CORE_ASSERT(result, SDL_GetError());
 
 		if (Width() != w || Height() != h)
-			result = SDL_SetWindowSize(window, w, h);
+			result = SDL_SetWindowSize(window, Width(), Height());
 
 		XNPP_CORE_ASSERT(result, SDL_GetError());
 
@@ -126,6 +126,8 @@ namespace Xna {
 			result = SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 
 		XNPP_CORE_ASSERT(result, SDL_GetError());
+		
+		SDL_GetWindowSize(window, &w, &h);
 
 		UpdateSize(w, h);
 

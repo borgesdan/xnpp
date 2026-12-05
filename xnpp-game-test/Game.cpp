@@ -51,7 +51,7 @@ public:
 		graphics.GraphicsDevice()->Clear(Color::CornflowerBlue());
 
 		spriteBatch.Begin();
-		spriteBatch.Draw(blocks, Vector2::Zero(), Color::White());
+		spriteBatch.Draw(blocks, Vector2(0,0), Color::White());
 		spriteBatch.End();
 
 		base::Draw(gameTime);
@@ -70,9 +70,11 @@ private:
 int main()
 {
 	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_CHECK_ALWAYS_DF);
-
-	auto game1 = Game1();
-	game1.Run();
+	{
+		auto game1 = Game1();
+		game1.Run();
+	}
+	
 	//game1 = nullptr;
 
 	return 0;
