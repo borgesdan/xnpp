@@ -7,15 +7,19 @@
 
 namespace Xna {
 	GraphicsDeviceManager::~GraphicsDeviceManager() {
-		game->Window()->ClientSizeChanged().Remove(eventTokens[0]);
-		game->Window()->OrientationChanged().Remove(eventTokens[1]);
-		
-		game->Services()->RemoveService<IGraphicsDeviceManager>();
-		game->Services()->RemoveService<IGraphicsDeviceService>();
+		auto window = game->Window();
 
-		XNPP_ENGINE_INFO("GraphicsDeviceManager destruido.");
-		XNPP_ENGINE_INFO("->x[E]: removidos eventos se adicionado.");
-		XNPP_ENGINE_INFO("->x[S]: removidos servicos se adicionado.");
+		if (window) {
+			window->ClientSizeChanged().Remove(eventTokens[0]);
+			window->OrientationChanged().Remove(eventTokens[1]);
+		}
+
+		auto services = game->Services();
+
+		if (services) {
+			services->RemoveService<IGraphicsDeviceManager>();
+			services->RemoveService<IGraphicsDeviceService>();
+		}
 	}
 
 	void GraphicsDeviceManager::Init() {

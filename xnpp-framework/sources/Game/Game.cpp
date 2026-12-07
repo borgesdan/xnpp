@@ -81,3 +81,61 @@ namespace Xna {
 	IEvent<EventArgs>& GameWindow::Suspend() { return m_impl->m_suspend; }
 	IEvent<EventArgs>& GameWindow::Resume() { return m_impl->m_resume; }	
 }
+
+namespace Xna {
+	GameHost::GameHost() {
+		m_impl = std::make_shared<SdlGameHostImpl>();
+	}
+
+	void GameHost::Tick() {
+		m_impl->Tick();
+	}
+
+	void GameHost::Run() {
+		m_impl->Run();
+	}
+
+	void GameHost::RunOneFrame() {
+		m_impl->RunOneFrame();
+	}
+
+	void GameHost::StartGameLoop() {
+		m_impl->StartGameLoop();
+	}
+
+	void GameHost::Exit() {
+		m_impl->Exit();
+	}
+
+	bool GameHost::ExitRequested() const {
+		return m_impl->m_exitRequested;
+	}
+
+	GameWindow* GameHost::Window() const {
+		return &m_impl->m_window;
+	}
+
+	IEvent<EventArgs>& GameHost::Suspend() {
+		return m_impl->m_suspend;
+	}
+
+	IEvent<EventArgs>& GameHost::Resume() {
+		return m_impl->m_resume;
+	}
+
+	IEvent<EventArgs>& GameHost::Activated() {
+		return m_impl->m_activated;
+	}
+
+	IEvent<EventArgs>& GameHost::Deactivated() {
+		return m_impl->m_deactivated;
+	}
+
+	IEvent<EventArgs>& GameHost::Idle() {
+		return m_impl->m_idle;
+	}
+
+	IEvent<EventArgs>& GameHost::Exiting() {
+		return m_impl->m_exiting;
+	}
+}

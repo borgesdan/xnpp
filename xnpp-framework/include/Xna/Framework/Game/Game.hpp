@@ -251,7 +251,7 @@ namespace Xna {
 		//Gets the display handle to the system window.
 		intptr_t DisplayHandle() const;
 		//Gets the current display orientation, which reflects the physical orientation of the phone in the user's hand.
-		DisplayOrientation CurrentOrientation() const;		
+		DisplayOrientation CurrentOrientation() const;
 		GameWindowStyle GetStyle() const;
 
 		void Tick();
@@ -289,57 +289,29 @@ namespace Xna {
 namespace Xna {
 	class GameHost {
 	public:
-		virtual ~GameHost() = default;
-		virtual void Tick() = 0;
-		virtual GameWindow* Window() const noexcept = 0;
-		virtual void Run() {
-			XNPP_CORE_ASSERT(!doneRun, "A função Run já foi chamada anteriormente.");
-			XNPP_ENGINE_INFO("Executando Host.");
+		GameHost();
+		~GameHost() = default;
 
-			Window()->Activated().Add([this](void* sender, EventArgs args) { OnActivated();	});
-			Window()->Deactivated().Add([this](void* sender, EventArgs args) { OnDeactivated(); });
+		void Tick();
+		void Run();
+		void RunOneFrame();
+		void StartGameLoop();
+		void Exit();
+		bool ExitRequested() const;
 
-			Window()->Create();
+		GameWindow* Window() const;
 
-			Tick();
+		IEvent<EventArgs>& Suspend();
+		IEvent<EventArgs>& Resume();
+		IEvent<EventArgs>& Activated();
+		IEvent<EventArgs>& Deactivated();
+		IEvent<EventArgs>& Idle();
+		IEvent<EventArgs>& Exiting();
 
-			doneRun = true;
-			OnExiting();
-		}
-
-		virtual void RunOneFrame() {
-			Window()->Tick();
-			OnIdle();
-		}
-
-		virtual void StartGameLoop() {}
-		virtual void Exit() noexcept { exitRequested = true; }
-
-		[[nodiscard]] IEvent<EventArgs>& Suspend() noexcept { return suspend; }
-		[[nodiscard]] IEvent<EventArgs>& Resume() noexcept { return resume; }
-		[[nodiscard]] IEvent<EventArgs>& Activated() noexcept { return activated; }
-		[[nodiscard]] IEvent<EventArgs>& Deactivated() noexcept { return deactivated; }
-		[[nodiscard]] IEvent<EventArgs>& Idle() noexcept { return idle; }
-		[[nodiscard]] IEvent<EventArgs>& Exiting() noexcept { return exiting; }
-
-	protected:
-		virtual void OnSuspend() { suspend.Invoke(this, EventArgs::Empty()); }
-		virtual void OnResume() { resume.Invoke(this, EventArgs::Empty()); }
-		virtual void OnActivated() { activated.Invoke(this, EventArgs::Empty()); }
-		virtual void OnDeactivated() { deactivated.Invoke(this, EventArgs::Empty()); }
-		virtual void OnIdle() { idle.Invoke(this, EventArgs::Empty()); }
-		virtual void OnExiting() { exiting.Invoke(this, EventArgs::Empty()); }
-		[[nodiscard]] bool ExitRequested() const noexcept { return exitRequested; }
-
+	public:
+		struct Impl;
 	private:
-		Event<EventArgs> suspend;
-		Event<EventArgs> resume;
-		Event<EventArgs> activated;
-		Event<EventArgs> deactivated;
-		Event<EventArgs> idle;
-		Event<EventArgs> exiting;
-		bool exitRequested{ false };
-		bool doneRun{ false };
+		std::shared_ptr<Impl> m_impl;
 	};
 }
 

@@ -6,7 +6,6 @@
 #include "../../../pch.hpp"
 #include <Xna/Macros/CoreAssert.hpp>
 #include <Xna/CSharp/Exception.hpp>
-#include "SdlGameHost.hpp"
 
 //////////////////////////////////////////////////////////////////
 // GAME CLOCK													//
@@ -211,7 +210,7 @@ namespace Xna {
 		impl = std::make_unique<Implementation>();
 		impl->gameServices = std::make_unique<GameServiceContainer>();
 		impl->content = std::make_unique<ContentManager>(impl->gameServices.get());
-		impl->host = std::make_unique<SdlGameHost>();
+		impl->host = std::make_unique<GameHost>();
 	}
 
 	Game::~Game() {

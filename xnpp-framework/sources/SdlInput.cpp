@@ -1,5 +1,5 @@
 #include "SdlInput.hpp"
-#include "Xna/Framework/Game/SdlGameHost.hpp"
+#include "Xna/Framework/Game/Game.hpp"
 #include "Game/SdlGame.hpp"
 #include "pch.hpp"
 
@@ -253,7 +253,7 @@ namespace Xna {
 		state.XButton2 = Convert(flags & SDL_BUTTON_X2MASK);
 		state.X = static_cast<int32_t>(posX);
 		state.Y = static_cast<int32_t>(posY);
-		state.ScroolWheelValue = SdlGameHost::MouseWheelAccumulator;
+		state.ScroolWheelValue = SdlGameHostImpl::SMouseWheelAccumulator;
 
 		return state;
 	}

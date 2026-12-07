@@ -27,3 +27,11 @@ namespace Xna {
 		static SDL_Window* SCurrentWindow;
 	};
 }
+
+namespace Xna {
+	struct SdlGameHostImpl : public GameHost::Impl {
+		void Tick() override;
+		
+		static int SMouseWheelAccumulator;
+	};
+}
