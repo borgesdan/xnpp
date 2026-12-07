@@ -1,11 +1,13 @@
 ﻿# Includes directory
 set(PROJECT_INCLUDES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
-set(XNPP_FRAMEWORK_SRC          
-    "sources/Xna/Framework/Game/Game.cpp"    
-    "sources/Xna/Framework/Game/GraphicsDeviceManager.cpp"
-    "sources/Xna/Framework/Game/GameComponentCollection.cpp" 
-    "sources/Xna/Framework/Graphics/GraphicsContentHelper.cpp"
+set(XNPP_FRAMEWORK_SRC        
+    "sources/Game/GraphicsDeviceManager.cpp"     
+    "sources/Game/SdlGame.cpp"
+    "sources/Game/Game.cpp"
+    "sources/Graphics/BgfxGraphics.cpp"
+    "sources/Graphics/Graphics.cpp"
+    
     "sources/App.cpp"
     "sources/IO.cpp"
     "sources/TitleContainer.cpp"
@@ -13,11 +15,7 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Content.cpp"        
     "sources/MaAudioEngine.cpp" 
     "sources/Media.cpp"
-    "sources/SdlInput.cpp"
-    "sources/Graphics/BgfxGraphics.cpp"
-    "sources/Graphics/Graphics.cpp"
-    "sources/Game/SdlGame.cpp"
-    "sources/Game/Game.cpp")
+    "sources/SdlInput.cpp")
 
 add_library(xnpp
         ${XNPP_FRAMEWORK_SRC}

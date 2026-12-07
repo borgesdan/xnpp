@@ -3,12 +3,12 @@
 #include "pch.hpp"
 #include "TitleContainer.hpp"
 #include "TitleLocation.hpp"
-#include "Xna/Framework/Graphics/GraphicsContentHelper.hpp"
 #include <Xna/CSharp/Path.hpp>
 #include <Xna/Framework/Audio/Audio.hpp>
 #include <Xna/Framework/Content/Content.hpp>
 #include <Xna/Internal/App.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 
 //////////////////////////////////////////////////////////////////
 // CONTENT MANAGER												//
@@ -486,8 +486,12 @@ namespace Xna {
 		const auto height = input.ReadInt32();
 		const auto num1 = input.ReadInt32();
 
-		auto gr = GraphicsContentHelper::GraphicsDeviceFromContentReader(input);
-		auto texture2D = Texture2D(gr, width, height, num1 > 1, format);
+		auto iGraphicsDevice = input.ContentManager()->ServiceProvider()->GetService<IGraphicsDeviceService>();
+		auto graphicsDevice = iGraphicsDevice->GraphicsDevice();
+		
+		XNPP_CORE_ASSERT(graphicsDevice, "Graphics device is null.");
+
+		auto texture2D = Texture2D(*graphicsDevice, width, height, num1 > 1, format);
 
 		for (size_t level = 0; level < num1; ++level)
 		{
