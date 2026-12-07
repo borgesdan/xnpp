@@ -14,6 +14,12 @@ public:
 		Content()->RootDirectory("Content");
 	}	
 
+	~Game1() override {
+		blocks = {};
+		spriteBatch = {};
+		graphics = {};
+	}
+
 	void BeginRun() override {
 		graphics.Init();
 	}
@@ -56,11 +62,11 @@ public:
 	}
 
 private:
-	Xna::SpriteBatch spriteBatch{};
-	Xna::GraphicsDeviceManager graphics{};
 	KeyboardState oldState{};
 	KeyboardState curState{};
 
+	Xna::GraphicsDeviceManager graphics{};
+	Xna::SpriteBatch spriteBatch{};
 	Texture2D blocks{nullptr};
 };
 

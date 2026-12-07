@@ -1,5 +1,5 @@
 #pragma once
-#include "SdlGameWindow.hpp"
+#include <Xna/Framework/Game/Game.hpp>
 #include <memory>
 #include <SDL3/SDL.h>
 #include <Xna/Framework/Game/Game.hpp>
@@ -8,7 +8,7 @@
 namespace Xna {
 	struct SdlGameHost final : public GameHost {
 		SdlGameHost() {
-			gameWindow = std::make_unique<SdlGameWindow>();
+			gameWindow = std::make_unique<GameWindow>();
 		}
 
 		~SdlGameHost() override = default;

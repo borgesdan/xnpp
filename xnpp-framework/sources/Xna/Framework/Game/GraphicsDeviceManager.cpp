@@ -5,24 +5,6 @@
 #include <Xna/Macros/CoreAssert.hpp>
 #include <cmath>
 
-//Helpers
-namespace Xna {
-	static DisplayOrientation ChooseOrientation(DisplayOrientation orientation, int32_t width, int32_t height, bool allowLandscapeLeftAndRight) {
-		if (((int)orientation & ((int)DisplayOrientation::LandscapeLeft | (int)DisplayOrientation::LandscapeRight | (int)DisplayOrientation::Portrait)) != 0)
-			return orientation;
-
-		if (width > height) {
-			if (allowLandscapeLeftAndRight) {
-				return static_cast<DisplayOrientation>((int)DisplayOrientation::LandscapeLeft | (int)DisplayOrientation::LandscapeRight);
-			}
-
-			return DisplayOrientation::LandscapeLeft;
-		}
-
-		return DisplayOrientation::Portrait;
-	}
-}
-
 namespace Xna {
 	GraphicsDeviceManager::~GraphicsDeviceManager() {
 		game->Window()->ClientSizeChanged().Remove(eventTokens[0]);
@@ -124,15 +106,11 @@ namespace Xna {
 		inDeviceTransition = true;
 
 		const auto preferredBbWidth = PreferredBackBufferWidth();
-		const auto preferredBbHeight = PreferredBackBufferHeight();
-
-		auto orientation = ChooseOrientation(supportedOrientations, preferredBbWidth, preferredBbHeight, true);
-
-		auto window = game->Window();
-		window->SetSupportedOrientations(orientation);
+		const auto preferredBbHeight = PreferredBackBufferHeight();		
 
 		auto bestDevice = FindBestDevice(forceCreate);
-		window->BeginScreenDeviceChange(bestDevice.PresentationParameters.IsFullScreen);
+
+		auto window = game->Window();		
 
 		bool createFlag = true;
 
@@ -163,7 +141,10 @@ namespace Xna {
 
 		isDeviceDirty = false;
 
-		window->EndScreenDeviceChange(clientWidth, clientHeight);
+		window->ChangeScreen(
+			clientWidth,
+			clientHeight,
+			bestDevice.PresentationParameters.IsFullScreen);
 
 		currentWindowOrientation = window->CurrentOrientation();
 		inDeviceTransition = false;

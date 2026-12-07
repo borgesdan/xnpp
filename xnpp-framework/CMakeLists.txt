@@ -9,7 +9,7 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Xna/Framework/Graphics/GraphicsContentHelper.cpp"
     "sources/App.cpp"        
     "sources/Xna/Framework/Game/SdlGameHost.cpp"
-    "sources/Xna/Framework/Game/SdlGameWindow.cpp"    
+        
     "sources/IO.cpp"
     "sources/TitleContainer.cpp"
     "sources/Log.cpp" 
@@ -18,7 +18,7 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Media.cpp"
     "sources/SdlInput.cpp"
     "sources/Graphics/BgfxGraphics.cpp"
-    "sources/Graphics/Graphics.cpp")
+    "sources/Graphics/Graphics.cpp" "sources/Game/SdlGame.cpp" "sources/Game/Game.cpp")
 
 add_library(xnpp
         ${XNPP_FRAMEWORK_SRC}

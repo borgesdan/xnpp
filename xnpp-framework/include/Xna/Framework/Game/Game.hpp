@@ -22,7 +22,7 @@
 // GAME TIME													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	
+
 	struct GameTime {
 		//Creates a new instance of GameTime.
 		GameTime() noexcept = default;
@@ -71,7 +71,7 @@ namespace Xna {
 		//Called when the game component should be updated.
 		virtual void Update(GameTime& gameTime) = 0;
 	};
-	
+
 	//Defines the interface for a drawable game component.
 	class IDrawable {
 	public:
@@ -83,7 +83,7 @@ namespace Xna {
 		//Draws the IDrawable.
 		virtual void Draw(GameTime& gameTime) = 0;
 	};
-	
+
 	//Defines an interface for game components.
 	class IGameComponent {
 	public:
@@ -91,7 +91,7 @@ namespace Xna {
 		//Called when the component should be initialized. This method can be used for tasks like querying for services the component needs and setting up non-graphics resources.
 		virtual void Initialize() = 0;
 	};
-	
+
 	//A game component that is notified when it needs to draw itself.
 	class GameComponent : public IGameComponent, public IUpdateable {
 	public:
@@ -120,7 +120,7 @@ namespace Xna {
 		int32_t updateOrder{ 0 };
 		Xna::Game* game;
 	};
-	
+
 	//A game component that is notified when it needs to draw itself.
 	class DrawableGameComponent : public GameComponent, public IDrawable {
 	public:
@@ -156,7 +156,7 @@ namespace Xna {
 		bool visible{ true };
 		int32_t drawOrder{ 0 };
 	};
-		
+
 	struct GameComponentCollectionEventArgs : public EventArgs {
 	public:
 		GameComponentCollectionEventArgs(IGameComponent* gameComponent)
@@ -220,105 +220,66 @@ namespace Xna {
 	enum class GameWindowStyle {
 		Fullscreen,
 		Windowed,
-		Borderless,
 	};
 
 	class GameWindow {
 	public:
-		virtual ~GameWindow() = default;
+		GameWindow();
 
-		//
-		// Funções que devem ser sobrecarregadas
-		//
+		~GameWindow() = default;
 
 		//Gets and sets the title of the system window.
-		virtual void Title(std::string_view value) { title = value; }
+		void Title(std::string_view value);
+		//Gets and sets the title of the system window.
+		const std::string& Title() const;
 		//Specifies whether to allow the user to resize the game window.
-		virtual void AllowUserResizing(bool value) { allowUserResizing = value; }
+		void AllowUserResizing(bool value);
+		//Specifies whether to allow the user to resize the game window.
+		bool AllowUserResizing() const;
 		//Gets or sets a value indicating whether the mouse cursor should be visible.
-		virtual void IsMouseVisible(bool value) { isMouseVisible = value; }
+		void IsMouseVisible(bool value);
+		//Gets or sets a value indicating whether the mouse cursor should be visible.
+		bool IsMouseVisible() const;
 		//Gets or sets whether the window should be minimized
-		virtual void IsMinimized(bool value) { isMinimized = value; }
-
-		//
-		// Funções virtuais puras que devem ser implementadas pela classe derivada
-		//
-
-	public:
+		void IsMinimized(bool value);
+		//Gets or sets whether the window should be minimized
+		bool IsMinimized() const;
 		//The screen dimensions of the game window's client rectangle.
-		[[nodiscard]] virtual Rectangle ClientBounds() const = 0;
+		Rectangle ClientBounds() const;
 		//Gets the handle to the system window.
-		[[nodiscard]] virtual intptr_t Handle() const = 0;
-		[[nodiscard]] virtual intptr_t DisplayHandle() const { return 0; }
-	protected:
-		//Atualização da janela, aplica mudança de estilo, tamanho e outras características).
-		virtual void Update() = 0;
-
-	public:
+		intptr_t Handle() const;
+		//Gets the display handle to the system window.
+		intptr_t DisplayHandle() const;
 		//Gets the current display orientation, which reflects the physical orientation of the phone in the user's hand.
-		[[nodiscard]] DisplayOrientation CurrentOrientation() const noexcept { return displayOrientation; }
-		//Gets and sets the title of the system window.
-		[[nodiscard]] const std::string& Title() const noexcept { return title; }
-		//Specifies whether to allow the user to resize the game window.
-		[[nodiscard]] bool AllowUserResizing() const { return allowUserResizing; }
-		//Gets or sets a value indicating whether the mouse cursor should be visible.
-		[[nodiscard]] constexpr bool IsMouseVisible() const noexcept { return isMouseVisible; }
-		//Gets or sets whether the window should be minimized.
-		[[nodiscard]] constexpr bool IsMinimized() const { return isMinimized; }
-		[[nodiscard]] constexpr int32_t Width() const noexcept { return width; }
-		[[nodiscard]] constexpr int32_t Height() const noexcept { return height; }
-		[[nodiscard]] constexpr GameWindowStyle GetStyle() const noexcept { return style; }
+		DisplayOrientation CurrentOrientation() const;		
+		GameWindowStyle GetStyle() const;
 
-		[[nodiscard]] IEvent<EventArgs>& ScreenDeviceNameChanged() noexcept { return screenDeviceNameChanged; }
-		[[nodiscard]] IEvent<EventArgs>& ClientSizeChanged() noexcept { return clientSizeChanged; }
-		[[nodiscard]] IEvent<EventArgs>& OrientationChanged() noexcept { return orientationChanged; }
-		[[nodiscard]] IEvent<EventArgs>& Activated() noexcept { return activated; }
-		[[nodiscard]] IEvent<EventArgs>& Deactivated() noexcept { return deactivated; }
-		[[nodiscard]] IEvent<EventArgs>& Paint() noexcept { return paint; }
-		[[nodiscard]] IEvent<EventArgs>& Suspend() noexcept { return suspend; }
-		[[nodiscard]] IEvent<EventArgs>& Resume() noexcept { return resume; }
+		void Tick();
+		void Close();
+		void Create();
 
-		virtual void Tick() {}
-		virtual void Close() { deactivated.Invoke(this, EventArgs::Empty()); }
-		virtual void Create() { activated.Invoke(this, EventArgs::Empty()); }
-
-		virtual void SetSupportedOrientations(DisplayOrientation orientations) { displayOrientation = orientations; }
-		constexpr void BeginScreenDeviceChange(bool willBeFullScreen) noexcept { style = willBeFullScreen ? GameWindowStyle::Fullscreen : GameWindowStyle::Windowed; }
-
-		void EndScreenDeviceChange(int32_t clientWidth, int32_t clientHeight) {
-			UpdateSize(clientWidth, clientHeight);
-			Update();
+		void ChangeScreen(int32_t clientWidth, int32_t clientHeight, bool fullScreen) {
+			Update(clientWidth, clientHeight, fullScreen);
 			ClientSizeChanged();
 		}
 
-	protected:
-		void UpdateSize(int32_t w, int32_t h) noexcept {
-			width = w;
-			height = h;
-		}
+		IEvent<EventArgs>& ClientSizeChanged();
+		IEvent<EventArgs>& OrientationChanged();
+		IEvent<EventArgs>& Activated();
+		IEvent<EventArgs>& Deactivated();
+		IEvent<EventArgs>& Paint();
+		IEvent<EventArgs>& Suspend();
+		IEvent<EventArgs>& Resume();
 
 	private:
-		bool allowUserResizing{ false };
-		bool isMouseVisible{ false };
-		bool isMinimized{ false };
+		//Atualização da janela, aplica mudança de estilo, tamanho e outras características).
+		void Update(int32_t clientWidth, int32_t clientHeight, bool fullScreen);
 
-		DisplayOrientation displayOrientation{ DisplayOrientation::Default };
+	public:
+		struct Impl;
 
-		int32_t width{ 800 };
-		int32_t height{ 600 };
-
-		GameWindowStyle style{ GameWindowStyle::Windowed };
-
-		std::string title{ "Super XNPP Game" };
-
-		Event<EventArgs> screenDeviceNameChanged;
-		Event<EventArgs> clientSizeChanged;
-		Event<EventArgs> orientationChanged;
-		Event<EventArgs> activated;
-		Event<EventArgs> deactivated;
-		Event<EventArgs> paint;
-		Event<EventArgs> suspend;
-		Event<EventArgs> resume;
+	private:
+		std::shared_ptr<Impl> m_impl;
 	};
 }
 
@@ -513,7 +474,7 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 // GAME															//
 //////////////////////////////////////////////////////////////////
-namespace Xna{
+namespace Xna {
 	class ContentManager;
 	class GraphicsDevice;
 	class GameServiceContainer;
@@ -541,7 +502,7 @@ namespace Xna{
 		//Gets or sets a value indicating whether to use fixed time steps.
 		XNPP_API [[nodiscard]] bool IsFixedTimeStep() const noexcept;
 		//Gets or sets a value indicating whether to use fixed time steps.
-		XNPP_API void IsFixedTimeStep(bool value) noexcept;		
+		XNPP_API void IsFixedTimeStep(bool value) noexcept;
 		//Gets the GameServiceContainer holding all the service providers attached to the Game.
 		XNPP_API [[nodiscard]] GameServiceContainer* Services() const noexcept;
 		//Gets or sets the target time between calls to Update when IsFixedTimeStep is true.
@@ -573,7 +534,7 @@ namespace Xna{
 		//Raised when the game is exiting.
 		XNPP_API [[nodiscard]] IEvent<EventArgs>& Exiting() const;
 
-	protected:		
+	protected:
 		//Starts the drawing of a frame. This method is followed by calls to Draw and EndDraw.
 		XNPP_API virtual bool BeginDraw();
 		//Called after all components are initialized but before the first update in the game loop.

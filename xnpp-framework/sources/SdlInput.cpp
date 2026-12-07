@@ -1,5 +1,6 @@
 #include "SdlInput.hpp"
 #include "Xna/Framework/Game/SdlGameHost.hpp"
+#include "Game/SdlGame.hpp"
 #include "pch.hpp"
 
 //////////////////////////////////////////////////////////////////
@@ -258,7 +259,7 @@ namespace Xna {
 	}
 
 	void SdlMouse::OnSetPosition(float x, float y) {
-		auto window = SdlGameWindow::CurrentWindow;
+		auto window = SdlGameWindowImpl::SCurrentWindow;
 		SDL_WarpMouseInWindow(window, static_cast<float>(x), static_cast<float>(y));
 	}
 }
