@@ -462,7 +462,7 @@ namespace Xna {
 		return Song(absolutePathToReference, duration);
 	}
 
-	std::shared_ptr<SoundEffect> SoundEffectReader::Read(ContentReader& input, std::shared_ptr<SoundEffect>& existingInstance) {
+	SoundEffect SoundEffectReader::Read(ContentReader& input, SoundEffect& existingInstance) {
 		const auto count1 = input.ReadInt32();
 		const auto format = input.ReadBytes(count1);
 		const auto count2 = input.ReadInt32();
@@ -471,7 +471,7 @@ namespace Xna {
 		const auto loopLength = input.ReadInt32();
 		const auto num = input.ReadInt32();
 
-		return std::make_shared<MaSoundEffect>(
+		return SoundEffect(
 			format,
 			data,
 			loopStart,

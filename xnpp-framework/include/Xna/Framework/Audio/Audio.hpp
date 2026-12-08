@@ -4,7 +4,6 @@
 #include <Xna/Framework/MathTypes.hpp>
 #include <vector>
 #include <limits>
-
 #include <string>
 #include <stack>
 #include <cstddef>
@@ -26,31 +25,11 @@ namespace Xna {
 		Stereo = 2,
 	};
 
-	enum class VoiceState
-	{
-		Paused = 8,
-		Stopped = 4,
-		Stopping = 2,
-		Playing = 1,
-	};
-
 	enum class SoundState
 	{
 		Playing,
 		Paused,
 		Stopped,
-	};
-
-	enum class MicrophoneState
-	{
-		Started,
-		Stopped,
-	};
-
-	enum class MicrophoneCaptureState
-	{
-		MicStopped = 2,
-		MicStarted = 1,
 	};
 }
 
@@ -66,121 +45,6 @@ namespace Xna {
 		int32_t Start;
 		int32_t Length;
 	};
-
-	struct XACT_LISTENER_DATA {
-		Vector3 _Forward;
-		Vector3 _Up;
-		Vector3 _Position;
-		Vector3 _Velocity;
-	};
-
-	struct XACT_EMITTER_DATA
-	{
-		float _innerRadius;
-		float _innerRadiusAngle;
-		float ChannelRadius;
-		float CurveDistanceScaler;
-		float _DopplerScale;
-		uint32_t ChannelCount;
-		Vector3 _Forward;
-		Vector3 _Up;
-		Vector3 _Position;
-		Vector3 _Velocity;
-	};
-
-	struct NativeStructures {
-		[[nodiscard]] static constexpr Vector3 FlipHandedness(Vector3 const& vector) noexcept {
-			return { vector.X, vector.Y, -vector.Z };
-		}
-	};
-
-	struct AudioEmitter {
-		[[nodiscard]] constexpr Vector3 Position() const  noexcept {
-			return NativeStructures::FlipHandedness(emitterData._Position);
-		}
-
-		constexpr void Position(Vector3 const& value) noexcept {
-			emitterData._Position = NativeStructures::FlipHandedness(value);
-		}
-
-		[[nodiscard]] constexpr Vector3 Velocity() const noexcept {
-			return NativeStructures::FlipHandedness(emitterData._Velocity);
-		}
-
-		constexpr void Velocity(Vector3 const& value) noexcept {
-			emitterData._Velocity = NativeStructures::FlipHandedness(value);
-		}
-
-		[[nodiscard]] constexpr Vector3 Forward() const noexcept {
-			return NativeStructures::FlipHandedness(emitterData._Forward);
-		}
-
-		constexpr void Forward(Vector3 const& value) noexcept {
-			emitterData._Forward = NativeStructures::FlipHandedness(value);
-		}
-
-		[[nodiscard]] constexpr Vector3 Up() const noexcept {
-			return NativeStructures::FlipHandedness(emitterData._Up);
-		}
-
-		constexpr void Up(Vector3 const& value) noexcept {
-			emitterData._Up = NativeStructures::FlipHandedness(value);
-		}
-
-		[[nodiscard]] constexpr float DopplerScale() const noexcept {
-			return emitterData._DopplerScale;
-		}
-
-		constexpr void DopplerScale(float const& value) noexcept {
-			if (value >= 0.0)
-				return;
-
-			emitterData._DopplerScale = value;
-		}
-
-		XACT_EMITTER_DATA emitterData;
-	};
-
-	struct AudioListener {
-		AudioListener() noexcept
-		{
-			listenerData._Position = Vector3::Zero();
-			listenerData._Velocity = Vector3::Zero();
-			listenerData._Forward = NativeStructures::FlipHandedness(Vector3::Forward());
-			listenerData._Up = NativeStructures::FlipHandedness(Vector3::Up());
-		}
-
-		constexpr void Position(Vector3 const& value) noexcept {
-			listenerData._Position = NativeStructures::FlipHandedness(value);
-		}
-
-		[[nodiscard]] constexpr Vector3 Velocity() const noexcept {
-			return NativeStructures::FlipHandedness(listenerData._Velocity);
-		}
-
-		constexpr void Velocity(Vector3 const& value) noexcept {
-			listenerData._Velocity = NativeStructures::FlipHandedness(value);
-		}
-
-		[[nodiscard]] constexpr Vector3 Forward() const noexcept {
-			return NativeStructures::FlipHandedness(listenerData._Forward);
-		}
-
-		constexpr void Forward(Vector3 const& value) noexcept {
-			listenerData._Forward = NativeStructures::FlipHandedness(value);
-		}
-
-		[[nodiscard]] constexpr Vector3 Up() const noexcept {
-			return NativeStructures::FlipHandedness(listenerData._Up);
-		}
-
-		constexpr void Up(Vector3 const& value) noexcept {
-			listenerData._Up = NativeStructures::FlipHandedness(value);
-		}
-
-		XACT_LISTENER_DATA listenerData;
-	};
-
 }
 
 //////////////////////////////////////////////////////////////////
@@ -306,92 +170,103 @@ namespace Xna {
 	//Provides a single playing, paused, or stopped instance of a SoundEffect sound.
 	class SoundEffectInstance {
 	public:
-		SoundEffectInstance(SoundEffect* parentEffect) : m_parentEffect(parentEffect) {}
+		SoundEffectInstance() = default;
+		SoundEffectInstance(SoundEffect* parentEffect);
 
-		virtual ~SoundEffectInstance() = default;
-
-		virtual void AllocateVoice() = 0;
+		void AllocateVoice();
 
 		//Plays or resumes a SoundEffectInstance.
-		virtual void Play() = 0;
+		void Play();
 		//Stops playing a SoundEffectInstance.
-		virtual void Stop() = 0;
+		void Stop();
 		//Pauses a SoundEffectInstance.
-		virtual void Pause() = 0;
+		void Pause();
 		//Resumes playback for a SoundEffectInstance.
-		virtual void Resume() = 0;
+		void Resume();
 		//Gets or sets the volume of the SoundEffectInstance.
-		virtual void Volume(float value) { m_currentVolume = value; }
+		void Volume(float value);
 		//Gets or sets the pitch adjustment for the SoundEffectInstance.
-		virtual void Pitch(float value) { m_currentPitch = value; }
+		void Pitch(float value);
 		//Gets or sets the panning for the SoundEffectInstance.
-		virtual void Pan(float value) { m_currentPan = value; }
+		void Pan(float value);
 		//Gets or sets a value that indicates whether looping is enabled for the SoundEffectInstance.
-		virtual void IsLooped(bool value) { m_looped = value; }
+		void IsLooped(bool value);
 		//Gets the current state (playing, paused, or stopped) of the SoundEffectInstance.
-		[[nodiscard]] virtual SoundState State() const = 0;
+		SoundState State() const;
 
 		//Gets or sets the volume of the SoundEffectInstance.
-		[[nodiscard]] constexpr float Volume() const noexcept { return m_currentVolume; }
+		 float Volume() const;
 		//Gets or sets the panning for the SoundEffectInstance.
-		[[nodiscard]] constexpr float Pan() const noexcept { return m_currentPan; }
+		 float Pan() const;
 		//Gets or sets the pitch adjustment for the SoundEffectInstance.
-		[[nodiscard]] constexpr float Pitch() const noexcept { return m_currentPitch; }
+		 float Pitch() const;
 		//Gets or sets a value that indicates whether looping is enabled for the SoundEffectInstance.
-		[[nodiscard]] constexpr bool IsLooped() const noexcept { return m_looped; }
+		 bool IsLooped() const;
 
-		[[nodiscard]] SoundEffect* SoundEffect() const noexcept { return m_parentEffect; }
+		 SoundEffect* SoundEffect() const;		 
 
-	protected:
-		bool m_looped{ false };
-		float m_currentVolume{ 1 };
-		float m_currentPitch{ 0 };
-		float m_currentPan{ 0 };
-		Xna::SoundEffect* m_parentEffect;
+		struct Impl;
+	private:
+		void SoundEffect(Xna::SoundEffect* value);
+		std::shared_ptr<Impl> m_impl;
+
+		friend class SoundEffect;
 	};
 }
 
 //////////////////////////////////////////////////////////////////
 // SOUND EFFECT													//
 //////////////////////////////////////////////////////////////////
-namespace Xna {
+namespace XNPP_API Xna {
 	//Provides a loaded sound resource. You can play multiple instances of the SoundEffect by calling Play.
 	class SoundEffect {
-	protected:
-		SoundEffect() = default;
-
 	public:
+		SoundEffect() = default;
+		SoundEffect(Stream* stream);
 
-		//Creates a new SoundEffectInstance for this SoundEffect.
-		std::unique_ptr<SoundEffectInstance> CreateInstance() { return CreateSoundEffectInstance(); }
-		void StopAllPooled();
+		SoundEffect(std::vector<uint8_t>buffer, int32_t sampleRate, AudioChannels channels);
 
-		//Plays a sound.
-		bool Play() { return Play(1.0f, 0, 0); }
-		//Plays a sound.
-		XNPP_API bool Play(float volume, float pitch, float pan);
+		SoundEffect(
+			std::vector<uint8_t> buffer,
+			int32_t offset,
+			int32_t count,
+			int32_t sampleRate,
+			AudioChannels channels,
+			int32_t loopStart,
+			int32_t loopLength);
 
-		//Returns the size of the audio sample based on duration, sample rate, and audio channels.
-		XNPP_API static int32_t GetSampleSizeInBytes(TimeSpan duration, int32_t sampleRate, AudioChannels channels);
-
-		//Returns the sample duration based on the specified sample size and sample rate.
-		XNPP_API static TimeSpan GetSampleDuration(int32_t sizeInBytes, int32_t sampleRate, AudioChannels channels);
+		SoundEffect(
+			std::vector<uint8_t> format,
+			std::vector<uint8_t> data,
+			int32_t loopStart, int32_t loopLength, TimeSpan duration);
 
 		//Gets or sets the asset name of the SoundEffect.
-		const std::string& Name() const noexcept { return effectName; }
+		const std::string& Name() const;
 		//Gets or sets the duration of the SoundEffect.
-		constexpr TimeSpan Duration() const noexcept { return duration; }
+		TimeSpan Duration() const;
 
-		// TODO
-		// Função removidas e não implementadas:
-		// MasterVolume(float value);
-		// SpeedOfSound(float value); 
-		// DopplerScale(float value);
-		// DistanceScale(float value);
+		//Creates a new SoundEffectInstance for this SoundEffect.
+		std::unique_ptr<SoundEffectInstance> CreateInstance();
+		
+		void SetMaxPoolSize(size_t value);
+		
+		void StopAllPooled();
+		
+		//Plays a sound.
+		bool Play() { return Play(1.0f, 0, 0); }
+		
+		//Plays a sound.
+		bool Play(float volume, float pitch, float pan);
 
-		//TODO: deixar static
+		//Returns the size of the audio sample based on duration, sample rate, and audio channels.
+		static int32_t GetSampleSizeInBytes(TimeSpan duration, int32_t sampleRate, AudioChannels channels);
+
+		//Returns the sample duration based on the specified sample size and sample rate.
+		static TimeSpan GetSampleDuration(int32_t sizeInBytes, int32_t sampleRate, AudioChannels channels);		
+
+	protected:
 		void FromBuffer(
-			std::vector<uint8_t> const& buffer,
+			std::vector<uint8_t> buffer,
 			size_t offset,
 			size_t count,
 			size_t sampleRate,
@@ -399,25 +274,20 @@ namespace Xna {
 			size_t loopStart,
 			size_t loopLength);
 
-	protected:
-		virtual std::unique_ptr<SoundEffectInstance> CreateSoundEffectInstance() = 0;
-
-		virtual void Create(
+		void Create(
 			std::vector<uint8_t> format,
 			std::vector<uint8_t> data,
 			size_t offset,
 			size_t count,
 			size_t loopStart,
 			size_t loopLength,
-			TimeSpan duration) = 0;
+			TimeSpan duration);
 
-	private:
-		LoopRegion loopInfo{};
-		TimeSpan duration;
-		std::string effectName;
+	public:
+		struct Impl;
+		Impl* GetImpl() const noexcept { return m_impl.get(); }
 
-		// Pool de instâncias reutilizáveis
-		std::vector<std::unique_ptr<SoundEffectInstance>> instancePool;
-		static constexpr size_t MaxPoolSize = 16; // Limite de sons simultâneos do mesmo efeito
+	private:		
+		std::shared_ptr<Impl> m_impl;		
 	};
 }
