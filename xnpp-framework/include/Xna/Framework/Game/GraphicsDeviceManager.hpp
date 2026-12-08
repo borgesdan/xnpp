@@ -48,13 +48,12 @@ namespace Xna {
 	//Handles the configuration and management of the graphics device.
 	class XNPP_API GraphicsDeviceManager : public IGraphicsDeviceManager, public IGraphicsDeviceService {
 	public:
-		GraphicsDeviceManager() {
-			events = std::make_shared<Events>();
-		}
+		GraphicsDeviceManager() {}
 
 		//Creates a new GraphicsDeviceManager and registers it to handle the configuration and management of the graphics device for the specified Game.
 		GraphicsDeviceManager(Game* game) : game(game) {
 			events = std::make_shared<Events>();
+			eventTokens.fill(EVENT_INVALID_TOKEN_ID);
 		}
 
 		~GraphicsDeviceManager() override;
@@ -236,12 +235,12 @@ namespace Xna {
 		std::array<int, 2> eventTokens;
 	};
 
-	struct GraphicsDeviceInformationComparer {
+	struct XNPP_API GraphicsDeviceInformationComparer {
 		GraphicsDeviceManager* graphics;
 
 		GraphicsDeviceInformationComparer(GraphicsDeviceManager* graphicsComponent) : graphics(graphicsComponent) {}
 
-		XNPP_API bool operator()(GraphicsDeviceInformation const& d1, GraphicsDeviceInformation const& d2) const;
+		 bool operator()(GraphicsDeviceInformation const& d1, GraphicsDeviceInformation const& d2) const;
 
 		inline int RankFormat(SurfaceFormat format) const
 		{

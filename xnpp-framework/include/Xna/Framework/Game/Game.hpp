@@ -539,8 +539,7 @@ namespace Xna {
 		void DrawFrame();
 		void Paint();
 		void EnsureHost();
-		void HookDeviceEvents();
-		void UnhookDeviceEvents();
+		void HookDeviceEvents();		
 
 		void HostSuspend(void* sender, EventArgs e);
 		void HostResume(void* sender, EventArgs e);
@@ -548,8 +547,6 @@ namespace Xna {
 		void HostIdle(void* sender, EventArgs e);
 		void HostDeactivated(void* sender, EventArgs e);
 		void HostActivated(void* sender, EventArgs e);
-		void DeviceResetting(void* sender, EventArgs e);
-		void DeviceReset(void* sender, EventArgs e);
 		void DeviceCreated(void* sender, EventArgs e);
 		void GameComponentAdded(void* sender, GameComponentCollectionEventArgs e);
 		void GameComponentRemoved(void* sender, GameComponentCollectionEventArgs e);

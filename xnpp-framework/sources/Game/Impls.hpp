@@ -20,7 +20,9 @@ namespace Xna {
 		virtual GameWindowStyle GetStyle() const = 0;
 		virtual void UpdateSize(int32_t w, int32_t h) = 0;
 
-		virtual void Update(int32_t clientWidth, int32_t clientHeight, bool fullScreen) = 0;
+		virtual void Update(int32_t clientWidth, int32_t clientHeight, bool fullScreen) {
+			m_clientSizeChanged.Invoke(this, EventArgs::Empty());
+		}
 		virtual void Tick(){}
 		virtual void Close() { m_deactivated.Invoke(this, EventArgs::Empty()); }
 		virtual void Create() { m_activated.Invoke(this, EventArgs::Empty()); }		

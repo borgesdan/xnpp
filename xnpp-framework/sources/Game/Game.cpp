@@ -770,23 +770,8 @@ namespace Xna {
 
 		impl->graphicsDeviceService->DeviceCreated().Add([this](void* sender, EventArgs const& args) {
 			DeviceCreated(sender, args);
-			});
-		impl->graphicsDeviceService->DeviceReset().Add([this](void* sender, EventArgs const& args) {
-			DeviceReset(sender, args);
-			});
-	}
-
-	void UnhookDeviceEvents() {
-		//TODO::
-	}
-
-	void Game::DeviceResetting(void* sender, EventArgs e) {
-
-	}
-
-	void Game::DeviceReset(void* sender, EventArgs e) {
-
-	}
+			});		
+	}		
 
 	void Game::DeviceCreated(void* sender, EventArgs e) {
 		LoadContent();

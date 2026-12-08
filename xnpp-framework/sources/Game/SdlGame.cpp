@@ -208,6 +208,8 @@ namespace Xna {
 				}
 			}
 		}
+
+		base::Update(clientWidth, clientHeight, fullScreen);
 	}
 
 	void SdlGameWindowImpl::Close() {

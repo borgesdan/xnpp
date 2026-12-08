@@ -25,9 +25,10 @@ public:
 	}
 
 	void Initialize() override {
-		/*graphics.PreferredBackBufferWidth(1280);
+		graphics.PreferredBackBufferWidth(1280);
 		graphics.PreferredBackBufferHeight(720);
-		graphics.ApplyChanges();*/ //TODO: Implementar método Reset do bgfx
+		//graphics.IsFullScreen(true);
+		graphics.ApplyChanges();
 
 		base::Initialize();
 	}
@@ -54,9 +55,9 @@ public:
 	void Draw(Xna::GameTime& gameTime) override {
 		graphics.GraphicsDevice()->Clear(Color::CornflowerBlue());
 
-		/*spriteBatch.Begin();
+		spriteBatch.Begin();
 		spriteBatch.Draw(blocks, Vector2(0,0), Color::White());
-		spriteBatch.End();*/
+		spriteBatch.End();
 
 		base::Draw(gameTime);
 	}

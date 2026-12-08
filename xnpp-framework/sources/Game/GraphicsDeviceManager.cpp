@@ -1,9 +1,6 @@
 #include "Xna/Framework/Game/GraphicsDeviceManager.hpp"
 #include "Xna/Framework/Game/Game.hpp"
-#include <algorithm>
-#include <Xna/CSharp/Platform.hpp>
-#include <Xna/Macros/CoreAssert.hpp>
-#include <cmath>
+#include "../pch.hpp"
 
 namespace Xna {
 	GraphicsDeviceManager::~GraphicsDeviceManager() {
@@ -117,14 +114,22 @@ namespace Xna {
 		auto window = game->Window();		
 
 		bool createFlag = true;
+		bool changeScreen = true;
 
 		if (!forceCreate && device.GetImpl()) {
 			OnPreparingDeviceSettings(this, PreparingDeviceSettingsEventArgs(&bestDevice));
 
 			MassagePresentParameters(bestDevice.PresentationParameters);
+
+			/*window->ChangeScreen(
+				bestDevice.PresentationParameters.BackBufferWidth,
+				bestDevice.PresentationParameters.BackBufferHeight,
+				bestDevice.PresentationParameters.IsFullScreen);*/
+
 			device.Reset(bestDevice.PresentationParameters);
 
 			createFlag = false;
+			/*changeScreen = false;*/
 		}
 
 		if (createFlag)
@@ -145,10 +150,12 @@ namespace Xna {
 
 		isDeviceDirty = false;
 
-		window->ChangeScreen(
-			clientWidth,
-			clientHeight,
-			bestDevice.PresentationParameters.IsFullScreen);
+		if (changeScreen) {
+			window->ChangeScreen(
+				clientWidth,
+				clientHeight,
+				bestDevice.PresentationParameters.IsFullScreen);
+		}	
 
 		currentWindowOrientation = window->CurrentOrientation();
 		inDeviceTransition = false;
@@ -328,7 +335,7 @@ namespace Xna {
 
 		if (graphics->IsFullScreen())
 		{
-			if (graphics->PreferredBackBufferWidth() == 0 || graphics->PreferredBackBufferHeight() == 0)
+			if (graphics->PreferredBackBufferWidth() != 0 || graphics->PreferredBackBufferHeight() != 0)
 			{
 				const auto adapter1 = d1.Adapter;
 				num8 = adapter1->CurrentDisplayMode().Width * adapter1->CurrentDisplayMode().Height;
