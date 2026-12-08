@@ -14,9 +14,8 @@
 #include <Xna/CSharp/Exception.hpp>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/Type.hpp>
-#include <Xna/Framework/Color.hpp>
+#include <Xna/Framework/Framework.hpp>
 #include <Xna/Framework/Game/Game.hpp>
-#include <Xna/Framework/MathTypes.hpp>
 #include <Xna/Macros/Api.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
 

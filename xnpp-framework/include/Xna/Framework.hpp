@@ -17,11 +17,7 @@
 #include "Framework/Content/Content.hpp"
 
 //Framework
-#include "Framework/Volume.hpp"
-#include "Framework/Color.hpp"
-#include "Framework/Curve.hpp"
-#include "Framework/MathHelper.hpp"
-#include "Framework/MathTypes.hpp"
+#include "Framework/Framework.hpp"
 
 //Game
 #include "Framework/Game/Game.hpp"

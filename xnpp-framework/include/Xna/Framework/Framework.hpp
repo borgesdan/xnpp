@@ -1,11 +1,340 @@
 #pragma once
 
-#include <span>
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
-#include <cassert>
-#include "MathHelper.hpp"
+#include <limits>
+#include <optional>
+#include <span>
+#include <type_traits>
+#include <vector>
 
+//////////////////////////////////////////////////////////////////
+// MATH HELPER													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	// Defines a concept that strictly accepts float or double
+	template<typename T>
+	concept FloatOrDouble = std::same_as<T, float> || std::same_as<T, double>;
+
+	// Contains commonly used precalculated values and math utilities.
+	struct MathHelper final {
+		MathHelper() = delete;
+		MathHelper(const MathHelper&) = delete;
+		MathHelper(MathHelper&&) = delete;
+		MathHelper& operator=(const MathHelper&) = delete;
+		MathHelper& operator=(MathHelper&&) = delete;
+
+		// Represents the mathematical constant e.
+		static constexpr double E = 2.7182818284590451;
+		// Represents the value of pi.
+		static constexpr double PI = 3.1415926535897931;
+
+		// Converts degrees to radians.
+		template <FloatOrDouble T>
+		[[nodiscard]] static constexpr T ToRadians(T degrees) noexcept {
+			return degrees * static_cast<T>(PI / 180.0);
+		}
+
+		// Converts radians to degrees.
+		template <FloatOrDouble T>
+		[[nodiscard]] static constexpr T ToDegrees(T radians) noexcept {
+			return radians * static_cast<T>(180.0 / PI);
+		}
+
+		// Calculates the absolute value of the difference of two values.
+		template <FloatOrDouble T>
+		[[nodiscard]] static constexpr T Distance(T value1, T value2) noexcept {
+			return Abs(value1 - value2);
+		}
+
+		// Returns the lesser of two values.
+		template <FloatOrDouble T>
+		[[nodiscard]] static constexpr T Min(T value1, T value2) noexcept {
+			return (std::min)(value1, value2);
+		}
+
+		// Returns the greater of two values.
+		template <FloatOrDouble T>
+		[[nodiscard]] static constexpr T Max(T value1, T value2) noexcept {
+			return (std::max)(value1, value2);
+		}
+
+		// Restricts a value to be within a specified range.
+		template <typename T>
+		[[nodiscard]] static constexpr T Clamp(T value, T min, T max) noexcept {
+			value = value > max ? max : value;
+			value = value < min ? min : value;
+			return value;
+		}
+
+		// Linearly interpolates between two values.
+		template <typename T1, FloatOrDouble T2>
+		[[nodiscard]] static constexpr T2 Lerp(T1 value1, T1 value2, T2 amount) noexcept {
+			return std::lerp(static_cast<T2>(value1), static_cast<T2>(value2), amount);
+		}
+
+		// Returns the Cartesian coordinate for one axis of a point defined by a triangle and two barycentric coordinates.
+		template <typename T>
+		[[nodiscard]] static constexpr T Barycentric(T value1, T value2, T value3, T amount1, T amount2) noexcept {
+			return value1 + amount1 * (value2 - value1) + amount2 * (value3 - value1);
+		}
+
+		// Interpolates between two values using a cubic equation.
+		template <typename T>
+		[[nodiscard]] static constexpr T SmoothStep(T value1, T value2, T amount) noexcept {
+			const auto num = Clamp(amount, T(0.0), T(1.0));
+			return Lerp(value1, value2, (num * num * (T(3.0) - T(2.0) * num)));
+		}
+
+		// Performs a Catmull-Rom interpolation using the specified positions.
+		template <typename T>
+		[[nodiscard]] static constexpr T CatmullRom(T value1, T value2, T value3, T value4, T amount) noexcept {
+			const auto num1 = amount * amount;
+			const auto num2 = amount * num1;
+			return (T(0.5) * (T(2.0) * value2 + (-value1 + value3) * amount +
+				(T(2.0) * value1 - T(5.0) * value2 + T(4.0) * value3 - value4) * num1 +
+				(-value1 + T(3.0) * value2 - T(3.0) * value3 + value4) * num2));
+		}
+
+		// Performs a Hermite spline interpolation.
+		template <typename T>
+		[[nodiscard]] static constexpr T Hermite(T value1, T tangent1, T value2, T tangent2, T amount) noexcept {
+			const auto num1 = amount;
+			const auto num2 = num1 * num1;
+			const auto num3 = num1 * num2;
+			const auto num4 = (T(2.0) * num3 - T(3.0) * num2 + T(1.0));
+			const auto num5 = (T(-2.0) * num3 + T(3.0) * num2);
+			const auto num6 = num3 - T(2.0) * num2 + num1;
+			const auto num7 = num3 - num2;
+			return value1 * num4 + value2 * num5 + tangent1 * num6 + tangent2 * num7;
+		}
+
+		template<FloatOrDouble T>
+		[[nodiscard]] static constexpr T Sqrt(T x) noexcept {
+			if (std::is_constant_evaluated())
+				return internalSqrt(x);
+			else
+				return std::sqrt(x);
+		}
+
+		template<FloatOrDouble T>
+		[[nodiscard]] static constexpr T Abs(T x) noexcept {
+			if (std::is_constant_evaluated())
+				return internalAbs(x);
+			else
+				return std::abs(x);
+		}
+
+		template<FloatOrDouble T>
+		[[nodiscard]] static constexpr T Sin(T x) noexcept {
+			if (std::is_constant_evaluated())
+				return internalSin(x);
+			else
+				return std::sin(x);
+		}
+
+		template<FloatOrDouble T>
+		[[nodiscard]] static constexpr T Cos(T x) noexcept {
+			if (std::is_constant_evaluated())
+				return internalCos(x);
+			else
+				return std::cos(x);
+		}
+
+		template<FloatOrDouble T>
+		[[nodiscard]] static constexpr T Tan(T x) noexcept {
+			if (std::is_constant_evaluated())
+				return internalTan(x);
+			else
+				return std::tan(x);
+		}
+
+		template<FloatOrDouble T>
+		[[nodiscard]] static constexpr T Acos(T x) noexcept {
+			if (std::is_constant_evaluated())
+				return internalAcos(x);
+			else
+				return std::acos(x);
+		}
+
+	private:
+		//Replaces an angle-reduction `while` loop with an O(1) reduction, to avoid hitting the compiler's iteration limit for large angles.
+		template<typename T>
+		static constexpr T reduceAngle(T x) noexcept {
+			constexpr T pi = static_cast<T>(PI);
+			constexpr T twoPi = static_cast<T>(PI * 2.0);
+
+			x -= static_cast<long long>(x / twoPi) * twoPi;
+			if (x > pi)
+				x -= twoPi;
+			else if (x < -pi)
+				x += twoPi;
+
+			return x;
+		}
+
+		//It seeks to perform scale normalization, ensuring maximum precision for both float and double types.
+		template<typename T>
+		static constexpr T internalSqrt(T x) noexcept {
+			if (x <= T(0) || x != x)
+				return T(0);
+
+			T scale = T(1);
+			while (x > T(1)) {
+				x *= T(0.25);
+				scale *= T(2);
+			}
+			while (x < T(0.25)) {
+				x *= T(4);
+				scale *= T(0.5);
+			}
+
+			T result = x;
+			for (size_t i = 0; i < 10; ++i)
+				result = (result + x / result) * T(0.5);
+
+			return result * scale;
+		}
+
+		template<typename T>
+		static constexpr T internalAbs(T x) noexcept {
+			if (x != x)
+				return T(0);
+
+			return x < T(0) ? -x : x;
+		}
+
+		template<typename T>
+		static constexpr T internalSin(T x) noexcept {
+			if (x != x)
+				return T(0);
+
+			x = reduceAngle(x);
+
+			T term = x;
+			T sum = x;
+			const T x2 = x * x;
+
+			// Série de Taylor: sin(x) = x - x^3/3! + x^5/5! - ...
+			for (size_t i = 1; i <= 10; ++i) {
+				term *= -x2 / static_cast<T>((2 * i) * (2 * i + 1));
+				sum += term;
+			}
+
+			return sum;
+		}
+
+		template<typename T>
+		static constexpr T internalCos(T x) noexcept {
+			if (x != x)
+				return T(1.0);
+
+			x = reduceAngle(x);
+
+			T term = T(1.0);
+			T sum = T(1.0);
+			const T x2 = x * x;
+
+			// Série de Taylor: cos(x) = 1 - x^2/2! + x^4/4! - ...
+			for (size_t i = 1; i <= 10; ++i) {
+				term *= -x2 / static_cast<T>((2 * i - 1) * (2 * i));
+				sum += term;
+			}
+
+			return sum;
+		}
+
+		template<typename T>
+		static constexpr void internalSinCos(T x, T& sinOut, T& cosOut) noexcept {
+			if (x != x) {
+				sinOut = T(0);
+				cosOut = T(1);
+				return;
+			}
+
+			x = reduceAngle(x);
+
+			const T x2 = x * x;
+			T sinTerm = x;
+			T cosTerm = T(1);
+			T sinSum = x;
+			T cosSum = T(1);
+
+			for (size_t i = 1; i <= 10; ++i) {
+				sinTerm *= -x2 / static_cast<T>((2 * i) * (2 * i + 1));
+				sinSum += sinTerm;
+
+				cosTerm *= -x2 / static_cast<T>((2 * i - 1) * (2 * i));
+				cosSum += cosTerm;
+			}
+
+			sinOut = sinSum;
+			cosOut = cosSum;
+		}
+
+		template<typename T>
+		static constexpr T internalTan(T x) noexcept {
+			T s{}, c{};
+			internalSinCos(x, s, c);
+
+			constexpr T epsilon = T(1e-12);
+
+			if (c > -epsilon && c < epsilon)
+				return (s >= T(0))
+				? std::numeric_limits<T>::infinity()
+				: -std::numeric_limits<T>::infinity();
+
+			return s / c;
+		}
+
+		template<typename T>
+		static constexpr T internalAsinSeries(T y) noexcept {
+			const T y2 = y * y;
+			T term = y;
+			T sum = y;
+
+			for (size_t i = 1; i <= 20; ++i) {
+				const auto num = static_cast<T>((2 * i - 1) * (2 * i - 1));
+				const auto den = static_cast<T>((2 * i) * (2 * i + 1));
+				term *= y2 * (num / den);
+				sum += term;
+			}
+
+			return sum;
+		}
+
+		template<typename T>
+		static constexpr T internalAcos(T x) noexcept {
+			if (x != x || x >= T(1))
+				return T(0);
+			if (x <= T(-1))
+				return static_cast<T>(PI);
+
+			const bool isNegative = x < T(0);
+			const T ax = isNegative ? -x : x;
+			constexpr T halfPi = static_cast<T>(PI * 0.5);
+
+			T result{};
+			if (ax > T(0.5)) {
+				const T y = internalSqrt((T(1) - ax) * T(0.5));
+				result = T(2) * internalAsinSeries(y);
+			}
+			else {
+				result = halfPi - internalAsinSeries(ax);
+			}
+
+			return isNegative ? (static_cast<T>(PI) - result) : result;
+		}
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// MATH TYPES													//
+//////////////////////////////////////////////////////////////////
 namespace Xna {
 	struct Matrix;
 	struct Quaternion;
@@ -1622,7 +1951,7 @@ namespace Xna {
 		[[nodiscard]] static constexpr Matrix CreateFromQuaternion(Quaternion quaternion) noexcept;
 		// Creates a new rotation matrix from a specified yaw, pitch, and roll.
 		[[nodiscard]] static constexpr Matrix CreateFromYawPitchRoll(float yaw, float pitch, float roll) noexcept;
-		
+
 
 		// Transforms a Matrix by applying a Quaternion rotation.
 		[[nodiscard]] static constexpr Matrix Transform(Matrix const& value, Quaternion rotation) noexcept;
@@ -3038,4 +3367,1935 @@ namespace Xna {
 			++destinationIndex;
 		}
 	}
+}
+
+//////////////////////////////////////////////////////////////////
+// VOLUME														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct Plane;
+	struct BoundingFrustum;
+	struct BoundingBox;
+	struct BoundingSphere;
+	struct Ray;
+
+	//////////////////////////////////////////////////////////////////
+	// ENUMS														//
+	//////////////////////////////////////////////////////////////////
+
+	//Indicates the extent to which bounding volumes intersect or contain one another. 
+	enum class ContainmentType {
+		//Indicates there is no overlap between the bounding volumes.
+		Disjoint,
+		//Indicates that one bounding volume completely contains the other.
+		Contains,
+		//Indicates that the bounding volumes partially overlap.
+		Intersects,
+	};
+
+	//Describes the intersection between a plane and a bounding volume.
+	enum class PlaneIntersectionType {
+		//There is no intersection, and the bounding volume is in the positive half-space of the Plane.
+		Front,
+		//There is no intersection, and the bounding volume is in the negative half - space of the Plane.
+		Back,
+		//The Plane is intersected.
+		Intersecting,
+	};
+
+
+	//////////////////////////////////////////////////////////////////
+	// PLANE														//
+	//////////////////////////////////////////////////////////////////
+
+	//Defines a plane. 
+	struct Plane final {
+		//The normal vector of the Plane.
+		Vector3 Normal{ 0 };
+		//The distance of the Plane along its normal from the origin. 
+		float D{ 0 };
+
+		//Creates an instance of Plane.
+		constexpr Plane() noexcept = default;
+
+		//Creates an instance of Plane.
+		constexpr Plane(float a, float b, float c, float d) noexcept : Normal({ a,b,c }), D(d) {}
+
+		//Creates an instance of Plane.
+		constexpr Plane(Vector3 normal, float d) noexcept : Normal(normal), D(d) {}
+
+		//Creates an instance of Plane.
+		constexpr Plane(Vector4 value) noexcept : Normal({ value.X, value.Y, value.Z }), D(value.W) {}
+
+		//Creates an instance of Plane.
+		constexpr Plane(Vector3 point1, Vector3 point2, Vector3 point3) noexcept {
+			const auto num1 = point2.X - point1.X;
+			const auto num2 = point2.Y - point1.Y;
+			const auto num3 = point2.Z - point1.Z;
+			const auto num4 = point3.X - point1.X;
+			const auto num5 = point3.Y - point1.Y;
+			const auto num6 = point3.Z - point1.Z;
+			const auto num7 = (num2 * num6 - num3 * num5);
+			const auto num8 = (num3 * num4 - num1 * num6);
+			const auto num9 = (num1 * num5 - num2 * num4);
+
+			const auto lengthSq = num7 * num7 + num8 * num8 + num9 * num9;
+			if (lengthSq <= std::numeric_limits<float>::epsilon()) {
+				Normal = Vector3{ 0.0f, 0.0f, 0.0f };
+				D = 0.0f;
+				return;
+			}
+
+			const auto invLength = 1.0f / MathHelper::Sqrt(lengthSq);
+			Normal.X = num7 * invLength;
+			Normal.Y = num8 * invLength;
+			Normal.Z = num9 * invLength;
+			D = -(Normal.X * point1.X + Normal.Y * point1.Y + Normal.Z * point1.Z);
+		}
+
+		//Changes the coefficients of the Normal vector of a Plane to make it of unit length. 
+		constexpr void Normalize() noexcept {
+			const auto d = (Normal.X * Normal.X + Normal.Y * Normal.Y + Normal.Z * Normal.Z);
+
+			// Se ja esta normalizado (|d - 1| < epsilon) ou se a normal e nula (d <= epsilon), nao divide
+			if (MathHelper::Abs(d - 1.0f) < std::numeric_limits<float>::epsilon() ||
+				d <= std::numeric_limits<float>::epsilon()) {
+				return;
+			}
+
+			const auto num = 1.0f / MathHelper::Sqrt(d);
+
+			Normal.X *= num;
+			Normal.Y *= num;
+			Normal.Z *= num;
+			D *= num;
+		}
+
+		//Changes the coefficients of the Normal vector of a Plane to make it of unit length. 
+		[[nodiscard]] static constexpr Plane Normalize(Plane value) noexcept {
+			value.Normalize();
+			return value;
+		}
+
+		//Transforms a normalized Plane by a Matrix or Quaternion.
+		[[nodiscard]] static constexpr Plane Transform(Plane plane, Matrix const& matrix) noexcept {
+			Matrix result = Matrix::Invert(matrix);
+			const auto x = plane.Normal.X;
+			const auto y = plane.Normal.Y;
+			const auto z = plane.Normal.Z;
+			const auto d = plane.D;
+			Plane plane1;
+			plane1.Normal.X = (x * result.M11 + y * result.M12 + z * result.M13 + d * result.M14);
+			plane1.Normal.Y = (x * result.M21 + y * result.M22 + z * result.M23 + d * result.M24);
+			plane1.Normal.Z = (x * result.M31 + y * result.M32 + z * result.M33 + d * result.M34);
+			plane1.D = (x * result.M41 + y * result.M42 + z * result.M43 + d * result.M44);
+			return plane1;
+		}
+
+		//Transforms a normalized Plane by a Matrix or Quaternion.
+		[[nodiscard]] static constexpr Plane Transform(Plane plane, Quaternion const& rotation) noexcept {
+			const auto num1 = rotation.X + rotation.X;
+			const auto num2 = rotation.Y + rotation.Y;
+			const auto num3 = rotation.Z + rotation.Z;
+			const auto num4 = rotation.W * num1;
+			const auto num5 = rotation.W * num2;
+			const auto num6 = rotation.W * num3;
+			const auto num7 = rotation.X * num1;
+			const auto num8 = rotation.X * num2;
+			const auto num9 = rotation.X * num3;
+			const auto num10 = rotation.Y * num2;
+			const auto num11 = rotation.Y * num3;
+			const auto num12 = rotation.Z * num3;
+			const auto num13 = 1.0f - num10 - num12;
+			const auto num14 = num8 - num6;
+			const auto num15 = num9 + num5;
+			const auto num16 = num8 + num6;
+			const auto num17 = 1.0f - num7 - num12;
+			const auto num18 = num11 - num4;
+			const auto num19 = num9 - num5;
+			const auto num20 = num11 + num4;
+			const auto num21 = 1.0f - num7 - num10;
+			const auto x = plane.Normal.X;
+			const auto y = plane.Normal.Y;
+			const auto z = plane.Normal.Z;
+			Plane plane1;
+			plane1.Normal.X = (x * num13 + y * num14 + z * num15);
+			plane1.Normal.Y = (x * num16 + y * num17 + z * num18);
+			plane1.Normal.Z = (x * num19 + y * num20 + z * num21);
+			plane1.D = plane.D;
+			return plane1;
+		}
+
+		//Calculates the dot product of a specified Vector4 and this Plane.
+		[[nodiscard]] constexpr float Dot(Vector4 value) const noexcept {
+			return (Normal.X * value.X + Normal.Y * value.Y + Normal.Z * value.Z + D * value.W);
+		}
+
+		//Returns the dot product of a specified Vector3 and the Normal vector of this Plane plus the D constant value of the Plane.
+		[[nodiscard]] constexpr float DotCoordinate(Vector3 value) const noexcept {
+			return (Normal.X * value.X + Normal.Y * value.Y + Normal.Z * value.Z) + D;
+		}
+		//Returns the dot product of a specified Vector3 and the Normal vector of this Plane. 
+		[[nodiscard]] constexpr float DotNormal(Vector3 value) const noexcept {
+			return (Normal.X * value.X + Normal.Y * value.Y + Normal.Z * value.Z);
+		}
+
+		[[nodiscard]] static constexpr Matrix CreateShadow(Vector3 lightDirection, Plane plane) noexcept {
+			const auto result = Plane::Normalize(plane);
+			const auto num1 = (result.Normal.X * lightDirection.X + result.Normal.Y * lightDirection.Y + result.Normal.Z * lightDirection.Z);
+			const auto num2 = -result.Normal.X;
+			const auto num3 = -result.Normal.Y;
+			const auto num4 = -result.Normal.Z;
+			const auto num5 = -result.D;
+			Matrix shadow;
+			shadow.M11 = num2 * lightDirection.X + num1;
+			shadow.M21 = num3 * lightDirection.X;
+			shadow.M31 = num4 * lightDirection.X;
+			shadow.M41 = num5 * lightDirection.X;
+			shadow.M12 = num2 * lightDirection.Y;
+			shadow.M22 = num3 * lightDirection.Y + num1;
+			shadow.M32 = num4 * lightDirection.Y;
+			shadow.M42 = num5 * lightDirection.Y;
+			shadow.M13 = num2 * lightDirection.Z;
+			shadow.M23 = num3 * lightDirection.Z;
+			shadow.M33 = num4 * lightDirection.Z + num1;
+			shadow.M43 = num5 * lightDirection.Z;
+			shadow.M14 = 0.0f;
+			shadow.M24 = 0.0f;
+			shadow.M34 = 0.0f;
+			shadow.M44 = num1;
+			return shadow;
+		}
+
+		[[nodiscard]] static constexpr Matrix CreateReflection(Plane value) noexcept {
+			value.Normalize();
+			const auto x = value.Normal.X;
+			const auto y = value.Normal.Y;
+			const auto z = value.Normal.Z;
+			const auto num1 = -2.0f * x;
+			const auto num2 = -2.0f * y;
+			const auto num3 = -2.0f * z;
+			Matrix reflection;
+			reflection.M11 = (num1 * x + 1.0f);
+			reflection.M12 = num2 * x;
+			reflection.M13 = num3 * x;
+			reflection.M14 = 0.0f;
+			reflection.M21 = num1 * y;
+			reflection.M22 = (num2 * y + 1.0f);
+			reflection.M23 = num3 * y;
+			reflection.M24 = 0.0f;
+			reflection.M31 = num1 * z;
+			reflection.M32 = num2 * z;
+			reflection.M33 = (num3 * z + 1.0f);
+			reflection.M34 = 0.0f;
+			reflection.M41 = num1 * value.D;
+			reflection.M42 = num2 * value.D;
+			reflection.M43 = num3 * value.D;
+			reflection.M44 = 1.0f;
+			return reflection;
+		}
+
+		//Checks whether a Plane intersects a bounding volume.
+		[[nodiscard]] constexpr PlaneIntersectionType Intersects(BoundingBox const& box) const noexcept;
+		//Checks whether a Plane intersects a bounding volume.
+		[[nodiscard]] constexpr PlaneIntersectionType Intersects(BoundingFrustum const& frustum) const noexcept;
+		//Checks whether a Plane intersects a bounding volume.
+		[[nodiscard]] constexpr PlaneIntersectionType Intersects(BoundingSphere const& sphere) const noexcept;
+		//Checks whether a Plane intersects a bounding volume.
+		[[nodiscard]] constexpr std::optional<float> Intersects(Ray const& ray) const noexcept;
+
+		[[nodiscard]] constexpr bool operator==(const Plane& other) const noexcept = default;
+	};
+
+	//////////////////////////////////////////////////////////////////
+	// BOUNDING FRUSTUM												//
+	//////////////////////////////////////////////////////////////////
+
+	//Defines a frustum and helps determine whether forms intersect with it. 
+	struct BoundingFrustum final {
+		struct InternalRay final {
+			Vector3 Position{};
+			Vector3 Direction{};
+		};
+
+		//Specifies the total number of corners (8) in the BoundingFrustum.
+		static constexpr int CornerCount = 8;
+
+		//Creates a new instance of BoundingFrustum.
+		constexpr BoundingFrustum() noexcept = default;
+		//Creates a new instance of BoundingFrustum.
+		constexpr BoundingFrustum(Xna::Matrix const& matrix) noexcept {
+			Matrix(matrix);
+		}
+
+		//Gets the near plane of the BoundingFrustum.
+		[[nodiscard]] constexpr Plane Near() const noexcept { return planes[0]; }
+		//Gets the far plane of the BoundingFrustum.
+		[[nodiscard]] constexpr Plane Far() const noexcept { return planes[1]; }
+		//Gets the left plane of the BoundingFrustum.
+		[[nodiscard]] constexpr Plane Left() const noexcept { return planes[2]; }
+		//Gets the right plane of the BoundingFrustum.
+		[[nodiscard]] constexpr Plane Right() const noexcept { return planes[3]; }
+		//Gets the top plane of the BoundingFrustum.
+		[[nodiscard]] constexpr Plane Top() const noexcept { return planes[4]; }
+		//Gets the bottom plane of the BoundingFrustum.
+		[[nodiscard]] constexpr Plane Bottom() const noexcept { return planes[5]; }
+
+		//Gets an array of points that make up the corners of the BoundingFrustum.
+		constexpr void GetCorners(std::span<Vector3, CornerCount> destination) const noexcept {
+			for (size_t i = 0; i < CornerCount; ++i)
+				destination[i] = corners[i];
+		}
+
+		//Gets or sets the Matrix that describes this bounding frustum.
+		[[nodiscard]] constexpr const Xna::Matrix& Matrix() const noexcept { return matrix; }
+
+		//Gets or sets the Matrix that describes this bounding frustum.
+		constexpr void Matrix(Xna::Matrix const& value) noexcept {
+			matrix = value;
+			planes[2].Normal.X = -value.M14 - value.M11;
+			planes[2].Normal.Y = -value.M24 - value.M21;
+			planes[2].Normal.Z = -value.M34 - value.M31;
+			planes[2].D = -value.M44 - value.M41;
+			planes[3].Normal.X = -value.M14 + value.M11;
+			planes[3].Normal.Y = -value.M24 + value.M21;
+			planes[3].Normal.Z = -value.M34 + value.M31;
+			planes[3].D = -value.M44 + value.M41;
+			planes[4].Normal.X = -value.M14 + value.M12;
+			planes[4].Normal.Y = -value.M24 + value.M22;
+			planes[4].Normal.Z = -value.M34 + value.M32;
+			planes[4].D = -value.M44 + value.M42;
+			planes[5].Normal.X = -value.M14 - value.M12;
+			planes[5].Normal.Y = -value.M24 - value.M22;
+			planes[5].Normal.Z = -value.M34 - value.M32;
+			planes[5].D = -value.M44 - value.M42;
+			planes[0].Normal.X = -value.M13;
+			planes[0].Normal.Y = -value.M23;
+			planes[0].Normal.Z = -value.M33;
+			planes[0].D = -value.M43;
+			planes[1].Normal.X = -value.M14 + value.M13;
+			planes[1].Normal.Y = -value.M24 + value.M23;
+			planes[1].Normal.Z = -value.M34 + value.M33;
+			planes[1].D = -value.M44 + value.M43;
+
+			for (size_t index = 0; index < PlaneCount; ++index)
+			{
+				const auto lengthSq = planes[index].Normal.LengthSquared();
+				if (lengthSq <= std::numeric_limits<float>::epsilon()) {
+					planes[index] = Plane{};
+					continue;
+				}
+
+				const auto num = MathHelper::Sqrt(lengthSq);
+				planes[index].Normal = planes[index].Normal / num;
+				planes[index].D /= num;
+			}
+
+			auto intersectionLine1 = BoundingFrustum::ComputeIntersectionLine(planes[0], planes[2]);
+			corners[0] = BoundingFrustum::ComputeIntersection(planes[4], intersectionLine1);
+			corners[3] = BoundingFrustum::ComputeIntersection(planes[5], intersectionLine1);
+			auto intersectionLine2 = BoundingFrustum::ComputeIntersectionLine(planes[3], planes[0]);
+			corners[1] = BoundingFrustum::ComputeIntersection(planes[4], intersectionLine2);
+			corners[2] = BoundingFrustum::ComputeIntersection(planes[5], intersectionLine2);
+			intersectionLine2 = BoundingFrustum::ComputeIntersectionLine(planes[2], planes[1]);
+			corners[4] = BoundingFrustum::ComputeIntersection(planes[4], intersectionLine2);
+			corners[7] = BoundingFrustum::ComputeIntersection(planes[5], intersectionLine2);
+			intersectionLine2 = BoundingFrustum::ComputeIntersectionLine(planes[1], planes[3]);
+			corners[5] = BoundingFrustum::ComputeIntersection(planes[4], intersectionLine2);
+			corners[6] = BoundingFrustum::ComputeIntersection(planes[5], intersectionLine2);
+		}
+
+		[[nodiscard]] constexpr PlaneIntersectionType Intersects(Plane plane) const noexcept {
+			int num = 0;
+			for (size_t index = 0; index < CornerCount; ++index)
+			{
+				auto result = Vector3::Dot(corners[index], plane.Normal);
+
+				if (result + plane.D > 0.0f)
+					num |= 1;
+				else
+					num |= 2;
+
+				if (num == 3)
+					return PlaneIntersectionType::Intersecting;
+			}
+			return num != 1 ? PlaneIntersectionType::Back : PlaneIntersectionType::Front;
+		}
+
+		[[nodiscard]] constexpr bool Intersects(BoundingFrustum const& frustum) const noexcept {
+			return Contains(frustum) != ContainmentType::Disjoint;
+		}
+
+		[[nodiscard]] constexpr ContainmentType Contains(BoundingFrustum const& frustum) const noexcept {
+			if (*this == frustum)
+				return ContainmentType::Contains;
+
+			auto intersects = false;
+			for (size_t i = 0; i < PlaneCount; ++i)
+			{
+				PlaneIntersectionType planeIntersectionType = frustum.Intersects(planes[i]);
+				switch (planeIntersectionType)
+				{
+				case PlaneIntersectionType::Front:
+					return ContainmentType::Disjoint;
+				case PlaneIntersectionType::Intersecting:
+					intersects = true;
+					break;
+				}
+			}
+			return intersects ? ContainmentType::Intersects : ContainmentType::Contains;
+		}
+
+		[[nodiscard]] constexpr ContainmentType Contains(Vector3 point) const noexcept {
+			for (size_t i = 0; i < PlaneCount; ++i) {
+				const auto& plane = planes[i];
+
+				if (plane.DotCoordinate(point) > 1e-5f)
+					return ContainmentType::Disjoint;
+			}
+
+			return ContainmentType::Contains;
+		}
+
+		[[nodiscard]] constexpr ContainmentType Contains(BoundingSphere box) const noexcept;
+		[[nodiscard]] constexpr ContainmentType Contains(BoundingBox const& box) const noexcept;
+		[[nodiscard]] constexpr std::optional<float> Intersects(Ray const& ray) const noexcept;
+		[[nodiscard]] constexpr bool Intersects(BoundingBox const& box) const noexcept;
+		[[nodiscard]] constexpr bool Intersects(BoundingSphere box) const noexcept;
+
+		[[nodiscard]] constexpr bool operator==(BoundingFrustum const& other) const noexcept = default;
+
+		[[nodiscard]] constexpr Vector3 operator[](int index) const noexcept {
+			if (index < 0)
+				index = 0;
+			else if (index >= CornerCount)
+				index = CornerCount - 1;
+
+			return corners[static_cast<size_t>(index)];
+		}
+
+	private:
+		static constexpr InternalRay ComputeIntersectionLine(Plane p1, Plane p2) noexcept {
+			InternalRay intersectionLine{};
+			intersectionLine.Direction = Vector3::Cross(p1.Normal, p2.Normal);
+			const auto num = intersectionLine.Direction.LengthSquared();
+
+			if (num <= std::numeric_limits<float>::epsilon())
+				return intersectionLine; // Returns zero ray if the planes are parallel
+
+			intersectionLine.Position = Vector3::Cross(-p1.D * p2.Normal + p2.D * p1.Normal, intersectionLine.Direction) / num;
+			return intersectionLine;
+		}
+
+		static constexpr Vector3 ComputeIntersection(Plane plane, InternalRay const& ray) noexcept {
+			const auto denom = Vector3::Dot(plane.Normal, ray.Direction);
+			if (MathHelper::Abs(denom) <= std::numeric_limits<float>::epsilon())
+				return ray.Position; // Avoids division by zero if the ray is parallel to the plane
+
+			const auto num = (-plane.D - Vector3::Dot(plane.Normal, ray.Position)) / denom;
+			return ray.Position + ray.Direction * num;
+		}
+
+	private:
+		Vector3 corners[8]{};
+		Plane planes[6]{};
+		Xna::Matrix matrix{ Xna::Matrix::Identity() };
+		static constexpr int PlaneCount = 6;
+
+		friend struct BoundingSphere;
+	};
+
+	//////////////////////////////////////////////////////////////////
+	// BOUNDING BOX													//
+	//////////////////////////////////////////////////////////////////
+
+	//Defines an axis-aligned box-shaped 3D volume. 
+	struct BoundingBox final {
+		//Specifies the total number of corners (8) in the BoundingBox.
+		static constexpr int CornerCount = 8;
+
+		//The minimum point the BoundingBox contains.
+		Vector3 Min{};
+		//The maximum point the BoundingBox contains.		 
+		Vector3 Max{};
+
+		//Creates a new instance of BoundingBox.
+		constexpr BoundingBox() noexcept = default;
+		//Creates a new instance of BoundingBox.
+		constexpr BoundingBox(Vector3 min, Vector3 max) noexcept : Min(min), Max(max) {}
+
+		[[nodiscard]] constexpr bool operator==(BoundingBox const& other) const noexcept = default;
+
+		//Gets an array of points that make up the corners of the BoundingBox.
+		constexpr void GetCorners(std::span<Vector3, CornerCount> corners) const noexcept {
+			corners[0].X = Min.X;
+			corners[0].Y = Max.Y;
+			corners[0].Z = Max.Z;
+			corners[1].X = Max.X;
+			corners[1].Y = Max.Y;
+			corners[1].Z = Max.Z;
+			corners[2].X = Max.X;
+			corners[2].Y = Min.Y;
+			corners[2].Z = Max.Z;
+			corners[3].X = Min.X;
+			corners[3].Y = Min.Y;
+			corners[3].Z = Max.Z;
+			corners[4].X = Min.X;
+			corners[4].Y = Max.Y;
+			corners[4].Z = Min.Z;
+			corners[5].X = Max.X;
+			corners[5].Y = Max.Y;
+			corners[5].Z = Min.Z;
+			corners[6].X = Max.X;
+			corners[6].Y = Min.Y;
+			corners[6].Z = Min.Z;
+			corners[7].X = Min.X;
+			corners[7].Y = Min.Y;
+			corners[7].Z = Min.Z;
+		}
+
+		//Creates the smallest BoundingBox that contains the two specified BoundingBox instances. 
+		[[nodiscard]] static constexpr BoundingBox CreateMerged(BoundingBox const& original, BoundingBox const& additional) noexcept {
+			BoundingBox merged;
+			merged.Min = Vector3::Min(original.Min, additional.Min);
+			merged.Max = Vector3::Max(original.Max, additional.Max);
+			return merged;
+		}
+
+		//Creates the smallest BoundingBox that will contain a group of points.
+		[[nodiscard]] static constexpr BoundingBox CreateFromPoints(std::span<const Vector3> points) noexcept {
+			if (points.empty())
+				return {};
+
+			constexpr float floatLowestVal = std::numeric_limits<float>::lowest();
+			constexpr float floatMaxVal = std::numeric_limits<float>::max();
+
+			Vector3 result1 = Vector3(floatMaxVal);
+			Vector3 result2 = Vector3(floatLowestVal);
+
+			for (size_t i = 0; i < points.size(); ++i) {
+				const auto& point = points[i];
+				result1 = Vector3::Min(result1, point);
+				result2 = Vector3::Max(result2, point);
+			}
+
+			return BoundingBox(result1, result2);
+		}
+
+		//Checks whether the current BoundingBox intersects with another bounding volume.
+		[[nodiscard]] constexpr bool Intersects(BoundingBox const& box) const noexcept {
+			return Max.X >= box.Min.X
+				&& Min.X <= box.Max.X
+				&& Max.Y >= box.Min.Y
+				&& Min.Y <= box.Max.Y
+				&& Max.Z >= box.Min.Z
+				&& Min.Z <= box.Max.Z;
+		}
+
+		//Checks whether the current BoundingBox intersects with another bounding volume.
+		[[nodiscard]] constexpr bool Intersects(BoundingFrustum const& frustum) const noexcept {
+			return frustum.Intersects(*this);
+		}
+
+		//Checks whether the current BoundingBox intersects with another bounding volume.
+		[[nodiscard]] constexpr PlaneIntersectionType Intersects(Plane plane) const noexcept {
+			return plane.Intersects(*this);
+		}
+
+		//Tests whether the BoundingBox overlaps another bounding volume.
+		[[nodiscard]] constexpr ContainmentType Contains(BoundingBox const& box) const noexcept {
+			if (Max.X < box.Min.X || Min.X > box.Max.X || Max.Y < box.Min.Y || Min.Y > box.Max.Y || Max.Z < box.Min.Z || Min.Z > box.Max.Z)
+				return ContainmentType::Disjoint;
+			return Min.X > box.Min.X || box.Max.X > Max.X || Min.Y > box.Min.Y || box.Max.Y > Max.Y || Min.Z > box.Min.Z || box.Max.Z > Max.Z
+				? ContainmentType::Intersects
+				: ContainmentType::Contains;
+		}
+
+		//Tests whether the BoundingBox overlaps another bounding volume.
+		[[nodiscard]] constexpr ContainmentType Contains(BoundingFrustum const& frustum) const noexcept {
+			if (!frustum.Intersects(*this))
+				return ContainmentType::Disjoint;
+
+			for (size_t i = 0; i < frustum.CornerCount; ++i) {
+				const auto corner = frustum[i];
+
+				if (Contains(corner) == ContainmentType::Disjoint)
+					return ContainmentType::Intersects;
+			}
+			return ContainmentType::Contains;
+		}
+
+		//Tests whether the BoundingBox overlaps another bounding volume.
+		[[nodiscard]] constexpr ContainmentType Contains(Vector3 point) const noexcept {
+			return Min.X > point.X || point.X > Max.X || Min.Y > point.Y || point.Y > Max.Y || Min.Z > point.Z || point.Z > Max.Z
+				? ContainmentType::Disjoint
+				: ContainmentType::Contains;
+		}
+
+		//Creates the smallest BoundingBox that will contain the specified BoundingSphere. 
+		[[nodiscard]] static constexpr BoundingBox CreateFromSphere(BoundingSphere sphere) noexcept;
+
+		//Checks whether the current BoundingBox intersects with another bounding volume.
+		[[nodiscard]] constexpr std::optional<float> Intersects(Ray const& ray) const noexcept;
+		//Checks whether the current BoundingBox intersects with another bounding volume.
+		[[nodiscard]] constexpr bool Intersects(BoundingSphere const& sphere) const noexcept;
+
+		//Tests whether the BoundingBox overlaps another bounding volume.
+		[[nodiscard]] constexpr ContainmentType Contains(BoundingSphere const& sphere) const noexcept;
+	};
+
+	//////////////////////////////////////////////////////////////////
+	// BOUNDING SPHERE												//
+	//////////////////////////////////////////////////////////////////
+
+	//Defines a sphere. 
+	struct BoundingSphere final {
+		//The center point of the sphere.
+		Vector3 Center{};
+		//The radius of the sphere.
+		float Radius{ 0 };
+
+		//Creates a new instance of BoundingSphere.
+		constexpr BoundingSphere() noexcept = default;
+		//Creates a new instance of BoundingSphere.
+		constexpr BoundingSphere(Vector3 center, float radius) noexcept : Center(center), Radius(radius < 0.0f ? 0.0f : radius) {}
+
+		[[nodiscard]] constexpr bool operator==(BoundingSphere const& other) const noexcept = default;
+
+		//Creates a BoundingSphere that contains the two specified BoundingSphere instances. 
+		[[nodiscard]] static constexpr BoundingSphere CreateMerged(BoundingSphere const& original, BoundingSphere const& additional) noexcept {
+			Vector3 result = Vector3::Subtract(additional.Center, original.Center);
+			float num1 = result.Length();
+			float radius1 = original.Radius;
+			float radius2 = additional.Radius;
+
+			if (radius1 + radius2 >= num1) {
+				if (radius1 - radius2 >= num1)
+					return original;
+				if (radius2 - radius1 >= num1)
+					return additional;
+			}
+
+			if (num1 <= std::numeric_limits<float>::epsilon())
+				return radius1 >= radius2 ? original : additional;
+
+			Vector3 vector3 = result * (1.0f / num1);
+			const auto num2 = MathHelper::Min(-radius1, num1 - radius2);
+			const auto num3 = (MathHelper::Max(radius1, num1 + radius2) - num2) * 0.5F;
+			BoundingSphere merged;
+			merged.Center = original.Center + vector3 * (num3 + num2);
+			merged.Radius = num3;
+			return merged;
+		}
+
+		//Creates the smallest BoundingSphere that can contain a specified BoundingBox. 
+		[[nodiscard]] static constexpr BoundingSphere CreateFromBoundingBox(BoundingBox const& box) noexcept {
+			BoundingSphere fromBoundingBox;
+			fromBoundingBox.Center = Vector3::Lerp(box.Min, box.Max, 0.5f);
+			const auto result = Vector3::Distance(box.Min, box.Max);
+			fromBoundingBox.Radius = result * 0.5f;
+			return fromBoundingBox;
+		}
+
+		//Creates a BoundingSphere that can contain a specified list of points.
+		[[nodiscard]] static constexpr BoundingSphere CreateFromPoints(std::span<const Vector3> points) noexcept {
+			if (points.empty())
+				return {};
+
+			Vector3 current;
+			auto vector3_1 = current = points[0];
+			auto vector3_2 = current;
+			auto vector3_3 = current;
+			auto vector3_4 = current;
+			auto vector3_5 = current;
+			auto vector3_6 = current;
+
+			for (size_t i = 0; i < points.size(); ++i) {
+				const auto& point = points[i];
+
+				if (point.X < vector3_6.X)
+					vector3_6 = point;
+				if (point.X > vector3_5.X)
+					vector3_5 = point;
+				if (point.Y < vector3_4.Y)
+					vector3_4 = point;
+				if (point.Y > vector3_3.Y)
+					vector3_3 = point;
+				if (point.Z < vector3_2.Z)
+					vector3_2 = point;
+				if (point.Z > vector3_1.Z)
+					vector3_1 = point;
+			}
+
+			auto result1 = Vector3::Distance(vector3_5, vector3_6);
+			auto result2 = Vector3::Distance(vector3_3, vector3_4);
+			auto result3 = Vector3::Distance(vector3_1, vector3_2);
+			Vector3 result4;
+			float num1 = 0;
+
+			if (result1 > result2)
+			{
+				if (result1 > result3)
+				{
+					result4 = Vector3::Lerp(vector3_5, vector3_6, 0.5f);
+					num1 = result1 * 0.5f;
+				}
+				else
+				{
+					result4 = Vector3::Lerp(vector3_1, vector3_2, 0.5f);
+					num1 = result3 * 0.5f;
+				}
+			}
+			else if (result2 > result3)
+			{
+				result4 = Vector3::Lerp(vector3_3, vector3_4, 0.5f);
+				num1 = result2 * 0.5f;
+			}
+			else
+			{
+				result4 = Vector3::Lerp(vector3_1, vector3_2, 0.5f);
+				num1 = result3 * 0.5f;
+			}
+
+			for (size_t i = 0; i < points.size(); ++i) {
+				const auto& point = points[i];
+
+				Vector3 vector3_7;
+				vector3_7.X = point.X - result4.X;
+				vector3_7.Y = point.Y - result4.Y;
+				vector3_7.Z = point.Z - result4.Z;
+				float num2 = vector3_7.Length();
+
+				if (num2 > num1) {
+					num1 = (num1 + num2) * 0.5F;
+					result4 += (1.0F - num1 / num2) * vector3_7;
+				}
+			}
+
+			BoundingSphere fromPoints;
+			fromPoints.Center = result4;
+			fromPoints.Radius = num1;
+			return fromPoints;
+		}
+
+		//Creates the smallest BoundingSphere that can contain a specified BoundingFrustum. 
+		[[nodiscard]] static constexpr BoundingSphere CreateFromFrustum(BoundingFrustum const& frustum) noexcept {
+			return BoundingSphere::CreateFromPoints(frustum.corners);
+		}
+
+		//Checks whether the current BoundingSphere intersects another bounding volume.
+		[[nodiscard]] constexpr bool Intersects(BoundingBox const& box) const noexcept {
+			Vector3 result1 = Vector3::Clamp(Center, box.Min, box.Max);
+			float result2 = Vector3::DistanceSquared(Center, result1);
+			return result2 <= Radius * Radius;
+		}
+
+		//Checks whether the current BoundingSphere intersects another bounding volume.
+		[[nodiscard]] constexpr bool Intersects(BoundingFrustum const& frustum) const noexcept {
+			return frustum.Intersects(*this);
+		}
+
+		//Checks whether the current BoundingSphere intersects another bounding volume.
+		[[nodiscard]] constexpr PlaneIntersectionType Intersects(Plane plane) const noexcept {
+			const auto num = (Center.X * plane.Normal.X + Center.Y * plane.Normal.Y + Center.Z * plane.Normal.Z) + plane.D;
+
+			if (num > Radius)
+				return PlaneIntersectionType::Front;
+
+			return num < -Radius ? PlaneIntersectionType::Back : PlaneIntersectionType::Intersecting;
+		}
+
+		//Checks whether the current BoundingSphere intersects another bounding volume.
+		[[nodiscard]] constexpr bool Intersects(BoundingSphere const& sphere) const noexcept {
+			const auto result = Vector3::DistanceSquared(Center, sphere.Center);
+			const auto radius1 = Radius;
+			const auto radius2 = sphere.Radius;
+			return radius1 * radius1 + 2.0F * radius1 * radius2 + radius2 * radius2 > result;
+		}
+
+		//Checks whether the current BoundingSphere contains a specified bounding volume.
+		[[nodiscard]] constexpr ContainmentType Contains(BoundingBox const& box) const noexcept {
+			if (!box.Intersects(*this))
+				return ContainmentType::Disjoint;
+			float num = Radius * Radius;
+			Vector3 vector3;
+			vector3.X = Center.X - box.Min.X;
+			vector3.Y = Center.Y - box.Max.Y;
+			vector3.Z = Center.Z - box.Max.Z;
+			if (vector3.LengthSquared() > num)
+				return ContainmentType::Intersects;
+			vector3.X = Center.X - box.Max.X;
+			vector3.Y = Center.Y - box.Max.Y;
+			vector3.Z = Center.Z - box.Max.Z;
+			if (vector3.LengthSquared() > num)
+				return ContainmentType::Intersects;
+			vector3.X = Center.X - box.Max.X;
+			vector3.Y = Center.Y - box.Min.Y;
+			vector3.Z = Center.Z - box.Max.Z;
+			if (vector3.LengthSquared() > num)
+				return ContainmentType::Intersects;
+			vector3.X = Center.X - box.Min.X;
+			vector3.Y = Center.Y - box.Min.Y;
+			vector3.Z = Center.Z - box.Max.Z;
+			if (vector3.LengthSquared() > num)
+				return ContainmentType::Intersects;
+			vector3.X = Center.X - box.Min.X;
+			vector3.Y = Center.Y - box.Max.Y;
+			vector3.Z = Center.Z - box.Min.Z;
+			if (vector3.LengthSquared() > num)
+				return ContainmentType::Intersects;
+			vector3.X = Center.X - box.Max.X;
+			vector3.Y = Center.Y - box.Max.Y;
+			vector3.Z = Center.Z - box.Min.Z;
+			if (vector3.LengthSquared() > num)
+				return ContainmentType::Intersects;
+			vector3.X = Center.X - box.Max.X;
+			vector3.Y = Center.Y - box.Min.Y;
+			vector3.Z = Center.Z - box.Min.Z;
+			if (vector3.LengthSquared() > num)
+				return ContainmentType::Intersects;
+			vector3.X = Center.X - box.Min.X;
+			vector3.Y = Center.Y - box.Min.Y;
+			vector3.Z = Center.Z - box.Min.Z;
+			return vector3.LengthSquared() > num
+				? ContainmentType::Intersects
+				: ContainmentType::Contains;
+		}
+
+		//Checks whether the current BoundingSphere contains a specified bounding volume.
+		[[nodiscard]] constexpr ContainmentType Contains(BoundingFrustum const& frustum) const noexcept {
+			if (!frustum.Intersects(*this))
+				return ContainmentType::Disjoint;
+
+			float num = Radius * Radius;
+			for (size_t i = 0; i < BoundingFrustum::CornerCount; ++i)
+			{
+				const auto corner = frustum[i];
+
+				Vector3 vector3;
+				vector3.X = corner.X - Center.X;
+				vector3.Y = corner.Y - Center.Y;
+				vector3.Z = corner.Z - Center.Z;
+
+				if (vector3.LengthSquared() > num)
+					return ContainmentType::Intersects;
+			}
+
+			return ContainmentType::Contains;
+		}
+
+		//Checks whether the current BoundingSphere contains a specified bounding volume.
+		[[nodiscard]] constexpr ContainmentType Contains(Vector3 point) const noexcept {
+			return Vector3::DistanceSquared(point, Center) >= Radius * Radius
+				? ContainmentType::Disjoint
+				: ContainmentType::Contains;
+		}
+
+		//Checks whether the current BoundingSphere contains a specified bounding volume.
+		[[nodiscard]] constexpr ContainmentType Contains(BoundingSphere const& sphere) const noexcept {
+			const auto result = Vector3::Distance(Center, sphere.Center);
+			const auto radius1 = Radius;
+			const auto radius2 = sphere.Radius;
+			if (radius1 + radius2 < result)
+				return ContainmentType::Disjoint;
+			return radius1 - radius2 < result
+				? ContainmentType::Intersects
+				: ContainmentType::Contains;
+		}
+
+		//Translates and scales the BoundingSphere using a given Matrix.
+		[[nodiscard]] constexpr BoundingSphere Transform(Matrix const& matrix) const noexcept {
+			BoundingSphere boundingSphere;
+			boundingSphere.Center = Vector3::Transform(Center, matrix);
+			float d = MathHelper::Max((matrix.M11 * matrix.M11 + matrix.M12 * matrix.M12 + matrix.M13 * matrix.M13), MathHelper::Max((matrix.M21 * matrix.M21 + matrix.M22 * matrix.M22 + matrix.M23 * matrix.M23), (matrix.M31 * matrix.M31 + matrix.M32 * matrix.M32 + matrix.M33 * matrix.M33)));
+			boundingSphere.Radius = Radius * MathHelper::Sqrt(d);
+			return boundingSphere;
+		}
+
+		//Checks whether the current BoundingSphere intersects another bounding volume.
+		[[nodiscard]] constexpr std::optional<float> Intersects(Ray const& ray) const noexcept;
+	};
+
+	//////////////////////////////////////////////////////////////////
+	// RAY															//
+	//////////////////////////////////////////////////////////////////
+
+	struct Ray final {
+		//Specifies the starting point of the Ray.
+		Vector3 Position{};
+		//Unit vector specifying the direction the Ray is pointing.
+		Vector3 Direction{};
+
+		//Creates a new instance of Ray.
+		constexpr Ray() noexcept = default;
+
+		//Creates a new instance of Ray.
+		constexpr Ray(Vector3 position, Vector3 direction) noexcept : Position(position), Direction(direction) {}
+
+		constexpr bool operator==(Ray const& other) const noexcept = default;
+
+		//Checks whether the Ray intersects a specified plane or bounding volume. 
+		[[nodiscard]] constexpr std::optional<float> Intersects(BoundingBox const& box) const noexcept {
+			return box.Intersects(*this);
+		}
+
+		//Checks whether the Ray intersects a specified plane or bounding volume. 
+		[[nodiscard]] constexpr std::optional<float> Intersects(BoundingFrustum const& frustum) const noexcept {
+			return frustum.Intersects(*this);
+		}
+
+		//Checks whether the Ray intersects a specified plane or bounding volume. 
+		[[nodiscard]] constexpr std::optional<float> Intersects(Plane plane) const noexcept {
+			return plane.Intersects(*this);
+		}
+
+		//Checks whether the Ray intersects a specified plane or bounding volume. 
+		[[nodiscard]] constexpr std::optional<float> Intersects(BoundingSphere const& sphere) const noexcept {
+			return sphere.Intersects(*this);
+		}
+	};
+
+	//////////////////////////////////////////////////////////////////
+	// IMPLS														//
+	//////////////////////////////////////////////////////////////////
+
+	constexpr PlaneIntersectionType Plane::Intersects(BoundingFrustum const& frustum) const noexcept {
+		return frustum.Intersects(*this);
+	}
+
+	constexpr PlaneIntersectionType Plane::Intersects(BoundingBox const& box) const noexcept {
+		Vector3 vector3_1;
+		vector3_1.X = Normal.X >= 0.0f ? box.Min.X : box.Max.X;
+		vector3_1.Y = Normal.Y >= 0.0f ? box.Min.Y : box.Max.Y;
+		vector3_1.Z = Normal.Z >= 0.0f ? box.Min.Z : box.Max.Z;
+		Vector3 vector3_2;
+		vector3_2.X = Normal.X >= 0.0f ? box.Max.X : box.Min.X;
+		vector3_2.Y = Normal.Y >= 0.0f ? box.Max.Y : box.Min.Y;
+		vector3_2.Z = Normal.Z >= 0.0f ? box.Max.Z : box.Min.Z;
+
+		if (Normal.X * vector3_1.X + Normal.Y * vector3_1.Y + Normal.Z * vector3_1.Z + D > 0.0f)
+			return PlaneIntersectionType::Front;
+
+		return Normal.X * vector3_2.X + Normal.Y * vector3_2.Y + Normal.Z * vector3_2.Z + D < 0.0f
+			? PlaneIntersectionType::Back : PlaneIntersectionType::Intersecting;
+	}
+
+	constexpr bool BoundingFrustum::Intersects(BoundingBox const& box) const noexcept {
+		const auto containment = Contains(box);
+		return containment != ContainmentType::Disjoint;
+	}
+
+	constexpr ContainmentType BoundingFrustum::Contains(BoundingBox const& box) const noexcept {
+		bool flag = false;
+		for (size_t i = 0; i < PlaneCount; ++i)
+		{
+			const auto& plane = planes[i];
+
+			switch (box.Intersects(plane))
+			{
+			case PlaneIntersectionType::Front:
+				return ContainmentType::Disjoint;
+			case PlaneIntersectionType::Intersecting:
+				flag = true;
+				break;
+			}
+		}
+		return !flag ? ContainmentType::Contains : ContainmentType::Intersects;
+	}
+
+	constexpr PlaneIntersectionType Plane::Intersects(BoundingSphere const& sphere) const noexcept {
+		const auto num = (sphere.Center.X * Normal.X + sphere.Center.Y * Normal.Y + sphere.Center.Z * Normal.Z) + D;
+
+		if (num > sphere.Radius)
+			return PlaneIntersectionType::Front;
+
+		return num < -sphere.Radius
+			? PlaneIntersectionType::Back : PlaneIntersectionType::Intersecting;
+	}
+
+	constexpr ContainmentType BoundingFrustum::Contains(BoundingSphere sphere) const noexcept {
+		auto center = sphere.Center;
+		auto radius = sphere.Radius;
+		auto num1 = 0;
+		for (size_t i = 0; i < PlaneCount; ++i)
+		{
+			const auto& plane = planes[i];
+
+			auto num2 = (plane.Normal.X * center.X + plane.Normal.Y * center.Y + plane.Normal.Z * center.Z) + plane.D;
+
+			if (num2 > radius)
+				return ContainmentType::Disjoint;
+
+			if (num2 < -radius)
+				++num1;
+		}
+
+		return num1 != 6 ? ContainmentType::Intersects : ContainmentType::Contains;
+	}
+
+	constexpr bool BoundingFrustum::Intersects(BoundingSphere sphere) const noexcept {
+		const auto containment = Contains(sphere);
+		return containment != ContainmentType::Disjoint;
+	}
+
+	constexpr BoundingBox BoundingBox::CreateFromSphere(BoundingSphere sphere) noexcept {
+		BoundingBox fromSphere;
+		fromSphere.Min.X = sphere.Center.X - sphere.Radius;
+		fromSphere.Min.Y = sphere.Center.Y - sphere.Radius;
+		fromSphere.Min.Z = sphere.Center.Z - sphere.Radius;
+		fromSphere.Max.X = sphere.Center.X + sphere.Radius;
+		fromSphere.Max.Y = sphere.Center.Y + sphere.Radius;
+		fromSphere.Max.Z = sphere.Center.Z + sphere.Radius;
+		return fromSphere;
+	}
+
+	constexpr bool BoundingBox::Intersects(BoundingSphere const& sphere) const noexcept {
+		const auto result1 = Vector3::Clamp(sphere.Center, Min, Max);
+		const auto result2 = Vector3::DistanceSquared(sphere.Center, result1);
+		return result2 <= sphere.Radius * sphere.Radius;
+	}
+
+	constexpr ContainmentType BoundingBox::Contains(BoundingSphere const& sphere) const noexcept {
+		Vector3 result1 = Vector3::Clamp(sphere.Center, Min, Max);
+		float result2 = Vector3::DistanceSquared(sphere.Center, result1);
+		float radius = sphere.Radius;
+
+		if (result2 > radius * radius)
+			return ContainmentType::Disjoint;
+
+		return Min.X + radius > sphere.Center.X
+			|| sphere.Center.X > Max.X - radius
+			|| Max.X - Min.X <= radius
+			|| Min.Y + radius > sphere.Center.Y
+			|| sphere.Center.Y > Max.Y - radius
+			|| Max.Y - Min.Y <= radius
+			|| Min.Z + radius > sphere.Center.Z
+			|| sphere.Center.Z > Max.Z - radius
+			|| Max.Z - Min.Z <= radius
+			? ContainmentType::Intersects
+			: ContainmentType::Contains;
+	}
+
+	constexpr std::optional<float> BoundingFrustum::Intersects(Ray const& ray) const noexcept {
+		float tMin = 0.0f;
+		float tMax = std::numeric_limits<float>::max();
+
+		for (size_t i = 0; i < PlaneCount; ++i) {
+			const auto& plane = planes[i];
+			const float denom = Vector3::Dot(plane.Normal, ray.Direction);
+			const float dist = plane.DotCoordinate(ray.Position);
+
+			if (MathHelper::Abs(denom) <= std::numeric_limits<float>::epsilon()) {
+				// Ray parallel to the plane: if it lies in the positive half-space (outside), there is no intersection.
+				if (dist > 0.0f)
+					return {};
+			}
+			else {
+				const float t = -dist / denom;
+				if (denom < 0.0f) {
+					// Ray entering the internal half-space of the plane (normals point outward)
+					tMin = MathHelper::Max(tMin, t);
+				}
+				else {
+					// Ray leaving the internal half-space of the plane
+					tMax = MathHelper::Min(tMax, t);
+				}
+
+				if (tMin > tMax)
+					return {};
+			}
+		}
+
+		return tMin;
+	}
+
+	constexpr std::optional<float> BoundingSphere::Intersects(Ray const& ray) const noexcept {
+		const auto num1 = Center.X - ray.Position.X;
+		const auto num2 = Center.Y - ray.Position.Y;
+		const auto num3 = Center.Z - ray.Position.Z;
+		const auto num4 = (num1 * num1 + num2 * num2 + num3 * num3);
+		const auto num5 = Radius * Radius;
+
+		if (num4 <= num5)
+			return 0.0f;
+
+		const auto num6 = (num1 * ray.Direction.X + num2 * ray.Direction.Y + num3 * ray.Direction.Z);
+
+		if (num6 < 0.0f)
+			return {};
+
+		const auto num7 = num4 - num6 * num6;
+
+		if (num7 > num5)
+			return {};
+
+		const auto num8 = MathHelper::Sqrt(num5 - num7);
+
+		return num6 - num8;
+	}
+
+	constexpr std::optional<float> BoundingBox::Intersects(Ray const& ray) const noexcept {
+		float num1 = 0.0f;
+		float num2 = std::numeric_limits<float>::max();
+
+		if (MathHelper::Abs(ray.Direction.X) < std::numeric_limits<float>::epsilon())
+		{
+			if (ray.Position.X < Min.X || ray.Position.X > Max.X)
+				return {};
+		}
+		else
+		{
+			const auto num3 = 1.0f / ray.Direction.X;
+			auto num4 = (Min.X - ray.Position.X) * num3;
+			auto num5 = (Max.X - ray.Position.X) * num3;
+			if (num4 > num5)
+			{
+				float num6 = num4;
+				num4 = num5;
+				num5 = num6;
+			}
+			num1 = MathHelper::Max(num4, num1);
+			num2 = MathHelper::Min(num5, num2);
+			if (num1 > num2)
+				return {};
+		}
+		if (MathHelper::Abs(ray.Direction.Y) < std::numeric_limits<float>::epsilon())
+		{
+			if (ray.Position.Y < Min.Y || ray.Position.Y > Max.Y)
+				return {};
+		}
+		else
+		{
+			const auto num7 = 1.0f / ray.Direction.Y;
+			auto num8 = (Min.Y - ray.Position.Y) * num7;
+			auto num9 = (Max.Y - ray.Position.Y) * num7;
+			if (num8 > num9)
+			{
+				float num10 = num8;
+				num8 = num9;
+				num9 = num10;
+			}
+			num1 = MathHelper::Max(num8, num1);
+			num2 = MathHelper::Min(num9, num2);
+			if (num1 > num2)
+				return {};
+		}
+		if (MathHelper::Abs(ray.Direction.Z) < std::numeric_limits<float>::epsilon())
+		{
+			if (ray.Position.Z < Min.Z || ray.Position.Z > Max.Z)
+				return {};
+		}
+		else
+		{
+			const auto num11 = 1.0f / ray.Direction.Z;
+			auto num12 = (Min.Z - ray.Position.Z) * num11;
+			auto num13 = (Max.Z - ray.Position.Z) * num11;
+			if (num12 > num13)
+			{
+				float num14 = num12;
+				num12 = num13;
+				num13 = num14;
+			}
+			num1 = MathHelper::Max(num12, num1);
+			const auto num15 = MathHelper::Min(num13, num2);
+			if (num1 > num15)
+				return {};
+		}
+		return num1;
+	}
+
+	//Checks whether a Plane intersects a bounding volume.
+	constexpr std::optional<float> Plane::Intersects(Ray const& ray) const noexcept {
+		const auto num1 = (Normal.X * ray.Direction.X + Normal.Y * ray.Direction.Y + Normal.Z * ray.Direction.Z);
+
+		if (MathHelper::Abs(num1) < 1e-5f)
+			return {};
+
+		const auto num2 = (Normal.X * ray.Position.X + Normal.Y * ray.Position.Y + Normal.Z * ray.Position.Z);
+		auto num3 = (-D - num2) / num1;
+
+		if (num3 < 0.0f)
+		{
+			if (num3 < -1e-5f)
+				return {};
+			num3 = 0.0f;
+		}
+
+		return num3;
+	}
+}
+
+//////////////////////////////////////////////////////////////////
+// COLOR														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	// Represents a four-component color using red, green, blue, and alpha data. 	
+	// Para usar Color no bgfx é necessário conversão:
+	// uint32_t rgba = (color.R() << 24) | (color.G() << 16) | (color.B() << 8) | color.A();
+	// bgfx::setViewClear(viewId, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, rgba, 1.0f, 0);
+	struct Color {
+		//Creates a new instance of the class.
+		constexpr Color() = default;
+
+		//Creates a new instance of the class.
+		constexpr Color(uint32_t packedValue) : _packedValue(packedValue) {}
+
+		//Creates a new instance of the class.
+		constexpr Color(int32_t r, int32_t g, int32_t b, int32_t a = 255U) {
+			if (((r | g | b | a) & -256) != 0)
+			{
+				r = ClampToByte32(r);
+				g = ClampToByte32(g);
+				b = ClampToByte32(b);
+				a = ClampToByte32(a);
+			}
+
+			g <<= 8;
+			b <<= 16;
+			a <<= 24;
+
+			_packedValue = static_cast<uint32_t>(r | g | b | a);
+		}
+
+		//Creates a new instance of the class.
+		constexpr Color(float r, float g, float b, float a = 1.0F)
+			: Color(
+				static_cast<int32_t>(MathHelper::Clamp(r, 0.0f, 1.0f) * 255.0f),
+				static_cast<int32_t>(MathHelper::Clamp(g, 0.0f, 1.0f) * 255.0f),
+				static_cast<int32_t>(MathHelper::Clamp(b, 0.0f, 1.0f) * 255.0f),
+				static_cast<int32_t>(MathHelper::Clamp(a, 0.0f, 1.0f) * 255.0f)) {}
+
+		//Creates a new instance of the class.
+		constexpr Color(Vector3 const& vector)
+			: Color(static_cast<int32_t>(MathHelper::Clamp(vector.X, 0.0f, 1.0f) * 255.0f),
+				static_cast<int32_t>(MathHelper::Clamp(vector.Y, 0.0f, 1.0f) * 255.0f),
+				static_cast<int32_t>(MathHelper::Clamp(vector.Z, 0.0f, 1.0f) * 255.0f)) {}
+
+		//Creates a new instance of the class.
+		constexpr Color(Vector4 const& vector)
+			: Color(static_cast<int32_t>(MathHelper::Clamp(vector.X, 0.0f, 1.0f) * 255.0f),
+				static_cast<int32_t>(MathHelper::Clamp(vector.Y, 0.0f, 1.0f) * 255.0f),
+				static_cast<int32_t>(MathHelper::Clamp(vector.Z, 0.0f, 1.0f) * 255.0f),
+				static_cast<int32_t>(MathHelper::Clamp(vector.W, 0.0f, 1.0f) * 255.0f)) {}
+
+		//Converts a non-premultipled alpha color to a color that contains premultiplied alpha.
+		static constexpr  Color FromNonPremultiplied(Vector4 const& vector) {
+			return Color(vector.X * vector.W, vector.Y * vector.W, vector.Z * vector.W, vector.W);
+		}
+
+		//Converts a non-premultipled alpha color to a color that contains premultiplied alpha.
+		static constexpr Color FromNonPremultiplied(int32_t r, int32_t g, int32_t b, int32_t a) {
+			return Color(r * a / 255, g * a / 255, b * a / 255, a);
+		}
+
+		//Gets a three-component vector representation for this object.
+		constexpr Vector3 ToVector3() const {
+			Vector3 vector3;
+			const auto byteMax = static_cast<uint32_t>(ByteMaxValue);
+			vector3.X = UnpackUNorm(byteMax, _packedValue);
+			vector3.Y = UnpackUNorm(byteMax, _packedValue >> 8);
+			vector3.Z = UnpackUNorm(byteMax, _packedValue >> 16);
+			return vector3;
+		}
+
+		//Gets a four-component vector representation for this object.
+		constexpr Vector4 ToVector4() const {
+			Vector4 vector4;
+			const auto byteMax = static_cast<uint32_t>(ByteMaxValue);
+			vector4.X = UnpackUNorm(byteMax, _packedValue);
+			vector4.Y = UnpackUNorm(byteMax, _packedValue >> 8);
+			vector4.Z = UnpackUNorm(byteMax, _packedValue >> 16);
+			vector4.W = UnpackUNorm(byteMax, _packedValue >> 24);
+			return vector4;
+		}
+
+		//Gets or sets the red component value of this Color. 
+		constexpr uint8_t R() const {
+			return static_cast<uint8_t>(_packedValue);
+		}
+
+		//Gets or sets the red component value of this Color. 
+		constexpr void R(uint8_t value) noexcept {
+			_packedValue = (_packedValue & 0xFFFFFF00u) | static_cast<uint32_t>(value);
+		}
+
+		//Gets or sets the green component value of this Color. 
+		constexpr uint8_t G() const {
+			return static_cast<uint8_t>(_packedValue >> 8);
+		}
+
+		//Gets or sets the green component value of this Color. 
+		constexpr void G(uint8_t value) noexcept {
+			_packedValue = (_packedValue & 0xFFFF00FFu) | (static_cast<uint32_t>(value) << 8);
+		}
+
+		//Gets or sets the blue component value of this Color. 
+		constexpr uint8_t B() const {
+			return static_cast<uint8_t>(_packedValue >> 16);
+		}
+
+		//Gets or sets the blue component value of this Color. 
+		constexpr void B(uint8_t value) noexcept {
+			_packedValue = (_packedValue & 0xFF00FFFFu) | (static_cast<uint32_t>(value) << 16);
+		}
+
+		//Gets or sets the alpha component value. 
+		constexpr uint8_t A() const {
+			return static_cast<uint8_t>(_packedValue >> 24);
+		}
+
+		//Gets or sets the alpha component value. 
+		constexpr void A(uint8_t value) noexcept {
+			_packedValue = (_packedValue & 0x00FFFFFFu) | (static_cast<uint32_t>(value) << 24);
+		}
+
+		//Gets or sets the current color as a packed value.
+		constexpr uint32_t PackedValue() const {
+			return _packedValue;
+		}
+
+		//Gets or sets the current color as a packed value.
+		constexpr void PackedValue(uint32_t const& value) {
+			_packedValue = value;
+		}
+
+		//Linearly interpolate a color.
+		static constexpr Color Lerp(Color const& value1, Color const& value2, float amount) {
+			const auto _amount = MathHelper::Clamp(amount, 0.0f, 1.0f);
+			return Color(
+				static_cast<int32_t>(MathHelper::Lerp(value1.R(), value2.R(), _amount)),
+				static_cast<int32_t>(MathHelper::Lerp(value1.G(), value2.G(), _amount)),
+				static_cast<int32_t>(MathHelper::Lerp(value1.B(), value2.B(), _amount)),
+				static_cast<int32_t>(MathHelper::Lerp(value1.A(), value2.A(), _amount)));
+		}
+
+		//Multiply each color component by the scale factor.
+		static constexpr Color Multiply(Color const& value, float scale) {
+			const uint32_t r = value.R();
+			const uint32_t g = value.G();
+			const uint32_t b = value.B();
+			const uint32_t a = value.A();
+
+			scale *= 65536.0f;
+
+			const uint32_t num5 = scale >= 0.0F ? (scale <= 16777215.0F ? static_cast<uint32_t>(scale) : 16777215U) : 0U;
+
+			uint32_t r1 = r * num5 >> 16;
+			uint32_t g1 = g * num5 >> 16;
+			uint32_t b1 = b * num5 >> 16;
+			uint32_t a1 = a * num5 >> 16;
+
+			if (r1 > ByteMaxValue)
+				r1 = ByteMaxValue;
+
+			if (g1 > ByteMaxValue)
+				g1 = ByteMaxValue;
+
+			if (b1 > ByteMaxValue)
+				b1 = ByteMaxValue;
+
+			if (a1 > ByteMaxValue)
+				a1 = ByteMaxValue;
+
+			const auto r2 = static_cast<int32_t>(r1);
+			const auto g2 = static_cast<int32_t>(g1);
+			const auto b2 = static_cast<int32_t>(b1);
+			const auto a2 = static_cast<int32_t>(a1);
+
+			Color color;
+			color._packedValue = static_cast<uint32_t>(r2 | g2 << 8 | b2 << 16 | a2 << 24);
+			return color;
+		}
+
+		constexpr bool operator==(Color const& other) const noexcept = default;
+
+		friend constexpr Color operator*(Color const& value, float const& scale) {
+			return Color::Multiply(value, scale);
+		}
+
+		constexpr operator uint32_t() const {
+			return _packedValue;
+		}
+
+	private:
+		uint32_t _packedValue{ 0 };
+
+		static constexpr int32_t ClampToByte32(int32_t value) noexcept {
+			if (value < 0)
+				return 0;
+
+			return value > ByteMaxValue ? ByteMaxValue : value;
+		}
+
+		static constexpr float UnpackUNorm(uint32_t bitmask, uint32_t value) {
+			value &= bitmask;
+			return static_cast<float>(value) / static_cast<float>(bitmask);
+		}
+
+		static constexpr uint8_t ByteMaxValue = (std::numeric_limits<uint8_t>::max)();
+		static constexpr uint32_t UintMaxValue = (std::numeric_limits<uint32_t>::max)();
+
+	public:
+		static constexpr Color Transparent() { return Color(0U); }
+		static constexpr Color AliceBlue() { return Color(4294965488U); }
+		static constexpr Color AntiqueWhite() { return Color(4292340730U); }
+		static constexpr Color Aqua() { return Color(4294967040U); }
+		static constexpr Color Aquamarine() { return Color(4292149119U); }
+		static constexpr Color Azure() { return Color(4294967280U); }
+		static constexpr Color Beige() { return Color(4292670965U); }
+		static constexpr Color Bisque() { return Color(4291093759U); }
+		static constexpr Color Black() { return Color(4278190080U); }
+		static constexpr Color BlanchedAlmond() { return Color(4291685375U); }
+		static constexpr Color Blue() { return Color(4294901760U); }
+		static constexpr Color BlueViolet() { return Color(4293012362U); }
+		static constexpr Color Brown() { return Color(4280953509U); }
+		static constexpr Color BurlyWood() { return Color(4287084766U); }
+		static constexpr Color CadetBlue() { return Color(4288716383U); }
+		static constexpr Color Chartreuse() { return Color(4278255487U); }
+		static constexpr Color Chocolate() { return Color(4280183250U); }
+		static constexpr Color Coral() { return Color(4283465727U); }
+		static constexpr Color CornflowerBlue() { return Color(4293760356U); }
+		static constexpr Color Cornsilk() { return Color(4292671743U); }
+		static constexpr Color Crimson() { return Color(4282127580U); }
+		static constexpr Color Cyan() { return Color(4294967040U); }
+		static constexpr Color DarkBlue() { return Color(4287299584U); }
+		static constexpr Color DarkCyan() { return Color(4287335168U); }
+		static constexpr Color DarkGoldenrod() { return Color(4278945464U); }
+		static constexpr Color DarkGray() { return Color(4289309097U); }
+		static constexpr Color DarkGreen() { return Color(4278215680U); }
+		static constexpr Color DarkKhaki() { return Color(4285249469U); }
+		static constexpr Color DarkMagenta() { return Color(4287299723U); }
+		static constexpr Color DarkOliveGreen() { return Color(4281297749U); }
+		static constexpr Color DarkOrange() { return Color(4278226175U); }
+		static constexpr Color DarkOrchid() { return Color(4291572377U); }
+		static constexpr Color DarkRed() { return Color(4278190219U); }
+		static constexpr Color DarkSalmon() { return Color(4286224105U); }
+		static constexpr Color DarkSeaGreen() { return Color(4287347855U); }
+		static constexpr Color DarkSlateBlue() { return Color(4287315272U); }
+		static constexpr Color DarkSlateGray() { return Color(4283387695U); }
+		static constexpr Color DarkTurquoise() { return Color(4291939840U); }
+		static constexpr Color DarkViolet() { return Color(4292018324U); }
+		static constexpr Color DeepPink() { return Color(4287829247U); }
+		static constexpr Color DeepSkyBlue() { return Color(4294950656U); }
+		static constexpr Color DimGray() { return Color(4285098345U); }
+		static constexpr Color DodgerBlue() { return Color(4294938654U); }
+		static constexpr Color Firebrick() { return Color(4280427186U); }
+		static constexpr Color FloralWhite() { return Color(4293982975U); }
+		static constexpr Color ForestGreen() { return Color(4280453922U); }
+		static constexpr Color Fuchsia() { return Color(4294902015U); }
+		static constexpr Color Gainsboro() { return Color(4292664540U); }
+		static constexpr Color GhostWhite() { return Color(4294965496U); }
+		static constexpr Color Gold() { return Color(4278245375U); }
+		static constexpr Color Goldenrod() { return Color(4280329690U); }
+		static constexpr Color Gray() { return Color(4286611584U); }
+		static constexpr Color Green() { return Color(4278222848U); }
+		static constexpr Color GreenYellow() { return Color(4281335725U); }
+		static constexpr Color Honeydew() { return Color(4293984240U); }
+		static constexpr Color HotPink() { return Color(4290013695U); }
+		static constexpr Color IndianRed() { return Color(4284243149U); }
+		static constexpr Color Indigo() { return Color(4286709835U); }
+		static constexpr Color Ivory() { return Color(4293984255U); }
+		static constexpr Color Khaki() { return Color(4287424240U); }
+		static constexpr Color Lavender() { return Color(4294633190U); }
+		static constexpr Color LavenderBlush() { return Color(4294308095U); }
+		static constexpr Color LawnGreen() { return Color(4278254716U); }
+		static constexpr Color LemonChiffon() { return Color(4291689215U); }
+		static constexpr Color LightBlue() { return Color(4293318829U); }
+		static constexpr Color LightCoral() { return Color(4286611696U); }
+		static constexpr Color LightCyan() { return Color(4294967264U); }
+		static constexpr Color LightGoldenrodYellow() { return Color(4292016890U); }
+		static constexpr Color LightGreen() { return Color(4287688336U); }
+		static constexpr Color LightGray() { return Color(4292072403U); }
+		static constexpr Color LightPink() { return Color(4290885375U); }
+		static constexpr Color LightSalmon() { return Color(4286226687U); }
+		static constexpr Color LightSeaGreen() { return Color(4289376800U); }
+		static constexpr Color LightSkyBlue() { return Color(4294626951U); }
+		static constexpr Color LightSlateGray() { return Color(4288252023U); }
+		static constexpr Color LightSteelBlue() { return Color(4292789424U); }
+		static constexpr Color LightYellow() { return Color(4292935679U); }
+		static constexpr Color Lime() { return Color(4278255360U); }
+		static constexpr Color LimeGreen() { return Color(4281519410U); }
+		static constexpr Color Linen() { return Color(4293325050U); }
+		static constexpr Color Magenta() { return Color(4294902015U); }
+		static constexpr Color Maroon() { return Color(4278190208U); }
+		static constexpr Color MediumAquamarine() { return Color(4289383782U); }
+		static constexpr Color MediumBlue() { return Color(4291624960U); }
+		static constexpr Color MediumOrchid() { return Color(4292040122U); }
+		static constexpr Color MediumPurple() { return Color(4292571283U); }
+		static constexpr Color MediumSeaGreen() { return Color(4285641532U); }
+		static constexpr Color MediumSlateBlue() { return Color(4293814395U); }
+		static constexpr Color MediumSpringGreen() { return Color(4288346624U); }
+		static constexpr Color MediumTurquoise() { return Color(4291613000U); }
+		static constexpr Color MediumVioletRed() { return Color(4286911943U); }
+		static constexpr Color MidnightBlue() { return Color(4285536537U); }
+		static constexpr Color MintCream() { return Color(4294639605U); }
+		static constexpr Color MistyRose() { return Color(4292994303U); }
+		static constexpr Color Moccasin() { return Color(4290110719U); }
+		static constexpr Color NavajoWhite() { return Color(4289584895U); }
+		static constexpr Color Navy() { return Color(4286578688U); }
+		static constexpr Color OldLace() { return Color(4293326333U); }
+		static constexpr Color Olive() { return Color(4278222976U); }
+		static constexpr Color OliveDrab() { return Color(4280520299U); }
+		static constexpr Color Orange() { return Color(4278232575U); }
+		static constexpr Color OrangeRed() { return Color(4278207999U); }
+		static constexpr Color Orchid() { return Color(4292243674U); }
+		static constexpr Color PaleGoldenrod() { return Color(4289390830U); }
+		static constexpr Color PaleGreen() { return Color(4288215960U); }
+		static constexpr Color PaleTurquoise() { return Color(4293848751U); }
+		static constexpr Color PaleVioletRed() { return Color(4287852763U); }
+		static constexpr Color PapayaWhip() { return Color(4292210687U); }
+		static constexpr Color PeachPuff() { return Color(4290370303U); }
+		static constexpr Color Peru() { return Color(4282353101U); }
+		static constexpr Color Pink() { return Color(4291543295U); }
+		static constexpr Color Plum() { return Color(4292714717U); }
+		static constexpr Color PowderBlue() { return Color(4293320880U); }
+		static constexpr Color Purple() { return Color(4286578816U); }
+		static constexpr Color Red() { return Color(4278190335U); }
+		static constexpr Color RosyBrown() { return Color(4287598524U); }
+		static constexpr Color RoyalBlue() { return Color(4292962625U); }
+		static constexpr Color SaddleBrown() { return Color(4279453067U); }
+		static constexpr Color Salmon() { return Color(4285694202U); }
+		static constexpr Color SandyBrown() { return Color(4284523764U); }
+		static constexpr Color SeaGreen() { return Color(4283927342U); }
+		static constexpr Color SeaShell() { return Color(4293850623U); }
+		static constexpr Color Sienna() { return Color(4281160352U); }
+		static constexpr Color Silver() { return Color(4290822336U); }
+		static constexpr Color SkyBlue() { return Color(4293643911U); }
+		static constexpr Color SlateBlue() { return Color(4291648106U); }
+		static constexpr Color SlateGray() { return Color(4287660144U); }
+		static constexpr Color Snow() { return Color(4294638335U); }
+		static constexpr Color SpringGreen() { return Color(4286578432U); }
+		static constexpr Color SteelBlue() { return Color(4290019910U); }
+		static constexpr Color Tan() { return Color(4287411410U); }
+		static constexpr Color Teal() { return Color(4286611456U); }
+		static constexpr Color Thistle() { return Color(4292394968U); }
+		static constexpr Color Tomato() { return Color(4282868735U); }
+		static constexpr Color Turquoise() { return Color(4291878976U); }
+		static constexpr Color Violet() { return Color(4293821166U); }
+		static constexpr Color Wheat() { return Color(4289978101U); }
+		static constexpr Color White() { return Color((std::numeric_limits<uint32_t>::max)()); }
+		static constexpr Color WhiteSmoke() { return Color(4294309365U); }
+		static constexpr Color Yellow() { return Color(4278255615U); }
+		static constexpr Color YellowGreen() { return Color(4281519514U); }
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// CURVE														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//////////////////////////////////////////////////////////////////
+	// ENUMS														//
+	//////////////////////////////////////////////////////////////////
+
+	//Specifies different tangent types to be calculated for CurveKey points in a Curve. 
+	enum class CurveTangent {
+		//A Flat tangent always has a value equal to zero
+		Flat,
+		//A Linear tangent at a CurveKey is equal to the difference between its Value and the Value of the preceding or succeeding CurveKey.
+		Linear,
+		//A Smooth tangent smooths the inflection between a TangentIn and TangentOut by taking into account the values of both neighbors of the CurveKey.
+		Smooth,
+	};
+
+	//Defines how the value of a Curve will be determined for positions before the first point on the Curve or after the last point on the Curve. 
+	enum class CurveLoopType {
+		//The Curve will evaluate to its first key for positions before the first point in the Curve and to the last key for positions after the last point.
+		Constant,
+		//Positions specified past the ends of the curve will wrap around to the opposite side of the Curve.
+		Cycle,
+		//Positions specified past the ends of the curve will wrap around to the opposite side of the Curve. The value will be offset by the difference between the values of the first and last CurveKey multiplied by the number of times the position wraps around. If the position is before the first point in the Curve, the difference will be subtracted from its value; otherwise, the difference will be added. 
+		CycleOffset,
+		//Positions specified past the ends of the Curve act as an offset from the same side of the Curve toward the opposite side.
+		Oscillate,
+		//Linear interpolation will be performed to determine the value.
+		Linear,
+	};
+
+	//Defines the continuity of CurveKeys on a Curve. 
+	enum class CurveContinuity {
+		//Interpolation can be used between this CurveKey and the next.
+		Smooth,
+		//Interpolation cannot be used between this CurveKey and the next. Specifying a position between the two points returns this point.
+		Step,
+	};
+
+	//////////////////////////////////////////////////////////////////
+	// CURVE KEY													//
+	//////////////////////////////////////////////////////////////////
+
+	//Represents a point in a multi-point curve.
+	struct CurveKey final {
+		//Initializes a new instance of CurveKey.
+		constexpr CurveKey() noexcept = default;
+
+		//Initializes a new instance of CurveKey.
+		constexpr CurveKey(CurveKey const&) noexcept = default;
+
+		//Initializes a new instance of CurveKey.
+		constexpr CurveKey(float position, float value, float tangentIn, float tangentOut, CurveContinuity continuity) noexcept :
+			Position(position), Value(value), TangentOut(tangentOut), TangentIn(tangentIn), Continuity(continuity) {}
+
+		//Position of the CurveKey in the curve.
+		float Position{ 0.0f };
+		//Describes the value of this point.
+		float Value{ 0.0f };
+		//Describes the tangent when leaving this point to the next point in the curve.
+		float TangentOut{ 0.0f };
+		//Describes the tangent when approaching this point from the previous point in the curve
+		float TangentIn{ 0.0f };
+		//Describes whether the segment between this point and the next point in the curve is discrete or continuous.
+		CurveContinuity Continuity{ CurveContinuity::Smooth };
+
+		[[nodiscard]] constexpr bool operator==(const CurveKey& other) const noexcept = default;
+
+		[[nodiscard]] constexpr bool operator<(CurveKey const& other) const noexcept {
+			return Position < other.Position;
+		}
+	};
+
+	//Contains the CurveKeys making up a Curve. 
+	struct CurveKeyCollection final {
+		//Initializes a new instance of CurveKey.
+		constexpr CurveKeyCollection() noexcept = default;
+
+		//Determines the index of a CurveKey in the CurveKeyCollection.
+		[[nodiscard]] constexpr int IndexOf(CurveKey const& item) const noexcept {
+			if (keys.empty())
+				return -1;
+
+			auto it = std::find(keys.begin(), keys.end(), item);
+
+			if (it == keys.end())
+				return -1;
+
+			auto value = std::distance(keys.begin(), it);
+
+			return static_cast<int>(value);
+		}
+
+		//Removes the CurveKey at the specified index.
+		constexpr void RemoveAt(size_t index) noexcept {
+			if (keys.empty())
+				return;
+
+			if (index >= keys.size())
+				index = keys.size() - 1;
+
+			keys.erase(keys.begin() + index);
+			isCachedAvailable = false;
+		}
+
+		//Adds a CurveKey to the CurveKeyCollection.
+		constexpr void Add(CurveKey const& item) {
+			auto it = std::lower_bound(
+				keys.begin(),
+				keys.end(),
+				item,
+				[](CurveKey const& a, CurveKey const& b) {
+					return a.Position < b.Position;
+				});
+
+			while (it != keys.end() && (*it).Position == item.Position) {
+				++it;
+			}
+
+			keys.insert(it, item);
+
+			isCachedAvailable = false;
+		}
+
+		//Removes all CurveKeys from the CurveKeyCollection.
+		constexpr void Clear() noexcept {
+			keys.clear();
+			timeRange = 0.0f;
+			invTimeRange = 0.0f;
+			isCachedAvailable = false;
+		}
+
+		//Determines whether the CurveKeyCollection contains a specific CurveKey.
+		[[nodiscard]] constexpr bool Contains(CurveKey const& item) const noexcept {
+			if (keys.empty())
+				return false;
+
+			return std::find(keys.begin(), keys.end(), item) != keys.end();
+		}
+
+		//Gets the number of elements contained in the CurveKeyCollection.
+		[[nodiscard]] constexpr size_t Count() const noexcept { return keys.size(); }
+
+		//Removes the first occurrence of a specific CurveKey from the CurveKeyCollection.
+		constexpr bool Remove(CurveKey const& item) noexcept {
+			if (keys.empty())
+				return false;
+
+			auto it = std::find(keys.begin(), keys.end(), item);
+
+			if (it == keys.end())
+				return false;
+
+			keys.erase(it);
+			isCachedAvailable = false;
+			return true;
+		}
+
+		//Gets or sets the element at the specified index.
+		[[nodiscard]] constexpr CurveKey* operator[](size_t index) noexcept {
+			if (keys.empty())
+				return nullptr;
+
+			if (index >= keys.size())
+				index = keys.size() - 1;
+
+			return &keys[index];
+		}
+
+		//Gets the element at the specified index.
+		[[nodiscard]] constexpr const CurveKey* operator[](size_t index) const noexcept {
+			if (keys.empty())
+				return nullptr;
+
+			if (index >= keys.size())
+				index = keys.size() - 1;
+
+			return &keys[index];
+		}
+
+		[[nodiscard]] constexpr bool IsCachedAvailable() const noexcept { return isCachedAvailable; }
+		[[nodiscard]] constexpr float TimeRange() const noexcept { return timeRange; }
+		[[nodiscard]] constexpr float InvTimeRange() const noexcept { return invTimeRange; }
+
+		constexpr void ComputeCacheValues() const noexcept {
+			timeRange = 0.0f;
+			invTimeRange = 0.0f;
+
+			if (!keys.empty()) {
+				timeRange = keys[keys.size() - 1].Position - keys[0].Position;
+
+				if (timeRange > std::numeric_limits<float>::denorm_min())
+					invTimeRange = 1.0f / timeRange;
+			}
+
+			isCachedAvailable = true;
+		}
+
+	private:
+		std::vector<CurveKey> keys;
+
+		mutable float timeRange{ 0.0f };
+		mutable float invTimeRange{ 0.0f };
+		mutable bool isCachedAvailable{ true };
+	};
+
+	//////////////////////////////////////////////////////////////////
+	// CURVE														//
+	//////////////////////////////////////////////////////////////////
+
+	//Stores an arbitrary collection of 2D CurveKey points, and provides methods for evaluating features of the curve they define.
+	struct Curve final {
+		//Specifies how to handle weighting values that are less than the first control point in the curve.
+		CurveLoopType PreLoop{ CurveLoopType::Constant };
+		//Specifies how to handle weighting values that are greater than the last control point in the curve.
+		CurveLoopType PostLoop{ CurveLoopType::Constant };
+		//The points that make up the curve.
+		CurveKeyCollection Keys{};
+
+		//Initializes a new instance of Curve.
+		constexpr Curve() noexcept = default;
+
+		//Gets a value indicating whether the curve is constant.
+		[[nodiscard]] constexpr bool IsConstant() const noexcept { return Keys.Count() <= 1; }
+
+		//Computes all tangents for all CurveKeys in the Curve. 
+		constexpr void ComputeTangents(CurveTangent tangentType) noexcept {
+			ComputeTangents(tangentType, tangentType);
+		}
+
+		//Computes all tangents for all CurveKeys in the Curve. 
+		constexpr void ComputeTangents(CurveTangent tangentInType, CurveTangent tangentOutType) noexcept {
+			for (size_t keyIndex = 0; keyIndex < Keys.Count(); ++keyIndex)
+				ComputeTangent(keyIndex, tangentInType, tangentOutType);
+		}
+
+		//Finds the value at a position on the Curve.
+		[[nodiscard]] constexpr float Evaluate(float position) const noexcept {
+			if (Keys.Count() == 0)
+				return 0.0f;
+			if (Keys.Count() == 1)
+				return Keys[0]->Value;
+
+			const auto* key1 = Keys[0];
+			const auto* key2 = Keys[Keys.Count() - 1];
+			float t = position;
+			float num1 = 0.0f;
+
+			if (t < key1->Position) {
+				if (PreLoop == CurveLoopType::Constant)
+					return key1->Value;
+
+				if (PreLoop == CurveLoopType::Linear)
+					return key1->Value - key1->TangentIn * (key1->Position - t);
+
+				if (!Keys.IsCachedAvailable())
+					Keys.ComputeCacheValues();
+
+				float num2 = CalcCycle(t);
+				float num3 = t - (key1->Position + num2 * Keys.TimeRange());
+
+				if (PreLoop == CurveLoopType::Cycle) {
+					t = key1->Position + num3;
+				}
+				else if (PreLoop == CurveLoopType::CycleOffset) {
+					t = key1->Position + num3;
+					num1 = (key2->Value - key1->Value) * num2;
+				}
+				else {
+					t = (static_cast<int32_t>(num2) & 1) != 0 ? key2->Position - num3 : key1->Position + num3;
+				}
+			}
+			else if (key2->Position < t) {
+				if (PostLoop == CurveLoopType::Constant)
+					return key2->Value;
+
+				if (PostLoop == CurveLoopType::Linear)
+					return key2->Value - key2->TangentOut * (key2->Position - t);
+
+				if (!Keys.IsCachedAvailable())
+					Keys.ComputeCacheValues();
+
+				float num4 = CalcCycle(t);
+				float num5 = t - (key1->Position + num4 * Keys.TimeRange());
+
+				if (PostLoop == CurveLoopType::Cycle) {
+					t = key1->Position + num5;
+				}
+				else if (PostLoop == CurveLoopType::CycleOffset) {
+					t = key1->Position + num5;
+					num1 = (key2->Value - key1->Value) * num4;
+				}
+				else {
+					t = (static_cast<int32_t>(num4) & 1) != 0 ? key2->Position - num5 : key1->Position + num5;
+				}
+			}
+
+			CurveKey k0{};
+			CurveKey k1{};
+			float segment = FindSegment(t, k0, k1);
+			return num1 + Curve::Hermite(k0, k1, segment);
+		}
+
+	private:
+		constexpr void ComputeTangent(size_t keyIndex, CurveTangent tangentType) noexcept {
+			ComputeTangent(keyIndex, tangentType, tangentType);
+		}
+
+		constexpr void ComputeTangent(size_t keyIndex, CurveTangent tangentInType, CurveTangent tangentOutType) noexcept {
+			if (Keys.Count() <= keyIndex)
+				return;
+
+			auto* key = Keys[keyIndex];
+			auto num1 = key->Position;
+			auto num2 = key->Position;
+			auto num3 = key->Position;
+			auto num5 = key->Value;
+			auto num6 = key->Value;
+			auto num7 = key->Value;
+
+			if (keyIndex > 0) {
+				num3 = Keys[keyIndex - 1]->Position;
+				num7 = Keys[keyIndex - 1]->Value;
+			}
+			if (keyIndex + 1 < Keys.Count()) {
+				num1 = Keys[keyIndex + 1]->Position;
+				num5 = Keys[keyIndex + 1]->Value;
+			}
+
+			constexpr float eps = std::numeric_limits<float>::epsilon();
+
+			switch (tangentInType) {
+			case CurveTangent::Linear: {
+				key->TangentIn = num6 - num7;
+				break;
+			}
+			case CurveTangent::Smooth: {
+				const auto num8 = num1 - num3;
+				const auto num9 = num5 - num7;
+				if (MathHelper::Abs(num9) >= eps && num8 > eps)
+					key->TangentIn = num9 * MathHelper::Abs(num3 - num2) / num8;
+				else
+					key->TangentIn = 0.0f;
+				break;
+			}
+			default: {
+				key->TangentIn = 0.0f;
+				break;
+			}
+			}
+
+			switch (tangentOutType) {
+			case CurveTangent::Linear: {
+				key->TangentOut = num5 - num6;
+				break;
+			}
+			case CurveTangent::Smooth: {
+				const auto num10 = num1 - num3;
+				const auto num11 = num5 - num7;
+				if (MathHelper::Abs(num11) >= eps && num10 > eps)
+					key->TangentOut = num11 * MathHelper::Abs(num1 - num2) / num10;
+				else
+					key->TangentOut = 0.0f;
+				break;
+			}
+			default: {
+				key->TangentOut = 0.0f;
+				break;
+			}
+			}
+		}
+
+		[[nodiscard]] constexpr float CalcCycle(float t) const noexcept {
+			const auto num = (t - Keys[0]->Position) * Keys.InvTimeRange();
+			auto cycle = static_cast<float>(static_cast<int32_t>(num));
+
+			if (num < 0.0f)
+				--cycle;
+
+			return cycle;
+		}
+
+		[[nodiscard]] constexpr float FindSegment(float t, CurveKey& k0, CurveKey& k1) const noexcept {
+			float segment = t;
+			k0 = *Keys[0];
+
+			for (size_t index = 1; index < Keys.Count(); ++index) {
+				k1 = *Keys[index];
+				if (k1.Position >= t) {
+					const auto position1 = k0.Position;
+					const auto position2 = k1.Position;
+					const auto num2 = position2 - position1;
+					segment = 0.0f;
+					if (num2 > 1e-10f)
+						segment = (t - position1) / num2;
+					break;
+				}
+				k0 = k1;
+			}
+			return segment;
+		}
+
+		[[nodiscard]] static constexpr float Hermite(CurveKey const& k0, CurveKey const& k1, float t) noexcept {
+			if (k0.Continuity == CurveContinuity::Step)
+				return t >= 1.0f ? k1.Value : k0.Value;
+
+			const auto num1 = t * t;
+			const auto num2 = num1 * t;
+			const auto internalValue1 = k0.Value;
+			const auto internalValue2 = k1.Value;
+			const auto tangentOut = k0.TangentOut;
+			const auto tangentIn = k1.TangentIn;
+			return (internalValue1 * (2.0f * num2 - 3.0f * num1 + 1.0f)
+				+ internalValue2 * (-2.0f * num2 + 3.0f * num1)
+				+ tangentOut * (num2 - 2.0f * num1 + t) + tangentIn * (num2 - num1));
+		}
+	};
 }

@@ -2,7 +2,7 @@
 
 #include <cstdint>
 #include <Xna/Macros/Api.hpp>
-#include <Xna/Framework/MathTypes.hpp>
+#include <Xna/Framework/Framework.hpp>
 #include <Xna/Framework/Game/Game.hpp>
 #include <memory>
 

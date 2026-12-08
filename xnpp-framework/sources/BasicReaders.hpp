@@ -3,12 +3,9 @@
 #include <Xna/CSharp/Exception.hpp>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/TimeSpan.hpp>
-#include "Xna/Framework/Volume.hpp"
-#include "Xna/Framework/Color.hpp"
+#include "Xna/Framework/Framework.hpp"
 #include "Xna/Framework/Content/Content.hpp"
-#include "Xna/Framework/Curve.hpp"
 #include "Xna/Framework/Graphics/Graphics.hpp"
-#include "Xna/Framework/MathTypes.hpp"
 #include "Xna/Framework/Media/Media.hpp"
 #include "Xna/Framework/Audio/Audio.hpp"
 #include <any>

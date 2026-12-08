@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-#include <Xna/Framework/MathTypes.hpp>
+#include <Xna/Framework/Framework.hpp>
 #include <vector>
 #include <limits>
 #include <string>

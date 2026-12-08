@@ -13,9 +13,7 @@
 #include <Xna/CSharp/Event.hpp>
 #include <Xna/CSharp/Collection.hpp>
 #include <Xna/CSharp/IO.hpp>
-#include <Xna/Framework/Color.hpp>
-#include <Xna/Framework/MathHelper.hpp>
-#include <Xna/Framework/MathTypes.hpp>
+#include <Xna/Framework/Framework.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
 #include <Xna/Macros/Utils.hpp>
 
