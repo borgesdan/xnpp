@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <any>
 #include <vector>
-#include <Xna/Framework/Content/Pipeline/Shared.hpp>
+#include "Xna/ContentPipeline/TargetPlatform.hpp"
 #include <Xna/CSharp/Type.hpp>
 #include <Xna/CSharp/Exception.hpp>
 #include "_ContentWriter.hpp"

@@ -7,10 +7,9 @@
 #include <filesystem>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/Type.hpp>
-#include <Xna/Framework/Content/Pipeline/Shared.hpp>
+#include "Xna/ContentPipeline/TargetPlatform.hpp"
 #include <Xna/Framework/Graphics/Graphics.hpp>
-#include <Xna/Framework/MathTypes.hpp>
-#include <Xna/Framework/Color.hpp>
+#include <Xna/Framework/Framework.hpp>
 
 namespace Xna {
 	class ContentCompiler;

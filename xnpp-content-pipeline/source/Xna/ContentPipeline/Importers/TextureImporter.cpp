@@ -2,7 +2,7 @@
 #include "Xna/ContentPipeline/Graphics/Texture2DContent.hpp"
 #include "Xna/ContentPipeline/Graphics/PixelBitmapContent.hpp"
 #include <stdexcept>
-#include <Xna/Framework/Color.hpp>
+#include <Xna/Framework/Framework.hpp>
 #include <cstdint>
 #include <memory>
 

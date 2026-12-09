@@ -3,7 +3,7 @@
 
 #include <filesystem>
 #include <string>
-#include <Xna/Framework/Content/Pipeline/Shared.hpp>
+#include "Xna/ContentPipeline/TargetPlatform.hpp"
 #include <Xna/Framework/Graphics/Graphics.hpp>
 #include <Xna/Macros/Api.hpp>
 

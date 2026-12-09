@@ -5,7 +5,7 @@
 #include "ContentBuildLogger.hpp"
 #include "OpaqueDataDictionary.hpp"
 #include "ExternalReference.hpp"
-#include <Xna/Framework/Content/Pipeline/Shared.hpp>
+#include "Xna/ContentPipeline/TargetPlatform.hpp"
 #include <Xna/Framework/Graphics/Graphics.hpp>
 
 namespace Xna {
