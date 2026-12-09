@@ -59,7 +59,7 @@ private:
 	KeyboardState oldState{};
 	KeyboardState curState{};
 
-	Xna::GraphicsDeviceManager graphics{};
+	Xna::GraphicsDeviceManager graphics;
 	Xna::SpriteBatch spriteBatch{};
 	Texture2D blocks{nullptr};
 };

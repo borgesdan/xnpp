@@ -48,11 +48,8 @@ namespace Xna {
 	//Handles the configuration and management of the graphics device.
 	class XNPP_API GraphicsDeviceManager : public IGraphicsDeviceManager, public IGraphicsDeviceService {
 	public:
-		GraphicsDeviceManager() {}
-
 		//Creates a new GraphicsDeviceManager and registers it to handle the configuration and management of the graphics device for the specified Game.
 		GraphicsDeviceManager(Game* game) : game(game) {
-			events = std::make_shared<Events>();
 			eventTokens.fill(EVENT_INVALID_TOKEN_ID);
 		}
 
@@ -159,9 +156,9 @@ namespace Xna {
 		//Toggles between full screen and windowed mode.
 		void ToggleFullScreen();
 
-		IEvent<EventArgs>& DeviceCreated() override { return events->deviceCreated; }
-		IEvent<EventArgs>& DeviceReset() override { return events->deviceReset; }		
-		IEvent<PreparingDeviceSettingsEventArgs>& PreparingDeviceSettings() const { return events->preparingDeviceSettings; }
+		IEvent<EventArgs>& DeviceCreated() override { return deviceCreated; }
+		IEvent<EventArgs>& DeviceReset() override { return deviceReset; }		
+		IEvent<PreparingDeviceSettingsEventArgs>& PreparingDeviceSettings() { return preparingDeviceSettings; }
 
 		//Specifies the default minimum back-buffer height.
 		static constexpr int DefaultBackBufferHeight = 480;
@@ -171,11 +168,11 @@ namespace Xna {
 	protected:		
 		GraphicsDeviceInformation FindBestDevice(bool anySuitableDevice);
 		void RankDevices(std::vector<GraphicsDeviceInformation>& foundDevices);
-		void OnDeviceCreated(void* sender, EventArgs e) const;
+		void OnDeviceCreated(void* sender, EventArgs e);
 		void OnDeviceDisposing(void* sender, EventArgs e);
-		void OnDeviceReset(void* sender, EventArgs e) const;
+		void OnDeviceReset(void* sender, EventArgs e);
 		void OnDeviceResetting(void* sender, EventArgs e);
-		void OnPreparingDeviceSettings(void* sender, PreparingDeviceSettingsEventArgs const& e) const;
+		void OnPreparingDeviceSettings(void* sender, PreparingDeviceSettingsEventArgs const& e);
 
 		virtual void CreateDevice() override { ChangeDevice(true); };
 		virtual bool BeginDraw() override;
@@ -214,7 +211,7 @@ namespace Xna {
 		int32_t resizedBackBufferHeight{ 0 };
 
 		TimeSpan deviceLostSleepTime{ 50 };
-		Game* game;
+		Game* game{nullptr};
 		Xna::GraphicsDevice device{};
 		SurfaceFormat backBufferFormat{ SurfaceFormat::Color };
 		DepthFormat depthStencilFormat{ DepthFormat::Depth24 };
@@ -222,13 +219,9 @@ namespace Xna {
 		DisplayOrientation supportedOrientations{ DisplayOrientation::Default };
 		DisplayOrientation currentWindowOrientation{ DisplayOrientation::Default };
 
-		struct Events {
-			Event<EventArgs> deviceCreated;
-			Event<EventArgs> deviceReset;
-			Event<PreparingDeviceSettingsEventArgs> preparingDeviceSettings;
-		};
-
-		std::shared_ptr<Events> events;
+		Event<EventArgs> deviceCreated;
+		Event<EventArgs> deviceReset;
+		Event<PreparingDeviceSettingsEventArgs> preparingDeviceSettings;
 		
 		//0 - Window::ClientSizeChanged
 		//1 - Window::OrientationChangedToken

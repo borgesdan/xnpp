@@ -183,16 +183,16 @@ namespace Xna {
 		OnDeviceReset(this, EventArgs::Empty());
 	}
 
-	void GraphicsDeviceManager::OnDeviceCreated(void* sender, EventArgs e) const {
-		events->deviceCreated.Invoke(sender, e);
+	void GraphicsDeviceManager::OnDeviceCreated(void* sender, EventArgs e) {
+		deviceCreated.Invoke(sender, e);
 	}
 
-	void GraphicsDeviceManager::OnDeviceReset(void* sender, EventArgs e) const {
-		events->deviceReset.Invoke(sender, e);
+	void GraphicsDeviceManager::OnDeviceReset(void* sender, EventArgs e) {
+		deviceReset.Invoke(sender, e);
 	}
 
-	void GraphicsDeviceManager::OnPreparingDeviceSettings(void* sender, PreparingDeviceSettingsEventArgs const& e) const {
-		events->preparingDeviceSettings.Invoke(sender, e);
+	void GraphicsDeviceManager::OnPreparingDeviceSettings(void* sender, PreparingDeviceSettingsEventArgs const& e) {
+		preparingDeviceSettings.Invoke(sender, e);
 	}
 
 	bool GraphicsDeviceManager::BeginDraw() {
