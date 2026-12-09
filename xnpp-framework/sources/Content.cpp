@@ -3,12 +3,12 @@
 #include "pch.hpp"
 #include "TitleContainer.hpp"
 #include "TitleLocation.hpp"
-#include "Xna/Framework/Graphics/GraphicsContentHelper.hpp"
 #include <Xna/CSharp/Path.hpp>
 #include <Xna/Framework/Audio/Audio.hpp>
 #include <Xna/Framework/Content/Content.hpp>
 #include <Xna/Internal/App.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 
 //////////////////////////////////////////////////////////////////
 // CONTENT MANAGER												//
@@ -462,7 +462,7 @@ namespace Xna {
 		return Song(absolutePathToReference, duration);
 	}
 
-	std::shared_ptr<SoundEffect> SoundEffectReader::Read(ContentReader& input, std::shared_ptr<SoundEffect>& existingInstance) {
+	SoundEffect SoundEffectReader::Read(ContentReader& input, SoundEffect& existingInstance) {
 		const auto count1 = input.ReadInt32();
 		const auto format = input.ReadBytes(count1);
 		const auto count2 = input.ReadInt32();
@@ -471,7 +471,7 @@ namespace Xna {
 		const auto loopLength = input.ReadInt32();
 		const auto num = input.ReadInt32();
 
-		return std::make_shared<MaSoundEffect>(
+		return SoundEffect(
 			format,
 			data,
 			loopStart,
@@ -485,13 +485,22 @@ namespace Xna {
 		const auto width = input.ReadInt32();
 		const auto height = input.ReadInt32();
 		const auto num1 = input.ReadInt32();
-		auto texture2D = Texture2D(GraphicsContentHelper::GraphicsDeviceFromContentReader(input), width, height, num1 > 1, format);
+
+		auto iGraphicsDevice = input.ContentManager()->ServiceProvider()->GetService<IGraphicsDeviceService>();
+		auto graphicsDevice = iGraphicsDevice->GraphicsDevice();
+		
+		XNPP_CORE_ASSERT(graphicsDevice, "Graphics device is null.");
+
+		auto texture2D = Texture2D(*graphicsDevice, width, height, num1 > 1, format);
 
 		for (size_t level = 0; level < num1; ++level)
 		{
 			const auto num2 = input.ReadInt32();
 			const auto& data = input.ReadByteBuffer(num2);
-			texture2D.SetData(level, std::nullopt, data, 0, num2);
+
+			auto span = std::span{ data };
+
+			texture2D.SetData(level, nullptr, span, 0, num2);
 		}
 
 		return texture2D;

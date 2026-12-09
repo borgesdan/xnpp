@@ -9,27 +9,25 @@ using namespace Xna;
 class Game1 : public Xna::Game {
 	using base = Xna::Game;
 public:
-	Game1() : Xna::Game() {
-		graphics = Xna::GraphicsDeviceManager(this);
+	Game1() : Xna::Game(), graphics(this) {
 		Content()->RootDirectory("Content");
-	}
+	}		
 
-	void OnStartRun() override {
-		graphics.Initialize();		
-
-		base::OnStartRun();
+	void BeginRun() override {
+		graphics.Init();
 	}
 
 	void Initialize() override {
 		graphics.PreferredBackBufferWidth(1280);
 		graphics.PreferredBackBufferHeight(720);
-		graphics.ApplyChanges(); //TODO: Implementar método Reset do bgfx
+		//graphics.IsFullScreen(true);
+		graphics.ApplyChanges();
 
 		base::Initialize();
 	}
 
 	void LoadContent() override {
-		spriteBatch = Xna::SpriteBatch(GraphicsDevice());
+		spriteBatch = Xna::SpriteBatch(*GraphicsDevice());
 
 		blocks = Content()->Load<Texture2D>("blocks");
 
@@ -48,21 +46,21 @@ public:
 	}
 
 	void Draw(Xna::GameTime& gameTime) override {
-		graphics.GraphicsDevice()->Clear(Colors::CornflowerBlue);
+		graphics.GraphicsDevice()->Clear(Color::CornflowerBlue());
 
 		spriteBatch.Begin();
-		spriteBatch.Draw(blocks, Vector2::Zero(), Color::White());
+		spriteBatch.Draw(blocks, Vector2(0,0), Color::White());
 		spriteBatch.End();
 
 		base::Draw(gameTime);
 	}
 
 private:
-	Xna::SpriteBatch spriteBatch = nullptr;
-	Xna::GraphicsDeviceManager graphics = nullptr;
 	KeyboardState oldState{};
 	KeyboardState curState{};
 
+	Xna::GraphicsDeviceManager graphics;
+	Xna::SpriteBatch spriteBatch{};
 	Texture2D blocks{nullptr};
 };
 
@@ -70,9 +68,11 @@ private:
 int main()
 {
 	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_CHECK_ALWAYS_DF);
-
-	auto game1 = Game1();
-	game1.Run();
+	{
+		auto game1 = Game1();
+		game1.Run();
+	}
+	
 	//game1 = nullptr;
 
 	return 0;

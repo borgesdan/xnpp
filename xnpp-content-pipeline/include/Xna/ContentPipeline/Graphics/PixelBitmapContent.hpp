@@ -5,13 +5,15 @@
 #include <vector>
 #include <cstddef>
 #include <cstring>
-#include <Xna/Framework/Color.hpp>
-#include <Xna/Framework/MathTypes.hpp>
+#include <Xna/Framework/Framework.hpp>
+#include <Xna/Framework/Framework.hpp>
 
 namespace Xna {
 	template <class T>
 	struct PixelBitmapContent : public BitmapContent {
 		~PixelBitmapContent() override = default;			
+
+		constexpr bool operator==(const PixelBitmapContent& other) const noexcept = default;
 
 		inline PixelBitmapContent() = default;
 		inline PixelBitmapContent(size_t width, size_t height) : BitmapContent(width, height) {

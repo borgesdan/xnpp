@@ -2,7 +2,7 @@
 #define XNA_WRITERS_BOUNDINGBOXWRITTER_HPP
 
 #include "../BuiltinTypeWriter.hpp"
-#include <Xna/Framework/Volume.hpp>
+#include <Xna/Framework/Framework.hpp>
 
 namespace Xna {
 	struct BoundingBoxWriter final : public BuiltinTypeWriter<BoundingBox> {

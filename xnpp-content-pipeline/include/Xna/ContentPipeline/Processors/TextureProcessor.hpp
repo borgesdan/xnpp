@@ -8,7 +8,7 @@
 #include "Xna/ContentPipeline/Graphics/PixelBitmapContent.hpp"
 #include <limits>
 #include <Xna/CSharp/Exception.hpp>
-#include <Xna/Framework/Color.hpp>
+#include <Xna/Framework/Framework.hpp>
 #include <Xna/Macros/Api.hpp>
 
 namespace Xna {

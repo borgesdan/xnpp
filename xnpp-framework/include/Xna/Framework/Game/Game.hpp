@@ -4,23 +4,24 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <concepts>
+#include <stdexcept>
+#include <type_traits>
+#include <utility>
+#include <vector>
+#include <Xna/Macros/CoreAssert.hpp>
 #include <Xna/CSharp/Collection.hpp>
 #include <Xna/CSharp/Event.hpp>
 #include <Xna/CSharp/TimeSpan.hpp>
 #include <Xna/Macros/Api.hpp>
 #include <Xna/Macros/Utils.hpp>
+#include <Xna/Framework/Framework.hpp>
 
-namespace Xna {	
-	class ContentManager;
-	class GraphicsDevice;
-	class GameServiceContainer;
-	class GameWindow;
 
-	class Game;	
-
-	//////////////////////////////////////////////////////////////////
-	// GAME TIME													//
-	//////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////
+// GAME TIME													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
 
 	struct GameTime {
 		//Creates a new instance of GameTime.
@@ -51,10 +52,13 @@ namespace Xna {
 		//The amount of real time (wall clock) since the start of the game.
 		TimeSpan TotalRealTime{};
 	};
+}
 
-	//////////////////////////////////////////////////////////////////
-	// IUPDATEABLE													//
-	//////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////
+// GAME COMPONENT												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	class Game;
 
 	//Defines an interface for a game component that should be updated in Game.Update.
 	class IUpdateable {
@@ -68,10 +72,6 @@ namespace Xna {
 		virtual void Update(GameTime& gameTime) = 0;
 	};
 
-	//////////////////////////////////////////////////////////////////
-	// IDRAWABLE													//
-	//////////////////////////////////////////////////////////////////
-
 	//Defines the interface for a drawable game component.
 	class IDrawable {
 	public:
@@ -84,10 +84,6 @@ namespace Xna {
 		virtual void Draw(GameTime& gameTime) = 0;
 	};
 
-	//////////////////////////////////////////////////////////////////
-	// IGAMECOMPONENT												//
-	//////////////////////////////////////////////////////////////////
-
 	//Defines an interface for game components.
 	class IGameComponent {
 	public:
@@ -95,10 +91,6 @@ namespace Xna {
 		//Called when the component should be initialized. This method can be used for tasks like querying for services the component needs and setting up non-graphics resources.
 		virtual void Initialize() = 0;
 	};
-
-	//////////////////////////////////////////////////////////////////
-	// GAME COMPONENT												//
-	//////////////////////////////////////////////////////////////////
 
 	//A game component that is notified when it needs to draw itself.
 	class GameComponent : public IGameComponent, public IUpdateable {
@@ -128,10 +120,6 @@ namespace Xna {
 		int32_t updateOrder{ 0 };
 		Xna::Game* game;
 	};
-
-	//////////////////////////////////////////////////////////////////
-	// DRAWABLE GAME COMPONENT										//
-	//////////////////////////////////////////////////////////////////
 
 	//A game component that is notified when it needs to draw itself.
 	class DrawableGameComponent : public GameComponent, public IDrawable {
@@ -169,16 +157,12 @@ namespace Xna {
 		int32_t drawOrder{ 0 };
 	};
 
-	//////////////////////////////////////////////////////////////////
-	// GAME COMPONENT COLLECTION									//
-	//////////////////////////////////////////////////////////////////
-
 	struct GameComponentCollectionEventArgs : public EventArgs {
 	public:
 		GameComponentCollectionEventArgs(IGameComponent* gameComponent)
 			: gameComponent(gameComponent) {}
 
-		IGameComponent* GameComponent() const { return gameComponent; }	
+		IGameComponent* GameComponent() const { return gameComponent; }
 
 	private:
 		IGameComponent* gameComponent;
@@ -193,7 +177,7 @@ namespace Xna {
 		~GameComponentCollection() override = default;
 
 		IEvent<GameComponentCollectionEventArgs>& ComponentAdded() { return componentAdded; }
-		IEvent<GameComponentCollectionEventArgs>& ComponentRemoved() { return componentRemoved; }		
+		IEvent<GameComponentCollectionEventArgs>& ComponentRemoved() { return componentRemoved; }
 
 	protected:
 		XNPP_API void InsertItem(size_t index, IGameComponent* item);
@@ -214,9 +198,259 @@ namespace Xna {
 		Event<GameComponentCollectionEventArgs> componentRemoved;
 	};
 
-	//////////////////////////////////////////////////////////////////
-	// GAME															//
-	//////////////////////////////////////////////////////////////////
+}
+
+//////////////////////////////////////////////////////////////////
+// GAME WINDOW													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	//Defines the display orientation.
+	enum class DisplayOrientation
+	{
+		//The default orientation.
+		Default = 0,
+		//The display is rotated counterclockwise into a landscape orientation. Width is greater than height.
+		LandscapeLeft = 1,
+		//The display is rotated clockwise into a landscape orientation. Width is greater than height.
+		LandscapeRight = 2,
+		//The display is rotated as portrait, where height is greater than width.
+		Portrait = 4,
+	};
+
+	enum class GameWindowStyle {
+		Fullscreen,
+		Windowed,
+	};
+
+	class GameWindow {
+	public:
+		GameWindow();
+
+		~GameWindow() = default;
+
+		//Gets and sets the title of the system window.
+		void Title(std::string_view value);
+		//Gets and sets the title of the system window.
+		const std::string& Title() const;
+		//Specifies whether to allow the user to resize the game window.
+		void AllowUserResizing(bool value);
+		//Specifies whether to allow the user to resize the game window.
+		bool AllowUserResizing() const;
+		//Gets or sets a value indicating whether the mouse cursor should be visible.
+		void IsMouseVisible(bool value);
+		//Gets or sets a value indicating whether the mouse cursor should be visible.
+		bool IsMouseVisible() const;
+		//Gets or sets whether the window should be minimized
+		void IsMinimized(bool value);
+		//Gets or sets whether the window should be minimized
+		bool IsMinimized() const;
+		//The screen dimensions of the game window's client rectangle.
+		Rectangle ClientBounds() const;
+		//Gets the handle to the system window.
+		intptr_t Handle() const;
+		//Gets the display handle to the system window.
+		intptr_t DisplayHandle() const;
+		//Gets the current display orientation, which reflects the physical orientation of the phone in the user's hand.
+		DisplayOrientation CurrentOrientation() const;
+		GameWindowStyle GetStyle() const;
+
+		void Tick();
+		void Close();
+		void Create();
+
+		void ChangeScreen(int32_t clientWidth, int32_t clientHeight, bool fullScreen) {
+			Update(clientWidth, clientHeight, fullScreen);
+			ClientSizeChanged();
+		}
+
+		IEvent<EventArgs>& ClientSizeChanged();
+		IEvent<EventArgs>& OrientationChanged();
+		IEvent<EventArgs>& Activated();
+		IEvent<EventArgs>& Deactivated();
+		IEvent<EventArgs>& Paint();
+		IEvent<EventArgs>& Suspend();
+		IEvent<EventArgs>& Resume();
+
+	private:
+		//Atualização da janela, aplica mudança de estilo, tamanho e outras características).
+		void Update(int32_t clientWidth, int32_t clientHeight, bool fullScreen);
+
+	public:
+		struct Impl;
+
+	private:
+		std::shared_ptr<Impl> m_impl;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// GAME HOST													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	class GameHost {
+	public:
+		GameHost();
+		~GameHost() = default;
+
+		void Tick();
+		void Run();
+		void RunOneFrame();
+		void StartGameLoop();
+		void Exit();
+		bool ExitRequested() const;
+
+		GameWindow* Window() const;
+
+		IEvent<EventArgs>& Suspend();
+		IEvent<EventArgs>& Resume();
+		IEvent<EventArgs>& Activated();
+		IEvent<EventArgs>& Deactivated();
+		IEvent<EventArgs>& Idle();
+		IEvent<EventArgs>& Exiting();
+
+	public:
+		struct Impl;
+	private:
+		std::shared_ptr<Impl> m_impl;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// GAME SERVICE													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	// A collection of game services.
+	class GameServiceContainer final {
+	public:
+		constexpr GameServiceContainer() noexcept = default;
+		~GameServiceContainer() = default;
+
+		GameServiceContainer(const GameServiceContainer&) = delete;
+		GameServiceContainer& operator=(const GameServiceContainer&) = delete;
+		GameServiceContainer(GameServiceContainer&&) noexcept = default;
+		GameServiceContainer& operator=(GameServiceContainer&&) noexcept = default;
+
+		// 1. Transfere a posse de um std::unique_ptr<T> para o container
+		template <typename T>
+		void AddService(std::unique_ptr<T> item) {
+			XNPP_CORE_ASSERT(item != nullptr, "Service pointer cannot be null.");
+			XNPP_CORE_ASSERT(ContainsService<T>() == false, "A service of this type is already registered.");
+
+			items.push_back(std::make_unique<GameServiceItem<T>>(std::move(item)));
+		}
+
+		// 2. Transfere a posse de um std::unique_ptr<TDerived> registrado como TBase
+		template <typename TBase, std::derived_from<TBase> TDerived>
+		void AddService(std::unique_ptr<TDerived> item) {
+			XNPP_CORE_ASSERT(item != nullptr, "Service pointer cannot be null.");
+			XNPP_CORE_ASSERT(ContainsService<TBase>() == false, "A service of this type is already registered.");
+
+			std::unique_ptr<TBase> basePtr = std::move(item);
+			items.push_back(std::make_unique<GameServiceItem<TBase>>(std::move(basePtr)));
+		}
+
+		// 3. Registra um ponteiro cru nao-proprietario (o ciclo de vida pertence a quem chamou, ex: Game)
+		template <typename T>
+		void AddService(T* item) {
+			XNPP_CORE_ASSERT(item != nullptr, "Service pointer cannot be null.");
+			XNPP_CORE_ASSERT(ContainsService<T>() == false, "A service of this type is already registered.");
+
+			items.push_back(std::make_unique<GameServiceItem<T>>(item));
+		}
+
+		// 4. Registra um ponteiro cru derivado TDerived* como TBase (nao-proprietario)
+		template <typename TBase, std::derived_from<TBase> TDerived>
+		void AddService(TDerived* item) {
+			XNPP_CORE_ASSERT(item != nullptr, "Service pointer cannot be null.");
+			XNPP_CORE_ASSERT(ContainsService<TBase>() == false, "A service of this type is already registered.");
+
+			items.push_back(std::make_unique<GameServiceItem<TBase>>(static_cast<TBase*>(item)));
+		}
+
+		// 5. Cria uma copia interna propria a partir de uma instancia
+		template <typename T>
+			requires (!std::is_pointer_v<T>) && std::copy_constructible<T>
+		void AddService(const T& item) {
+			AddService<T>(std::make_unique<T>(item));
+		}
+
+		// 6. Cria uma copia interna propria de TDerived registrada como TBase
+		template <typename TBase, std::derived_from<TBase> TDerived>
+			requires (!std::is_pointer_v<TDerived>) && std::copy_constructible<TDerived>
+		void AddService(const TDerived& item) {
+			AddService<TBase>(std::make_unique<TDerived>(item));
+		}
+
+		// Remove o servico registrado para o tipo T
+		template <typename T>
+		bool RemoveService() noexcept {
+			const auto count = std::erase_if(items, [](const std::unique_ptr<IGameServiceItem>& entry) noexcept {
+				return dynamic_cast<const GameServiceItem<T>*>(entry.get()) != nullptr;
+				});
+
+			return count > 0;
+		}
+
+		// Retorna um ponteiro observador (nao-proprietario) para o servico, ou nullptr se nao existir
+		template <typename T>
+		[[nodiscard]] T* GetService() const noexcept {
+			for (const auto& entry : items) {
+				if (const auto* item = dynamic_cast<const GameServiceItem<T>*>(entry.get())) {
+					return item->ptr;
+				}
+			}
+
+			return nullptr;
+		}
+
+		// Verifica se ha um servico do tipo T registrado
+		template <typename T>
+		[[nodiscard]] bool ContainsService() const noexcept {
+			return GetService<T>() != nullptr;
+		}
+
+		// Remove todos os servicos
+		void Clear() noexcept {
+			items.clear();
+		}
+
+		// Retorna a quantidade de servicos registrados
+		[[nodiscard]] std::size_t Count() const noexcept {
+			return items.size();
+		}
+
+	private:
+		struct IGameServiceItem {
+			virtual ~IGameServiceItem() = default;
+		};
+
+		template <typename T>
+		struct GameServiceItem final : public IGameServiceItem {
+			explicit GameServiceItem(std::unique_ptr<T> ownedPtr) noexcept
+				: owned(std::move(ownedPtr)), ptr(owned.get()) {}
+
+			explicit GameServiceItem(T* rawPtr) noexcept
+				: owned(nullptr), ptr(rawPtr) {}
+
+			~GameServiceItem() override = default;
+
+			std::unique_ptr<T> owned;
+			T* ptr{ nullptr };
+		};
+
+	private:
+		std::vector<std::unique_ptr<IGameServiceItem>> items;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// GAME															//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	class ContentManager;
+	class GraphicsDevice;
+	class GameServiceContainer;
+	class GameWindow;
 
 	//Provides basic graphics device initialization, game logic, and rendering code.
 	class Game {
@@ -240,7 +474,7 @@ namespace Xna {
 		//Gets or sets a value indicating whether to use fixed time steps.
 		XNPP_API [[nodiscard]] bool IsFixedTimeStep() const noexcept;
 		//Gets or sets a value indicating whether to use fixed time steps.
-		XNPP_API void IsFixedTimeStep(bool value) noexcept;		
+		XNPP_API void IsFixedTimeStep(bool value) noexcept;
 		//Gets the GameServiceContainer holding all the service providers attached to the Game.
 		XNPP_API [[nodiscard]] GameServiceContainer* Services() const noexcept;
 		//Gets or sets the target time between calls to Update when IsFixedTimeStep is true.
@@ -273,8 +507,6 @@ namespace Xna {
 		XNPP_API [[nodiscard]] IEvent<EventArgs>& Exiting() const;
 
 	protected:
-		//A function called when the game starts, before the game loop begins, for the preliminary initialization of the game's logical resources.
-		XNPP_API virtual void OnStartRun();
 		//Starts the drawing of a frame. This method is followed by calls to Draw and EndDraw.
 		XNPP_API virtual bool BeginDraw();
 		//Called after all components are initialized but before the first update in the game loop.
@@ -307,8 +539,7 @@ namespace Xna {
 		void DrawFrame();
 		void Paint();
 		void EnsureHost();
-		void HookDeviceEvents();
-		void UnhookDeviceEvents();
+		void HookDeviceEvents();		
 
 		void HostSuspend(void* sender, EventArgs e);
 		void HostResume(void* sender, EventArgs e);
@@ -316,8 +547,6 @@ namespace Xna {
 		void HostIdle(void* sender, EventArgs e);
 		void HostDeactivated(void* sender, EventArgs e);
 		void HostActivated(void* sender, EventArgs e);
-		void DeviceResetting(void* sender, EventArgs e);
-		void DeviceReset(void* sender, EventArgs e);
 		void DeviceCreated(void* sender, EventArgs e);
 		void GameComponentAdded(void* sender, GameComponentCollectionEventArgs e);
 		void GameComponentRemoved(void* sender, GameComponentCollectionEventArgs e);

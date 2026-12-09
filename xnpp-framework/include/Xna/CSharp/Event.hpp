@@ -91,6 +91,9 @@ namespace Xna {
 
         // Removes a handler based on the token
         void Remove(int token) override {
+            if (token < 0)
+                return;
+
             std::lock_guard<std::mutex> lock(m_mutex);
 
             auto it = std::find_if(m_handlers.begin(), m_handlers.end(),
@@ -134,4 +137,6 @@ namespace Xna {
         int m_nextId{ 0 };
         mutable std::mutex m_mutex; // 'mutable' allows for locks within const functions, if necessary
     };
+
+    static constexpr int EVENT_INVALID_TOKEN_ID = -1;
 }

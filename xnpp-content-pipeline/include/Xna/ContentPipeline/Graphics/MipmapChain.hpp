@@ -11,7 +11,7 @@ namespace Xna {
 
 		inline MipmapChain(std::shared_ptr<BitmapContent> const& bitmap) : Collection<std::shared_ptr<BitmapContent>>() {
 			Add(bitmap);
-		}			
+		}					
 	};
 }
 

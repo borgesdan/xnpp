@@ -1,6 +1,6 @@
 #include "Xna/ContentPipeline/Processors/FontDescriptionProcessor.hpp"
 #include "Xna/ContentPipeline/Graphics/PixelBitmapContent.hpp"
-#include <Xna/Framework/Color.hpp>
+#include <Xna/Framework/Framework.hpp>
 #include "Xna/ContentPipeline/Graphics/DxtBitmapContent.hpp"
 #include <algorithm>
 #include <limits>

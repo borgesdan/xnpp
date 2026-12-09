@@ -84,92 +84,69 @@ namespace Xna {
 	// MediaPlayer also exposes shuffle, repeat, volume, play position, and visualization capabilities.
 	struct MediaPlayer {
 	public:
-		virtual ~MediaPlayer() = default;
-
 		//Plays a song or collection of songs.
-		static void Play(const Song& song) { s_instance->queue.Play(song); }
+		static void Play(const Song& song);
 		//Plays a song or collection of songs.
-		static void Play(const SongCollection& songs) { s_instance->queue.Play(songs); }
+		static void Play(const SongCollection& songs);
 		//Plays a song or collection of songs.
-		static void Play(const SongCollection& songs, size_t index) { s_instance->queue.Play(songs, index); }
+		static void Play(const SongCollection& songs, size_t index);
 		//Pauses the currently playing song.
-		static void Pause() { s_instance->OnPause(); }
+		static void Pause();
 		//Resumes a paused song.
-		static void Resume() { s_instance->OnResume(); }
+		static void Resume();
 		// Stops playing a song.
-		static void Stop() { s_instance->OnStop(); }
+		static void Stop();
 		//Moves to the next song in the queue of playing songs.
-		static void MoveNext() { s_instance->queue.MoveNext(); }
+		static void MoveNext();
 		//Moves to the previous song in the queue of playing songs.
-		static void MovePrevious() { s_instance->queue.MovePrevious(); }
+		static void MovePrevious();
 		//Gets or sets the repeat setting for the media player.
-		static bool IsRepeating() { return s_instance->isRepeating; }
+		static bool IsRepeating();
 		//Gets or sets the repeat setting for the media player.
-		static void IsRepeating(bool value) { s_instance->OnIsRepeating(value); }
+		static void IsRepeating(bool value);
 		//Gets the media playback queue, MediaQueue.
-		static MediaQueue& Queue() { return s_instance->queue; }
+		static MediaQueue& Queue();
 		//Gets the media playback state, MediaState.
-		static MediaState State() { return s_instance->state; }
+		static MediaState State();
 		//Gets or sets the media player volume.
-		static float Volume() { return s_instance->volume; }
+		static float Volume();
 		//Gets or sets the media player volume.
-		static void Volume(float value) { s_instance->OnVolume(value); }
+		static void Volume(float value);
 		//Gets or set the muted setting for the media player.
-		static inline bool IsMuted() { return s_instance->isMuted; }
+		static bool IsMuted();
 		//Gets or set the muted setting for the media player.
-		static void IsMuted(bool value) { s_instance->OnIsMuted(value); }
+		static void IsMuted(bool value);
 		//Gets the play position within the currently playing song.		
-		static TimeSpan PlayPosition() { return s_instance->queue.PlayPosition(); }
+		static TimeSpan PlayPosition();
 		//Raised when the active song changes due to active playback or due to explicit calls to the MoveNext or MovePrevious methods.
-		IEvent<EventArgs>& ActiveSongChanged() noexcept { return activeSongChanged; }
+		IEvent<EventArgs>& ActiveSongChanged();
 		//Raised when the media player play state changes.
-		IEvent<EventArgs>& MediaStateChanged() noexcept { return mediaStateChanged; }
+		IEvent<EventArgs>& MediaStateChanged();
 
-	protected:
-		virtual void OnPlay(const Song& song) {
-			OnActiveSongChanged(EventArgs::Empty());
-			state = MediaState::Playing;
-			OnMediaStateChanged(EventArgs::Empty());
-		}
+	private:
+		virtual void OnPlay(const Song& song);
+		virtual void OnPause();
+		virtual void OnResume();
+		virtual void OnStop();
+		double GetPositionInMilliseconds();
+		void SetIsRepeating(bool value);
+		void SetVolume(float value);
+		void SetIsMuted(bool value);
 
-		virtual void OnPause() {
-			state = MediaState::Paused;
-			OnMediaStateChanged(EventArgs::Empty());
-		}
-
-		virtual void OnResume() {
-			state = MediaState::Playing;
-			OnMediaStateChanged(EventArgs::Empty());
-		}
-
-		virtual void OnStop() {
-			state = MediaState::Stopped;
-			OnMediaStateChanged(EventArgs::Empty());
-		}
-
-		virtual double GetPositionInMilliseconds() = 0;
-		virtual void OnIsRepeating(bool value) { isRepeating = true; }
-		virtual void OnVolume(float value) { volume = value; }
-		virtual void OnIsMuted(bool value) { isMuted = value; }
-
-	protected:
 		static MediaPlayer* GetInstance() { return s_instance.get(); }
+		static void Initialize();
+		static void Shutdown();
 
-		void OnActiveSongChanged(EventArgs args) { activeSongChanged.Invoke(nullptr, args); }
-		void OnMediaStateChanged(EventArgs args) { mediaStateChanged.Invoke(nullptr, args); }
+		MediaPlayer();
 
-		MediaState state{ MediaState::Stopped };
-		MediaQueue queue;
-		float volume{ 1.0 };
-		bool isMuted{ false };
-		bool isRepeating{ false };
-
-		Event<EventArgs> activeSongChanged;
-		Event<EventArgs> mediaStateChanged;
-
+	public:
+		struct Impl;
 	protected:
+		std::unique_ptr<Impl> m_impl;
+
 		static std::unique_ptr<MediaPlayer> s_instance;
 
 		friend class MediaQueue;
+		friend class App;
 	};
 }

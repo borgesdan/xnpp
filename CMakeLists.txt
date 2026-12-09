@@ -13,6 +13,10 @@ option(XNPP_BUILD_CONTENT_PIPELINE "Build Xnpp Content Pipeline" ON)
 option(XNPP_BUILD_CONTENT_CLI "Build Xnpp Content Pipeline CLI" ON)
 option(XNPP_BUILD_GAME_TEST "Build Xnpp Game Test" ON)
 
+include(GNUInstallDirs)
+
+add_subdirectory("third-party")
+
 if (XNPP_BUILD_LIB)
 	add_subdirectory("xnpp-csharp")
 	add_subdirectory("xnpp-framework")

@@ -2,7 +2,7 @@
 #define XNA_WRITERS_VECTOR3WRITTER_HPP
 
 #include "../BuiltinTypeWriter.hpp"
-#include <Xna/Framework/MathTypes.hpp>
+#include <Xna/Framework/Framework.hpp>
 
 namespace Xna {
 	struct Vector3Writer final : public BuiltinTypeWriter<Vector3> {

@@ -2,7 +2,6 @@
   "dependencies": [
     "spdlog",
     "nlohmann-json",
-    "stb",
     "pugixml",
     "freetype",
     "sdl3",
