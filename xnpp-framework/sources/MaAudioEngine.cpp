@@ -19,7 +19,7 @@ namespace Xna {
 	}
 
 	void MaAudioEngine::Shutdown()
-	{
+	{		
 		ma_engine_uninit(&engine);
 		ma_resource_manager_uninit(&resourceManager);
 		instance = nullptr;
@@ -51,51 +51,5 @@ namespace Xna {
 			// Rollback
 			ma_resource_manager_uninit(&resourceManager);
 		}
-	}
-}
-
-//////////////////////////////////////////////////////////////////
-// MEDIA PLAYER													//
-//////////////////////////////////////////////////////////////////
-namespace Xna {
-	std::unique_ptr<MediaPlayer> MaMediaPlayer::s_instance = nullptr;
-
-	void MaMediaPlayer::OnPlay(const Song& song) {
-		auto audioEngine = MaAudioEngine::GetInstance();
-		auto& nativeEngine = audioEngine->GetNative();
-
-		const auto filename = song.Filename().string();
-
-		ma_result result = ma_sound_init_from_file(
-			&nativeEngine,
-			filename.c_str(),
-			MA_SOUND_FLAG_STREAM,
-			nullptr,
-			nullptr,
-			&music);
-
-		XNPP_CORE_ASSERT(result == MA_SUCCESS, "Failed");
-
-		ma_sound_start(&music);		
-
-		base::OnPlay(song);
-	}
-
-	void MaMediaPlayer::OnPause() {
-		ma_sound_stop(&music);		
-
-		base::OnPause();
-	}
-
-	void MaMediaPlayer::OnResume() {
-		ma_sound_start(&music);
-		base::OnResume();
-	}
-
-	void MaMediaPlayer::OnStop() {
-		ma_sound_stop(&music);
-		ma_sound_seek_to_pcm_frame(&music, 0);		
-
-		base::OnStop();
 	}
 }

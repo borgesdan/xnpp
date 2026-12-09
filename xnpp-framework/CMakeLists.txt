@@ -14,8 +14,8 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Log.cpp" 
     "sources/Content.cpp"        
     "sources/MaAudioEngine.cpp" 
-    "sources/Media.cpp"
-    "sources/SdlInput.cpp" "sources/Audio/MaAudio.cpp" "sources/Audio/Audio.cpp")
+    "sources/Media/Media.cpp"
+    "sources/SdlInput.cpp" "sources/Audio/MaAudio.cpp" "sources/Audio/Audio.cpp" "sources/Media/MaMedia.cpp")
 
 add_library(xnpp
         ${XNPP_FRAMEWORK_SRC}

@@ -414,17 +414,12 @@ namespace Xna {
 
 	void Game::Run() {
 		try {
-			XNPP_ENGINE_INFO("Starting game loop.");
-
-			XNPP_ENGINE_INFO("Initialize audio engine.");
-			App::InitSubSystems();
-
-			XNPP_ENGINE_INFO("Registering content type readers.");
+			XNPP_ENGINE_INFO("Run game.");			
+			
+			App::InitSubSystems();			
 			App::RegisterContentTypeReaders();
-
-			XNPP_ENGINE_INFO("Initialization of the game's logical resources before the loop.");
+			
 			BeginRun();
-
 			EnsureHost();
 
 			impl->gameComponents.ComponentAdded().Add([this](void* sender, GameComponentCollectionEventArgs const& e) {

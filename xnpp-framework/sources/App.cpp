@@ -8,11 +8,12 @@ namespace Xna {
 		auto instance = MaAudioEngine::GetInstance();
 		instance->Initialize();
 
-		MaMediaPlayer::Initialize();
-
+		MediaPlayer::Initialize();
 		SdlKeyboard::Initialize();
 		SdlMouse::Initialize();
-		SdlGamePad::Initialize();		
+		SdlGamePad::Initialize();
+
+		XNPP_ENGINE_INFO("Subsistemas inicializados: MediaPlayer, Keyboard, Mouse, GamePad.");
 	}
 
 	void App::ShutdownSubSystems() {
@@ -20,10 +21,12 @@ namespace Xna {
 		SdlMouse::Shutdown();
 		SdlKeyboard::Shutdown();
 
-		MaMediaPlayer::Shutdown();
+		MediaPlayer::Shutdown();
 
 		auto instance = MaAudioEngine::GetInstance();
 		instance->Shutdown();
+
+		XNPP_ENGINE_INFO("Subsistemas desligados: MediaPlayer, Keyboard, Mouse, GamePad.");
 	}
 
 	TypeRegistry<ContentTypeReader>& App::GetContentTypeReaderActivator() {
@@ -40,9 +43,9 @@ namespace Xna {
 		GetContentTypeReaderActivator().Add(ArrayReader<char32_t>());
 		GetContentTypeReaderActivator().Add(DictionaryReader<int, int>());
 		GetContentTypeReaderActivator().Add(NullableReader<int>());
-		GetContentTypeReaderActivator().Add(BooleanReader(), {"BooleanReader", "Microsoft.Xna.Framework.Content.BooleanReader" });
-		GetContentTypeReaderActivator().Add(BoundingBoxReader(), {"BoundingBoxReader", "Microsoft.Xna.Framework.Content.BoundingBoxReader" });
-		GetContentTypeReaderActivator().Add(BoundingSphereReader(), {"BoundingSphereReader", "Microsoft.Xna.Framework.Content.BoundingSphereReader" });
+		GetContentTypeReaderActivator().Add(BooleanReader(), { "BooleanReader", "Microsoft.Xna.Framework.Content.BooleanReader" });
+		GetContentTypeReaderActivator().Add(BoundingBoxReader(), { "BoundingBoxReader", "Microsoft.Xna.Framework.Content.BoundingBoxReader" });
+		GetContentTypeReaderActivator().Add(BoundingSphereReader(), { "BoundingSphereReader", "Microsoft.Xna.Framework.Content.BoundingSphereReader" });
 		GetContentTypeReaderActivator().Add(ByteReader(), { "ByteReader", "Microsoft.Xna.Framework.Content.ByteReader" });
 		GetContentTypeReaderActivator().Add(SByteReader(), { "SByteReader", "Microsoft.Xna.Framework.Content.SByteReader" });
 		GetContentTypeReaderActivator().Add(CharReader(), { "CharReader", "Microsoft.Xna.Framework.Content.CharReader" });
@@ -89,5 +92,7 @@ namespace Xna {
 		GetContentTypeReaderActivator().Add(ListReader<Vector2>(), { "ListReader<Vector2>", "Microsoft.Xna.Framework.Content.ListReader`1[[Microsoft.Xna.Framework.Vector2" });
 		GetContentTypeReaderActivator().Add(ListReader<Vector3>(), { "ListReader<Vector3>", "Microsoft.Xna.Framework.Content.ListReader`1[[Microsoft.Xna.Framework.Vector3" });
 		GetContentTypeReaderActivator().Add(ListReader<Vector4>(), { "ListReader<Vector4>", "Microsoft.Xna.Framework.Content.ListReader`1[[Microsoft.Xna.Framework.Vector4" });
+
+		XNPP_ENGINE_INFO("Content type readers registrados.");
 	};
 }
