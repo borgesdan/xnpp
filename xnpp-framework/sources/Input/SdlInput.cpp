@@ -1,14 +1,12 @@
 #include "SdlInput.hpp"
-#include "Xna/Framework/Game/Game.hpp"
-#include "Game/SdlGame.hpp"
-#include "pch.hpp"
+#include "../Game/SdlGame.hpp"
+#include "../pch.hpp"
+#include <Xna/Macros/CoreAssert.hpp>
 
 //////////////////////////////////////////////////////////////////
 // SDL GAMEPAD													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	std::unique_ptr<GamePad> SdlGamePad::s_instance = nullptr;
-
 	static void GamepadApplyAxialDeadzone(float& v, float deadzone)
 	{
 		v = (fabs(v) < deadzone) ? 0.0f : v;
@@ -97,7 +95,7 @@ namespace Xna {
 		return static_cast<Uint16>(clamped * 65535.0f);
 	}
 
-	GamePadState SdlGamePad::OnGetState(PlayerIndex playerIndex, GamePadDeadZone deadZone) {
+	GamePadState SdlGamePadImpl::GetState(PlayerIndex playerIndex, GamePadDeadZone deadZone) {
 		SDL_Gamepad* pad = SDL_GetGamepadFromPlayerIndex(static_cast<int>(playerIndex));
 
 		if (!pad)
@@ -172,7 +170,7 @@ namespace Xna {
 		return padState;
 	}
 
-	GamePadCapabilities SdlGamePad::OnGetCapabilities(PlayerIndex playerIndex) {
+	GamePadCapabilities SdlGamePadImpl::GetCapabilities(PlayerIndex playerIndex) {
 		SDL_Gamepad* pad = SDL_GetGamepadFromPlayerIndex(static_cast<int>(playerIndex));
 
 		if (!pad)
@@ -183,7 +181,7 @@ namespace Xna {
 		return GamePadCapabilities(true, type);
 	}
 
-	bool SdlGamePad::OnSetVibration(PlayerIndex index, float leftMotor, float rightMotor, float leftTrigger, float rightTrigger, int durationMs) {
+	bool SdlGamePadImpl::SetVibration(PlayerIndex index, float leftMotor, float rightMotor, float leftTrigger, float rightTrigger, int durationMs) {
 		// Obtém o ponteiro do gamepad já aberto associado ao índice do jogador
 		SDL_Gamepad* gamepad = SDL_GetGamepadFromPlayerIndex(static_cast<int>(index));
 		if (!gamepad) {
@@ -215,11 +213,13 @@ namespace Xna {
 		return bodySuccess;
 	}
 
-	void SdlGamePad::Initialize() {
-		if(!SDL_WasInit(SDL_INIT_GAMEPAD))
-			SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+	void SdlGamePadImpl::Init() {
+		if (!SDL_WasInit(SDL_INIT_GAMEPAD)) {
+			auto result = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+			XNPP_CORE_ASSERT(result, SDL_GetError());
+		}
 
-		s_instance = std::make_unique<SdlGamePad>();
+		XNPP_ENGINE_INFO("GamePad inicializado com SDL3.");
 	}
 }
 
@@ -227,15 +227,16 @@ namespace Xna {
 // SDL MOUSE													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	std::unique_ptr<Mouse> SdlMouse::s_instance = nullptr;
+	void SdlMouseImpl::Init() {
+		if (!SDL_WasInit(SDL_INIT_EVENTS)) {
+			auto result = SDL_InitSubSystem(SDL_INIT_EVENTS);
+			XNPP_CORE_ASSERT(result, SDL_GetError());
+		}
 
-	void SdlMouse::Initialize() {
-		if (!SDL_WasInit(SDL_INIT_EVENTS))
-			SDL_InitSubSystem(SDL_INIT_EVENTS);
-		s_instance = std::make_unique<SdlMouse>();
+		XNPP_ENGINE_INFO("Mouse inicializado com SDL3.");
 	}
 
-	MouseState SdlMouse::OnGetState() {
+	MouseState SdlMouseImpl::GetState() {
 		float posX, posY;
 		auto flags = SDL_GetMouseState(&posX, &posY);
 
@@ -258,7 +259,7 @@ namespace Xna {
 		return state;
 	}
 
-	void SdlMouse::OnSetPosition(float x, float y) {
+	void SdlMouseImpl::SetPosition(float x, float y) {
 		auto window = SdlGameWindowImpl::SCurrentWindow;
 		SDL_WarpMouseInWindow(window, static_cast<float>(x), static_cast<float>(y));
 	}
@@ -268,8 +269,6 @@ namespace Xna {
 // SDL KEYBOARD													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	std::unique_ptr<Keyboard> SdlKeyboard::s_instance = nullptr;
-
 	// Valores VK_ estão no intervalo 0x00–0xFF, 256 entradas.
 	static const std::array<SDL_Scancode, 256>& BuildVKToScancodeTable()
 	{
@@ -492,13 +491,16 @@ namespace Xna {
 		ptr[index] |= (1u << bit);
 	}
 
-	void SdlKeyboard::Initialize() {
-		if (!SDL_WasInit(SDL_INIT_EVENTS))
-			SDL_InitSubSystem(SDL_INIT_EVENTS);
-		s_instance = std::make_unique<SdlKeyboard>();
-	}
+	void SdlKeyboardImpl::Init() {
+		if (!SDL_WasInit(SDL_INIT_EVENTS)) {
+			auto result = SDL_InitSubSystem(SDL_INIT_EVENTS);	
+			XNPP_CORE_ASSERT(result, SDL_GetError());
+		}
 
-	KeyboardState SdlKeyboard::OnGetState() {
+		XNPP_ENGINE_INFO("Teclado inicializado com SDL3.");
+	}	
+
+	KeyboardState SdlKeyboardImpl::GetState() {
 		int numKeys = 0;
 		const bool* sdlState = SDL_GetKeyboardState(&numKeys);
 

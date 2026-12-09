@@ -7,7 +7,7 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Game/Game.cpp"
     "sources/Graphics/BgfxGraphics.cpp"
     "sources/Graphics/Graphics.cpp"
-    
+    "sources/Input/Input.cpp"
     "sources/App.cpp"
     "sources/IO.cpp"
     "sources/TitleContainer.cpp"
@@ -15,7 +15,7 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Content.cpp"        
     "sources/MaAudioEngine.cpp" 
     "sources/Media/Media.cpp"
-    "sources/SdlInput.cpp" "sources/Audio/MaAudio.cpp" "sources/Audio/Audio.cpp" "sources/Media/MaMedia.cpp")
+    "sources/Input/SdlInput.cpp" "sources/Audio/MaAudio.cpp" "sources/Audio/Audio.cpp" "sources/Media/MaMedia.cpp")
 
 add_library(xnpp
         ${XNPP_FRAMEWORK_SRC}

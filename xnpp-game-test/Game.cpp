@@ -9,16 +9,9 @@ using namespace Xna;
 class Game1 : public Xna::Game {
 	using base = Xna::Game;
 public:
-	Game1() : Xna::Game() {
-		graphics = Xna::GraphicsDeviceManager(this);
+	Game1() : Xna::Game(), graphics(this) {
 		Content()->RootDirectory("Content");
-	}	
-
-	~Game1() override {
-		blocks = {};
-		spriteBatch = {};
-		graphics = {};
-	}
+	}		
 
 	void BeginRun() override {
 		graphics.Init();

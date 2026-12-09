@@ -1,32 +1,31 @@
 #include "BasicReaders.hpp"
 #include "Xna/Internal/App.hpp"
 #include "MaAudioEngine.hpp"
-#include "SdlInput.hpp"
+#include <Xna/Framework/Input/Input.hpp>
 
 namespace Xna {
 	void App::InitSubSystems() {
+		XNPP_ENGINE_INFO("Inicializando subsistemas...");
+
 		auto instance = MaAudioEngine::GetInstance();
 		instance->Initialize();
 
 		MediaPlayer::Initialize();
-		SdlKeyboard::Initialize();
-		SdlMouse::Initialize();
-		SdlGamePad::Initialize();
-
-		XNPP_ENGINE_INFO("Subsistemas inicializados: MediaPlayer, Keyboard, Mouse, GamePad.");
+		Keyboard::Initialize();
+		Mouse::Initialize();
+		GamePad::Initialize();		
 	}
 
 	void App::ShutdownSubSystems() {
-		SdlGamePad::Shutdown();
-		SdlMouse::Shutdown();
-		SdlKeyboard::Shutdown();
-
+		GamePad::Shutdown();		
+		Mouse::Shutdown();		
+		Keyboard::Shutdown();
 		MediaPlayer::Shutdown();
 
 		auto instance = MaAudioEngine::GetInstance();
 		instance->Shutdown();
 
-		XNPP_ENGINE_INFO("Subsistemas desligados: MediaPlayer, Keyboard, Mouse, GamePad.");
+		XNPP_ENGINE_INFO("Subsistemas desligados");
 	}
 
 	TypeRegistry<ContentTypeReader>& App::GetContentTypeReaderActivator() {

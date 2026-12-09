@@ -215,7 +215,7 @@ namespace Xna {
 	// Garante o alinhamento correto para evitar padding indesejado pelo compilador
 #pragma pack(push, 1)
 	//Represents a state of keystrokes recorded by a keyboard input device. 
-	struct KeyboardState final {		
+	struct KeyboardState final {
 	public:
 		//Returns whether a specified key is currently being pressed.		
 		constexpr bool IsKeyDown(Keys key) const {
@@ -439,19 +439,22 @@ namespace Xna {
 	static_assert(sizeof(KeyboardState) == 32, "KeyboardState deve ter exatamente 32 bytes.");
 
 	//Allows retrieval of keystrokes from a keyboard input device. 
-	struct Keyboard {
+	class Keyboard {
 	public:
-		virtual ~Keyboard() = default;
-
 		//Returns the current keyboard. 
-		static KeyboardState GetState() {
-			return s_instance->OnGetState();
-		}
+		static KeyboardState GetState();
 
-	protected:
-		virtual KeyboardState OnGetState() = 0;
+		struct Impl;
+	private:
+		static void Initialize();
+		static void Shutdown();
 
+		Keyboard();
+
+		std::unique_ptr<Impl> m_impl;
 		static std::unique_ptr<Keyboard> s_instance;
+
+		friend class App;
 	};
 }
 
@@ -482,23 +485,23 @@ namespace Xna {
 	//Allows retrieval of position and button clicks from a mouse input device. 
 	class Mouse {
 	public:
-		virtual ~Mouse() = default;
-
 		//Gets the current state of the mouse, including mouse position and buttons pressed. 
-		static MouseState GetState(){
-			return s_instance->OnGetState();
-		}
-		
-		//Sets the position of the mouse cursor relative to the upper-left corner of the window.
-		static void SetPosition(float x, float y) {
-			s_instance->OnSetPosition(x, y);
-		}
+		static MouseState GetState();
 
-	protected:
-		virtual MouseState OnGetState() = 0;
-		virtual void OnSetPosition(float x, float y) = 0;
+		//Sets the position of the mouse cursor relative to the upper-left corner of the window.
+		static void SetPosition(float x, float y);
+
+		struct Impl;
+	private:
+		Mouse();
+		static void Initialize();
+		static void Shutdown();
+
+		std::unique_ptr<Impl> m_impl;
 
 		static std::unique_ptr<Mouse> s_instance;
+		
+		friend class App;
 	};
 }
 
@@ -870,36 +873,28 @@ namespace Xna {
 	//Allows retrieval of user interaction with an Xbox Controller and setting of controller vibration motors.
 	class GamePad {
 	public:
-		virtual ~GamePad() = default;
-
 		//Gets the current state of a game pad controller. As an option, it specifies a dead zone processing method for the analog sticks.
-		static GamePadState GetState(PlayerIndex index, GamePadDeadZone deadZone = GamePadDeadZone::IndependentAxes) {
-			s_instance->OnGetState(index, deadZone);
-		}
+		static GamePadState GetState(PlayerIndex index, GamePadDeadZone deadZone = GamePadDeadZone::IndependentAxes);
 
 		//Retrieves the capabilities of an Xbox Controller.
-		static GamePadCapabilities GetCapabilities(PlayerIndex index) {
-			s_instance->OnGetCapabilities(index);
-		}
+		static GamePadCapabilities GetCapabilities(PlayerIndex index);
 
 		//Sets the vibration motor speeds on an Xbox Controller.
 		//leftMotor: The speed of the left motor, between 0.0 and 1.0.This motor is a low - frequency motor.
 		//rightMotor: The speed of the right motor, between 0.0 and 1.0. This motor is a high-frequency motor.
-		static bool SetVibration(PlayerIndex index, float leftMotor, float rightMotor, float leftTrigger = 0, float rightTrigger = 0, int durationMs = 60000) {
-			s_instance->OnSetVibration(index, leftMotor, rightMotor, leftTrigger, rightTrigger, durationMs);
-		}
+		static bool SetVibration(PlayerIndex index, float leftMotor, float rightMotor, float leftTrigger = 0, float rightTrigger = 0, int durationMs = 60000);
 
-	protected:
-		//Gets the current state of a game pad controller. As an option, it specifies a dead zone processing method for the analog sticks.
-		virtual GamePadState OnGetState(PlayerIndex index, GamePadDeadZone deadZone = GamePadDeadZone::IndependentAxes) = 0;
-		//Retrieves the capabilities of an Xbox Controller.
-		virtual GamePadCapabilities OnGetCapabilities(PlayerIndex index) = 0;
-		//Sets the vibration motor speeds on an Xbox Controller.
-		//leftMotor: The speed of the left motor, between 0.0 and 1.0.This motor is a low - frequency motor.
-		//rightMotor: The speed of the right motor, between 0.0 and 1.0. This motor is a high-frequency motor.
-		virtual bool OnSetVibration(PlayerIndex index, float leftMotor, float rightMotor, float leftTrigger = 0, float rightTrigger = 0, int durationMs = 60000) = 0;
+	public:
+		struct Impl;
+	private:
+		GamePad();
+		static void Initialize();
+		static void Shutdown();
 
-	protected:
+		std::unique_ptr<Impl> m_impl;
+
 		static std::unique_ptr<GamePad> s_instance;
+
+		friend class App;
 	};
 }
