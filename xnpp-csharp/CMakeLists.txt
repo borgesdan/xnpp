@@ -6,7 +6,7 @@ set(PROJECT_NAME xnpp-csharp)
 add_library(${PROJECT_NAME}
         
     source/Type.cpp
-    source/Platform.cpp
+    
 )
 
 find_package(SDL3 CONFIG REQUIRED)
