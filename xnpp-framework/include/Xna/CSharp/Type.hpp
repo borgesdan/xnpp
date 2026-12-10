@@ -12,6 +12,9 @@
 #include <vector>
 #include <Xna/Macros/Api.hpp>
 
+//////////////////////////////////////////////////////////////////
+// TYPE TRAITS & CONTAINER HELPERS                              //
+//////////////////////////////////////////////////////////////////
 namespace Xna {
 	template <typename TENUM>
 	constexpr void SetFlag(int& current, TENUM flag) noexcept {
@@ -26,11 +29,7 @@ namespace Xna {
 	template <typename TENUM>
 	constexpr bool HasFlag(int current, TENUM flag) noexcept {
 		return (current & static_cast<int>(flag)) == static_cast<int>(flag);
-	}
-
-	//////////////////////////////////////////////////////////////////
-	// TYPE TRAITS & CONTAINER HELPERS                              //
-	//////////////////////////////////////////////////////////////////
+	}	
 
 	template <typename T> struct is_shared_ptr : std::false_type {};
 	template <typename T> struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
@@ -42,7 +41,7 @@ namespace Xna {
 	template <typename T, typename Deleter> struct is_unique_ptr<std::unique_ptr<T, Deleter>> : std::true_type {};
 
 	template <typename T>
-	static constexpr bool is_smart_pointer_v =
+	constexpr bool is_smart_pointer_v =
 		is_shared_ptr<T>::value || is_unique_ptr<T>::value || is_weak_ptr<T>::value;
 
 	template <typename T> struct is_std_vector : std::false_type {};
@@ -52,14 +51,77 @@ namespace Xna {
 	template <typename T, std::size_t N> struct is_std_array<std::array<T, N>> : std::true_type {};
 
 	template <typename T>
-	static constexpr bool is_array_like_v =
+	constexpr bool is_array_like_v =
 		std::is_array_v<T> || is_std_vector<T>::value || is_std_array<T>::value;
 
 	template <typename T> struct UnwrapSmartPtr { using type = T; };
 	template <typename T> struct UnwrapSmartPtr<std::shared_ptr<T>> { using type = T; };
 	template <typename T, typename D> struct UnwrapSmartPtr<std::unique_ptr<T, D>> { using type = T; };
 	template <typename T> struct UnwrapSmartPtr<std::weak_ptr<T>> { using type = T; };
+}
 
+//////////////////////////////////////////////////////////////////
+// ELEMENT TYPE						                            //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	// Caso base: tipos simples não possuem elemento interno
+	template <typename T>
+	struct ElementType {
+		using type = void;
+	};
+
+	// Ponteiros brutos (T*)
+	template <typename T>
+	struct ElementType<T*> {
+		using type = T;
+	};
+
+	// Smart pointers
+	template <typename T>
+	struct ElementType<std::shared_ptr<T>> {
+		using type = T;
+	};
+
+	template <typename T, typename Deleter>
+	struct ElementType<std::unique_ptr<T, Deleter>> {
+		using type = T;
+	};
+
+	template <typename T>
+	struct ElementType<std::weak_ptr<T>> {
+		using type = T;
+	};
+
+	// Arrays estilo C (T[N] e T[])
+	template <typename T, std::size_t N>
+	struct ElementType<T[N]> {
+		using type = T;
+	};
+
+	template <typename T>
+	struct ElementType<T[]> {
+		using type = T;
+	};
+
+	// Containers contíguos (std::vector e std::array)
+	template <typename T, typename Alloc>
+	struct ElementType<std::vector<T, Alloc>> {
+		using type = T;
+	};
+
+	template <typename T, std::size_t N>
+	struct ElementType<std::array<T, N>> {
+		using type = T;
+	};
+
+	template <typename T>
+	using element_type_t = typename ElementType<std::remove_cvref_t<T>>::type;
+}
+
+//////////////////////////////////////////////////////////////////
+// TYPE								                            //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
 	enum class TypeFlags : int {
 		None = 0,
 		Array = 1 << 1, // 2
@@ -75,12 +137,22 @@ namespace Xna {
 
 	class XNPP_API Type {
 	public:
+		using ElementTypeFn = Type(*)() noexcept;
+
 		Type() noexcept : info_(&typeid(void)) {}
 		Type(const std::type_info& info) noexcept : info_(&info) {}
 
 		// Comparação segura entre limites de DLL
 		bool operator==(const Type& other) const noexcept {
 			return flags == other.flags && (*info_ == *other.info_);
+		}
+
+		constexpr bool HasElementType() const noexcept {
+			return elementTypeFn_ != nullptr;
+		}
+
+		Type GetElementType() const noexcept {
+			return elementTypeFn_ ? elementTypeFn_() : Empty();
 		}
 
 		static Type* GetType(const std::string& typeName);
@@ -107,6 +179,7 @@ namespace Xna {
 		template <class T> static Type FromTemplate() noexcept;
 
 		const std::type_info* info_;
+		ElementTypeFn elementTypeFn_{ nullptr };
 		int flags{ 0 };
 	};
 
@@ -155,6 +228,12 @@ namespace Xna {
 
 		Type type = typeid(CleanT);
 		type.flags = flags;
+
+		using InnerT = element_type_t<CleanT>;
+		if constexpr (!std::is_void_v<InnerT>) {
+			type.elementTypeFn_ = &Typeof<InnerT>;
+		}
+
 		return type;
 	}
 }
