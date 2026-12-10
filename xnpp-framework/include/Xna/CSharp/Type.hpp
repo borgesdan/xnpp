@@ -147,10 +147,13 @@ namespace Xna {
 			return flags == other.flags && (*info_ == *other.info_);
 		}
 
+		//Obtém se contém um tipo interno (de um array ou ponteiro)
+		//Tipos simples não possuem tipo interno.
 		constexpr bool HasElementType() const noexcept {
 			return elementTypeFn_ != nullptr;
 		}
 
+		//Obtém o tipo interno.
 		Type GetElementType() const noexcept {
 			return elementTypeFn_ ? elementTypeFn_() : Empty();
 		}
