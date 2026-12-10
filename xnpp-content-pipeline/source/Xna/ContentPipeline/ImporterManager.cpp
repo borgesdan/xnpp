@@ -34,13 +34,11 @@ namespace Xna {
 				return attribute.value_or({});
 			}
 			else {
-				const auto& friendlyNames = App::GetImporterRegistry().GetFriendlyNames(i);
+				auto optName = App::GetImporterRegistry().GetOptionalName(i);
 
-				for (const auto& friendly : friendlyNames) {
-					if (friendly == importerName) {
-						const auto attribute = registry->GetAttribute();
-						return attribute.value_or({});
-					}
+				if (optName == importerName) {
+					const auto attribute = registry->GetAttribute();
+					return attribute.value_or({});
 				}
 			}
 		}
@@ -65,7 +63,7 @@ namespace Xna {
 					if (!name)
 						throw std::runtime_error(std::format(Resources::CantDeduceImporterNoneAvailable, filename.string()));
 
-					return name.value();
+					return std::string(name.value());
 				}					
 			}
 		}

@@ -244,19 +244,6 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 
 namespace Xna {
-
-	struct ContentTypeReaderParser {
-		static inline Type* Parse(std::string_view csharpTypeName) {
-			auto sub = csharpTypeName.substr(0, csharpTypeName.find(","));
-
-			if (Type::NamedTypes().contains(std::string(sub))) {
-				return &Type::NamedTypes()[std::string(sub)];
-			}
-
-			return nullptr;
-		}
-	};
-
 	std::vector<ContentTypeReader*> ContentTypeReaderManager::ReadTypeManifest(size_t typeCount, ContentReader* contentReader)
 	{
 		auto contentTypeReaderArray = std::vector<ContentTypeReader* >(typeCount);
@@ -310,7 +297,7 @@ namespace Xna {
 		std::string_view readerTypeName, ContentReader* contentReader,
 		ContentTypeReader** reader) {
 
-		auto type = ContentTypeReaderParser::Parse(readerTypeName);
+		auto type = Type::GetType(readerTypeName);
 
 		XNPP_CORE_ASSERT(type, "TypeReader type not founded.");
 

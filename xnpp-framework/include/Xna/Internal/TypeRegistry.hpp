@@ -1,122 +1,80 @@
-#ifndef XNA_INTERNAL_TYPEREGISTRY_HPP
-#define XNA_INTERNAL_TYPEREGISTRY_HPP
+#pragma once
 
 #include <Xna/CSharp/Type.hpp>
+#include <cstddef>
 #include <memory>
 #include <optional>
+#include <string_view>
+#include <type_traits>
 #include <vector>
-#include <cstddef>
 
 namespace Xna {
 	template <typename TBASE>
 	class TypeRegistry {
 	public:
-		template <typename T> void Add(T const& value) {
-			const auto type = Typeof<T>();
+		template <typename T>
+		void Add(T const& value, std::string_view optName = "") {
+			static_assert(std::is_base_of_v<TBASE, T>, "T deve herdar de TBASE.");
 
-			if (Contains(type))
-				return;
+			Type type = Typeof<T>();
 
-			auto pReader = std::make_shared<T>(value);
-			auto pBase = dynamic_pointer_cast<TBASE>(pReader);
-
-			auto internal = InternalType();
-			internal.value = pBase;
-			internal.type = type;
-
-			values.push_back(internal);
-
-			std::string typeName = type.Name().data();
-			auto find = Type::NamedTypes().find(typeName);
-
-			if (find == Type::NamedTypes().end())
-				Type::NamedTypes().emplace(typeName, Typeof<T>());
-
-			needUpdate = true;
-		}
-
-		template <typename T> void Add(T const& value, std::vector<std::string> const& friendlyNames) {
-			const auto type = Typeof<T>();
-			
-			if (Contains(type))
-				return;
-
-			auto pReader = std::make_shared<T>(value);
-			auto pBase = dynamic_pointer_cast<TBASE>(pReader);
-
-			auto internal = InternalType();
-			internal.value = pBase;
-			internal.type = type;
-			internal.friendlyNames = friendlyNames;
-
-			values.push_back(internal);
-
-			std::string typeName = type.Name().data();
-			auto find = Type::NamedTypes().find(typeName);
-
-			if (find == Type::NamedTypes().end())
-				Type::NamedTypes().emplace(typeName, Typeof<T>());
-
-			for (const auto& friendlyName : friendlyNames) {
-				if (Type::NamedTypes().find(friendlyName) == Type::NamedTypes().end())
-					Type::NamedTypes().emplace(friendlyName, Typeof<T>());
+			if (!optName.empty()) {
+				type.SetOptionalName(optName);
 			}
 
-			needUpdate = true;
-		}
-
-		template <typename T> bool AddFriendlyName(T const& value, std::string const& friendlyName) {
-			InternalType internalType;
-			
-			if (!Contains(typeid(T), internalType))
-				return false;
-
-			internalType.friendlyName.push_back(friendlyName);
-
-			return true;
-		}
-
-		TBASE* CreateInstance(Type const& type) {
-			for (auto& value : values) {
-				if (value.type == type)
-					return value.value.get();
-			}
-
-			return nullptr;
-		}
-
-		TBASE* CreateInstance(std::string const& name) {
-			for (const auto& value : values) {
-				if (value.type.Name() == name)
-					return value.value.get();
-			}
-
-			for (const auto& value : values) {
-				for (const auto& friendly : value.friendlyNames) {
-					if (friendly == name)
-						return value.value.get();
+			// Se o tipo já foi registrado, atualiza o nome opcional caso necessário e retorna
+			for (auto& existing : values) {
+				if (existing.type == type) {
+					if (!optName.empty()) {
+						existing.type.SetOptionalName(optName);
+					}
+					return;
 				}
 			}
 
+			auto pBase = std::static_pointer_cast<TBASE>(std::make_shared<T>(value));
+
+			InternalType internal;
+			internal.value = std::move(pBase);
+			internal.type = std::move(type);
+
+			values.push_back(std::move(internal));
+			needUpdate = true;
+		}
+
+		TBASE* CreateInstance(Type const& type) const {
+			for (const auto& item : values) {
+				if (item.type == type)
+					return item.value.get();
+			}
+
 			return nullptr;
 		}
 
-		std::optional<std::string> GetName(size_t index) {
-			if (index >= values.size())
-				return {};
+		TBASE* CreateInstance(std::string_view name) const {
+			if (name.empty())
+				return nullptr;
 
-			std::string str = values[index].type.Name().data();
+			for (const auto& item : values) {
+				if (item.type.Name() == name || item.type.OptionalName() == name)
+					return item.value.get();
+			}
 
-			return str;
+			return nullptr;
 		}
 
-		const std::vector<std::string>& GetFriendlyNames(size_t index) {
-			if (index >= values.size()) {
-				static const std::vector<std::string> empty;
-				return empty;
-			}				
+		std::optional<std::string_view> GetName(size_t index) const {
+			if (index >= values.size())
+				return std::nullopt;
 
-			return values[index].friendlyNames;
+			return values[index].type.Name();
+		}
+
+		std::optional<std::string_view> GetOptionalName(size_t index) const {
+			if (index >= values.size())
+				return std::nullopt;
+
+			return values[index].type.OptionalName();
 		}
 
 		const std::vector<std::shared_ptr<TBASE>>& GetRegistries() {
@@ -127,7 +85,6 @@ namespace Xna {
 	private:
 		struct InternalType {
 			Type type;
-			std::vector<std::string> friendlyNames;
 			std::shared_ptr<TBASE> value;
 		};
 
@@ -137,34 +94,13 @@ namespace Xna {
 
 		void UpdateObjs() {
 			if (needUpdate) {
+				objs.clear();
 				objs.reserve(values.size());
-				for (auto& value : values) {
-					objs.push_back(value.value);
+				for (const auto& item : values) {
+					objs.push_back(item.value);
 				}
+				needUpdate = false;
 			}
-		}
-
-		bool Contains(Type const& type) {
-			for (const auto& v : values) {
-				if (v.type == type) {
-					return true;
-				}
-			}
-
-			return false;
-		}
-
-		bool Contains(Type const& type, InternalType& internalType) {
-			for (const auto& v : values) {
-				if (v.type == type) {
-					internalType = v;
-					return true;
-				}
-			}
-
-			return false;
 		}
 	};
 }
-
-#endif

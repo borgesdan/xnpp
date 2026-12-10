@@ -1,17 +1,50 @@
 #include <Xna/CSharp/Type.hpp>
 
 namespace Xna {
-    std::map<std::string, Type>& Type::NamedTypes() {
-        static std::map<std::string, Type> namedTypes;
-        return namedTypes;
-    }
+	std::vector<Type>& Type::Cache() {
+		static std::vector<Type> cache;
+		return cache;
+	}
 
-    Type* Type::GetType(std::string const& typeName) {
-        auto find = NamedTypes().find(typeName);
+	void Type::SetOptionalName(std::string_view optName) {
+		optionalName_ = optName;
 
-        if (find != NamedTypes().end())
-            return &find->second;
+		for (auto& cached : Cache()) {
+			if (cached == *this) {
+				cached.optionalName_ = optName;
+				break;
+			}
+		}
+	}
 
-        return nullptr;
-    }    
+	Type* Type::GetTypeByName(std::string_view typeName) {
+		if (typeName.empty())
+			return nullptr;
+
+		for (auto& type : Cache()) {
+			if (type.Name() == typeName)
+				return &type;
+		}
+
+		return nullptr;
+	}
+
+	Type* Type::GetTypeByOptionalName(std::string_view optName) {
+		if (optName.empty())
+			return nullptr;
+
+		for (auto& type : Cache()) {
+			if (type.OptionalName() == optName)
+				return &type;
+		}
+
+		return nullptr;
+	}
+
+	Type* Type::GetType(std::string_view name) {
+		if (auto* byName = GetTypeByName(name))
+			return byName;
+
+		return GetTypeByOptionalName(name);
+	}
 }

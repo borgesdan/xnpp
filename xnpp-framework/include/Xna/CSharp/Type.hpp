@@ -3,7 +3,6 @@
 #include <array>
 #include <cstddef>
 #include <functional>
-#include <map>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -29,7 +28,7 @@ namespace Xna {
 	template <typename TENUM>
 	constexpr bool HasFlag(int current, TENUM flag) noexcept {
 		return (current & static_cast<int>(flag)) == static_cast<int>(flag);
-	}	
+	}
 
 	template <typename T> struct is_shared_ptr : std::false_type {};
 	template <typename T> struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
@@ -53,30 +52,22 @@ namespace Xna {
 	template <typename T>
 	constexpr bool is_array_like_v =
 		std::is_array_v<T> || is_std_vector<T>::value || is_std_array<T>::value;
-
-	template <typename T> struct UnwrapSmartPtr { using type = T; };
-	template <typename T> struct UnwrapSmartPtr<std::shared_ptr<T>> { using type = T; };
-	template <typename T, typename D> struct UnwrapSmartPtr<std::unique_ptr<T, D>> { using type = T; };
-	template <typename T> struct UnwrapSmartPtr<std::weak_ptr<T>> { using type = T; };
 }
 
 //////////////////////////////////////////////////////////////////
-// ELEMENT TYPE						                            //
+// ELEMENT TYPE                                                 //
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	// Caso base: tipos simples não possuem elemento interno
 	template <typename T>
 	struct ElementType {
 		using type = void;
 	};
 
-	// Ponteiros brutos (T*)
 	template <typename T>
 	struct ElementType<T*> {
 		using type = T;
 	};
 
-	// Smart pointers
 	template <typename T>
 	struct ElementType<std::shared_ptr<T>> {
 		using type = T;
@@ -92,7 +83,6 @@ namespace Xna {
 		using type = T;
 	};
 
-	// Arrays estilo C (T[N] e T[])
 	template <typename T, std::size_t N>
 	struct ElementType<T[N]> {
 		using type = T;
@@ -103,7 +93,6 @@ namespace Xna {
 		using type = T;
 	};
 
-	// Containers contíguos (std::vector e std::array)
 	template <typename T, typename Alloc>
 	struct ElementType<std::vector<T, Alloc>> {
 		using type = T;
@@ -116,49 +105,55 @@ namespace Xna {
 
 	template <typename T>
 	using element_type_t = typename ElementType<std::remove_cvref_t<T>>::type;
+
+	// Extrai o tipo base caso T seja std::shared_ptr<U> (usado para registrar Typeof<U>())
+	template <typename T>
+	struct UnwrapSmartPtr {
+		using type = T;
+	};
+
+	template <typename T>
+	struct UnwrapSmartPtr<std::shared_ptr<T>> {
+		using type = T;
+	};
 }
 
 //////////////////////////////////////////////////////////////////
-// TYPE								                            //
+// TYPE                                                         //
 //////////////////////////////////////////////////////////////////
 namespace Xna {
 	enum class TypeFlags : int {
 		None = 0,
-		Array = 1 << 1, // 2
-		Pointer = 1 << 2, // 4
-		Class = 1 << 3, // 8
-		Enum = 1 << 4, // 16
-		Primitive = 1 << 5, // 32
-		ValueType = 1 << 6, // 64
-		SmartPointer = 1 << 7, // 128
-		ReferenceType = 1 << 8, // 256
-		Interface = 1 << 9, // 512
+		Array = 1 << 1,
+		Pointer = 1 << 2,
+		Class = 1 << 3,
+		Enum = 1 << 4,
+		Primitive = 1 << 5,
+		ValueType = 1 << 6,
+		SmartPointer = 1 << 7,
+		ReferenceType = 1 << 8,
+		Interface = 1 << 9,
 	};
 
 	class XNPP_API Type {
 	public:
-		using ElementTypeFn = Type(*)() noexcept;
+		using ElementTypeFn = Type(*)();
 
 		Type() noexcept : info_(&typeid(void)) {}
 		Type(const std::type_info& info) noexcept : info_(&info) {}
 
-		// Comparação segura entre limites de DLL
+		// Compara a identidade do tipo (ignora optionalName_ propositalmente)
 		bool operator==(const Type& other) const noexcept {
 			return flags == other.flags && (*info_ == *other.info_);
 		}
 
-		//Obtém se contém um tipo interno (de um array ou ponteiro)
-		//Tipos simples não possuem tipo interno.
 		constexpr bool HasElementType() const noexcept {
 			return elementTypeFn_ != nullptr;
 		}
 
-		//Obtém o tipo interno.
 		Type GetElementType() const noexcept {
 			return elementTypeFn_ ? elementTypeFn_() : Empty();
 		}
-
-		static Type* GetType(const std::string& typeName);
 
 		constexpr TypeFlags GetFlags() const noexcept {
 			return static_cast<TypeFlags>(flags);
@@ -170,27 +165,36 @@ namespace Xna {
 		constexpr bool IsEnum() const noexcept { return HasFlag(flags, TypeFlags::Enum); }
 
 		std::string_view Name() const noexcept { return info_->name(); }
+		std::string_view OptionalName() const noexcept { return optionalName_; }
 		std::size_t HashCode() const noexcept { return info_->hash_code(); }
 
-		template <class T> friend Type Typeof() noexcept;
-		template <class T> friend Type Typeof(const T&) noexcept;
+		// Define o nome opcional na instância atual e sincroniza no Cache
+		void SetOptionalName(std::string_view optName);
+
+		// Cache interno e funções de busca
+		static std::vector<Type>& Cache();
+		static Type* GetTypeByName(std::string_view typeName);
+		static Type* GetTypeByOptionalName(std::string_view optName);
+		static Type* GetType(std::string_view name);
+
+		template <class T> friend Type Typeof();
+		template <class T> friend Type Typeof(const T&);
 
 		static Type Empty() noexcept { return Type(); }
-		static std::map<std::string, Type>& NamedTypes();
 
 	private:
-		template <class T> static Type FromTemplate() noexcept;
+		template <class T> static Type FromTemplate();
 
 		const std::type_info* info_;
 		ElementTypeFn elementTypeFn_{ nullptr };
 		int flags{ 0 };
+		std::string optionalName_;
 	};
 
-	template <class T> Type Typeof() noexcept { return Type::FromTemplate<T>(); }
-	template <class T> Type Typeof(const T&) noexcept { return Type::FromTemplate<T>(); }
+	template <class T> Type Typeof() { return Type::FromTemplate<T>(); }
+	template <class T> Type Typeof(const T&) { return Type::FromTemplate<T>(); }
 
-	template <class T> Type Type::FromTemplate() noexcept {
-		// Remove const, volatile e referências (&, &&)
+	template <class T> Type Type::FromTemplate() {
 		using CleanT = std::remove_cvref_t<T>;
 		int flags{ 0 };
 
@@ -214,7 +218,6 @@ namespace Xna {
 				SetFlag(flags, TypeFlags::Pointer, TypeFlags::ReferenceType);
 			}
 			else {
-				// std::vector e std::array são structs/classes em C++
 				SetFlag(flags, TypeFlags::Class, TypeFlags::ValueType);
 			}
 		}
@@ -237,6 +240,15 @@ namespace Xna {
 			type.elementTypeFn_ = &Typeof<InnerT>;
 		}
 
+		// Retorna o Type já cacheado (mantendo optionalName_ se existir) ou insere no Cache
+		auto& cache = Cache();
+		for (const auto& cached : cache) {
+			if (cached == type) {
+				return cached;
+			}
+		}
+
+		cache.push_back(type);
 		return type;
 	}
 }

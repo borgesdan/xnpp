@@ -28,17 +28,15 @@ namespace Xna {
 				break;
 			}
 
-			const auto& friendlyNames = App::GetProcessorRegistry().GetFriendlyNames(i);
+			auto optName = App::GetProcessorRegistry().GetName(i);
 
-			if (friendlyNames.empty())
+			if (!optName)
 				continue;
 
-			for (const auto& friendly : friendlyNames) {
-				if (friendly == processorName)
-				{
-					finded = true;
-					break;
-				}
+			if (optName == processorName)
+			{
+				finded = true;
+				break;
 			}
 
 			if (finded)
