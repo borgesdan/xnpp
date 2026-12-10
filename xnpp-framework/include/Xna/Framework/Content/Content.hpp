@@ -39,7 +39,7 @@ namespace Xna {
 
 	template <typename T>
 	static inline auto ReturnDefaultOrNull() {
-		if constexpr (IsSmartPointer<T>() || std::is_pointer_v<T>)
+		if constexpr (is_smart_pointer_v<T> || std::is_pointer_v<T>)
 			return static_cast<T>(nullptr);
 		else if constexpr (std::is_default_constructible_v<T>)
 			return T();

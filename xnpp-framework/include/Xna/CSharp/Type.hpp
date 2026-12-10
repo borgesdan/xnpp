@@ -1,140 +1,159 @@
 #pragma once
 
-#include <iostream>
+#include <array>
+#include <cstddef>
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <type_traits>
 #include <typeinfo>
 #include <vector>
-#include <memory>
-#include <map>
-#include <string>
-#include <optional>
-#include <functional>
-#include <cstddef>
 #include <Xna/Macros/Api.hpp>
 
 namespace Xna {
 	template <typename TENUM>
-	static constexpr void SetFlag(int& current, TENUM flag) {
+	constexpr void SetFlag(int& current, TENUM flag) noexcept {
 		current |= static_cast<int>(flag);
 	}
 
 	template <typename TENUM>
-	static constexpr void SetFlag(int& current, TENUM flag1, TENUM flag2) {
+	constexpr void SetFlag(int& current, TENUM flag1, TENUM flag2) noexcept {
 		current |= static_cast<int>(flag1) | static_cast<int>(flag2);
 	}
 
 	template <typename TENUM>
-	static constexpr bool HasFlag(int const& current, TENUM flag) {
+	constexpr bool HasFlag(int current, TENUM flag) noexcept {
 		return (current & static_cast<int>(flag)) == static_cast<int>(flag);
 	}
 
 	//////////////////////////////////////////////////////////////////
-	// TYPE TRAITS & SMART POINTER HELPERS                          //
+	// TYPE TRAITS & CONTAINER HELPERS                              //
 	//////////////////////////////////////////////////////////////////
 
 	template <typename T> struct is_shared_ptr : std::false_type {};
 	template <typename T> struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
+
 	template <typename T> struct is_weak_ptr : std::false_type {};
 	template <typename T> struct is_weak_ptr<std::weak_ptr<T>> : std::true_type {};
+
 	template <typename T> struct is_unique_ptr : std::false_type {};
-	template <typename T> struct is_unique_ptr<std::unique_ptr<T>> : std::true_type {};
+	template <typename T, typename Deleter> struct is_unique_ptr<std::unique_ptr<T, Deleter>> : std::true_type {};
 
 	template <typename T>
-	static constexpr bool IsSmartPointer() noexcept {
-		return is_shared_ptr<T>::value || is_unique_ptr<T>::value || is_weak_ptr<T>::value;
-	}
+	static constexpr bool is_smart_pointer_v =
+		is_shared_ptr<T>::value || is_unique_ptr<T>::value || is_weak_ptr<T>::value;
 
-	// Extrai o tipo base caso T seja std::shared_ptr<U> (usado para registrar Typeof<U>())
+	template <typename T> struct is_std_vector : std::false_type {};
+	template <typename T, typename Alloc> struct is_std_vector<std::vector<T, Alloc>> : std::true_type {};
+
+	template <typename T> struct is_std_array : std::false_type {};
+	template <typename T, std::size_t N> struct is_std_array<std::array<T, N>> : std::true_type {};
+
 	template <typename T>
-	struct UnwrapSmartPtr {
-		using type = T;
-	};
+	static constexpr bool is_array_like_v =
+		std::is_array_v<T> || is_std_vector<T>::value || is_std_array<T>::value;
 
-	template <typename T>
-	struct UnwrapSmartPtr<std::shared_ptr<T>> {
-		using type = T;
-	};
+	template <typename T> struct UnwrapSmartPtr { using type = T; };
+	template <typename T> struct UnwrapSmartPtr<std::shared_ptr<T>> { using type = T; };
+	template <typename T, typename D> struct UnwrapSmartPtr<std::unique_ptr<T, D>> { using type = T; };
+	template <typename T> struct UnwrapSmartPtr<std::weak_ptr<T>> { using type = T; };
 
-	enum class TypeFlags {
-		None = 1 << 0,
-		Array = 1 << 1,//2
-		Pointer = 1 << 2, //4
-		Class = 1 << 3, //8
-		Enum = 1 << 4, //16
-		Primitive = 1 << 5, //32
-		ValueType = 1 << 6, //64
-		SmartPointer = 1 << 7, //128
-		ReferenceType = 1 << 8, //256
-		Interface = 1 << 9, //512
+	enum class TypeFlags : int {
+		None = 0,
+		Array = 1 << 1, // 2
+		Pointer = 1 << 2, // 4
+		Class = 1 << 3, // 8
+		Enum = 1 << 4, // 16
+		Primitive = 1 << 5, // 32
+		ValueType = 1 << 6, // 64
+		SmartPointer = 1 << 7, // 128
+		ReferenceType = 1 << 8, // 256
+		Interface = 1 << 9, // 512
 	};
 
 	class XNPP_API Type {
 	public:
-		Type() : info_(&typeid(void)) {}
-		Type(const std::type_info& info) : info_(&info) {}
+		Type() noexcept : info_(&typeid(void)) {}
+		Type(const std::type_info& info) noexcept : info_(&info) {}
 
-		bool operator==(const Type& other) const noexcept = default;
-
-		static Type* GetType(std::string const& typeName);
-
-		constexpr TypeFlags GetFlags() const noexcept { 
-			return static_cast<TypeFlags>(flags); 
+		// Comparação segura entre limites de DLL
+		bool operator==(const Type& other) const noexcept {
+			return flags == other.flags && (*info_ == *other.info_);
 		}
 
-		bool IsValueType() const { return HasFlag(flags, TypeFlags::ValueType); }
-		std::string Name() const { return info_->name(); }
+		static Type* GetType(const std::string& typeName);
 
-		template <class T> friend Type Typeof();
-		template <class T> friend Type Typeof(T const& _);
+		constexpr TypeFlags GetFlags() const noexcept {
+			return static_cast<TypeFlags>(flags);
+		}
 
-		static Type Empty() { return Type(); }
+		constexpr bool IsValueType() const noexcept { return HasFlag(flags, TypeFlags::ValueType); }
+		constexpr bool IsArray() const noexcept { return HasFlag(flags, TypeFlags::Array); }
+		constexpr bool IsPointer() const noexcept { return HasFlag(flags, TypeFlags::Pointer); }
+		constexpr bool IsEnum() const noexcept { return HasFlag(flags, TypeFlags::Enum); }
 
-	public:
+		std::string_view Name() const noexcept { return info_->name(); }
+		std::size_t HashCode() const noexcept { return info_->hash_code(); }
+
+		template <class T> friend Type Typeof() noexcept;
+		template <class T> friend Type Typeof(const T&) noexcept;
+
+		static Type Empty() noexcept { return Type(); }
 		static std::map<std::string, Type>& NamedTypes();
 
 	private:
-		template <class T> static Type FromTemplate();
-		
+		template <class T> static Type FromTemplate() noexcept;
+
 		const std::type_info* info_;
-		int flags{ 0 };	
+		int flags{ 0 };
 	};
 
-	template <class T> Type Typeof() { return Type::FromTemplate<T>(); }
-	template <class T> Type Typeof(T const& _) { return Type::FromTemplate<T>(); }
+	template <class T> Type Typeof() noexcept { return Type::FromTemplate<T>(); }
+	template <class T> Type Typeof(const T&) noexcept { return Type::FromTemplate<T>(); }
 
-	template <class T> Type Type::FromTemplate() {
+	template <class T> Type Type::FromTemplate() noexcept {
+		// Remove const, volatile e referências (&, &&)
+		using CleanT = std::remove_cvref_t<T>;
 		int flags{ 0 };
 
-		if constexpr (std::is_arithmetic<T>::value) {
+		if constexpr (std::is_arithmetic_v<CleanT>) {
 			SetFlag(flags, TypeFlags::Primitive, TypeFlags::ValueType);
 		}
-		else if constexpr (std::is_class<T>::value) {
+		else if constexpr (std::is_enum_v<CleanT>) {
+			SetFlag(flags, TypeFlags::Enum, TypeFlags::ValueType);
+		}
+		else if constexpr (std::is_pointer_v<CleanT> || is_smart_pointer_v<CleanT>) {
+			SetFlag(flags, TypeFlags::Pointer, TypeFlags::ReferenceType);
+
+			if constexpr (is_smart_pointer_v<CleanT>) {
+				SetFlag(flags, TypeFlags::SmartPointer);
+			}
+		}
+		else if constexpr (is_array_like_v<CleanT>) {
+			SetFlag(flags, TypeFlags::Array);
+
+			if constexpr (std::is_array_v<CleanT>) {
+				SetFlag(flags, TypeFlags::Pointer, TypeFlags::ReferenceType);
+			}
+			else {
+				// std::vector e std::array são structs/classes em C++
+				SetFlag(flags, TypeFlags::Class, TypeFlags::ValueType);
+			}
+		}
+		else if constexpr (std::is_class_v<CleanT>) {
 			SetFlag(flags, TypeFlags::Class);
 
-			if constexpr (std::is_abstract<T>::value) {
-				SetFlag(flags, TypeFlags::Interface);
-				SetFlag(flags, TypeFlags::ReferenceType);
+			if constexpr (std::is_abstract_v<CleanT>) {
+				SetFlag(flags, TypeFlags::Interface, TypeFlags::ReferenceType);
 			}
 			else {
 				SetFlag(flags, TypeFlags::ValueType);
 			}
 		}
-		else if constexpr (std::is_enum<T>::value) {
-			SetFlag(flags, TypeFlags::Enum, TypeFlags::ValueType);
-		}
-		else if constexpr (std::is_pointer<T>::value || IsSmartPointer<T>()) {
-			SetFlag(flags, TypeFlags::Pointer);
-			SetFlag(flags, TypeFlags::ReferenceType);
 
-			if constexpr (IsSmartPointer<T>())
-				SetFlag(flags, TypeFlags::SmartPointer);
-		}
-		else if constexpr (std::is_array<T>::value) {
-			SetFlag(flags, TypeFlags::Pointer);
-			SetFlag(flags, TypeFlags::Array);
-			SetFlag(flags, TypeFlags::ReferenceType);
-		}
-
-		Type type = typeid(T);
+		Type type = typeid(CleanT);
 		type.flags = flags;
 		return type;
 	}
@@ -142,9 +161,8 @@ namespace Xna {
 
 namespace std {
 	template <> struct hash<Xna::Type> {
-		size_t operator()(const Xna::Type& t) const noexcept {
-			return std::hash<std::string>{}(t.Name());
+		std::size_t operator()(const Xna::Type& t) const noexcept {
+			return t.HashCode();
 		}
 	};
 }
-

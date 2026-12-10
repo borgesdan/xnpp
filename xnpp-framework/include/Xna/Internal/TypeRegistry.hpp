@@ -26,7 +26,7 @@ namespace Xna {
 
 			values.push_back(internal);
 
-			const auto typeName = type.Name();
+			std::string typeName = type.Name().data();
 			auto find = Type::NamedTypes().find(typeName);
 
 			if (find == Type::NamedTypes().end())
@@ -51,7 +51,7 @@ namespace Xna {
 
 			values.push_back(internal);
 
-			const auto typeName = type.Name();
+			std::string typeName = type.Name().data();
 			auto find = Type::NamedTypes().find(typeName);
 
 			if (find == Type::NamedTypes().end())
@@ -105,7 +105,9 @@ namespace Xna {
 			if (index >= values.size())
 				return {};
 
-			return values[index].type.Name();
+			std::string str = values[index].type.Name().data();
+
+			return str;
 		}
 
 		const std::vector<std::string>& GetFriendlyNames(size_t index) {
