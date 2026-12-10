@@ -69,35 +69,33 @@ namespace Xna {
 
 	class XNPP_API Type {
 	public:
-		inline bool operator==(const Type& other) const {
-			return *info_ == *other.info_;
-		}
+		Type() : info_(&typeid(void)) {}
+		Type(const std::type_info& info) : info_(&info) {}
+
+		bool operator==(const Type& other) const noexcept = default;
 
 		static Type* GetType(std::string const& typeName);
 
-		inline bool IsValueType() const { return HasFlag(flags, TypeFlags::ValueType); }
+		constexpr TypeFlags GetFlags() const noexcept { 
+			return static_cast<TypeFlags>(flags); 
+		}
 
-		inline const std::type_info& info() const { return *info_; }
-		inline std::string Name() const { return info_->name(); }
-		inline bool operator<(const Type& other) const { return info_->name() < other.info().name(); }
+		bool IsValueType() const { return HasFlag(flags, TypeFlags::ValueType); }
+		std::string Name() const { return info_->name(); }
 
 		template <class T> friend Type Typeof();
 		template <class T> friend Type Typeof(T const& _);
 
 		static Type Empty() { return Type(); }
 
-		Type() : info_(&typeid(void)) {}
-		Type(const std::type_info& info) : info_(&info) {}
+	public:
+		static std::map<std::string, Type>& NamedTypes();
 
 	private:
 		template <class T> static Type FromTemplate();
-
-	private:
+		
 		const std::type_info* info_;
-		int flags{ 0 };
-
-	public:
-		static std::map<std::string, Type>& NamedTypes();
+		int flags{ 0 };	
 	};
 
 	template <class T> Type Typeof() { return Type::FromTemplate<T>(); }
@@ -110,7 +108,7 @@ namespace Xna {
 			SetFlag(flags, TypeFlags::Primitive, TypeFlags::ValueType);
 		}
 		else if constexpr (std::is_class<T>::value) {
-			SetFlag(flags, TypeFlags::Class);			
+			SetFlag(flags, TypeFlags::Class);
 
 			if constexpr (std::is_abstract<T>::value) {
 				SetFlag(flags, TypeFlags::Interface);
@@ -145,7 +143,7 @@ namespace Xna {
 namespace std {
 	template <> struct hash<Xna::Type> {
 		size_t operator()(const Xna::Type& t) const noexcept {
-			return std::hash<std::string>{}(std::string(t.info().name()));
+			return std::hash<std::string>{}(t.Name());
 		}
 	};
 }

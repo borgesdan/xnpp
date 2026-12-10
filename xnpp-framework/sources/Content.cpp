@@ -327,7 +327,7 @@ namespace Xna {
 		//TODO: corrigir isso
 		*reader = App::GetContentTypeReaderActivator().CreateInstance(*type);
 
-		XNPP_CORE_ASSERT(reader, "ContentTypeReaderActivator::CreateInstance return a null ContentReader. Type: {}", type->info().name());
+		XNPP_CORE_ASSERT(reader, "ContentTypeReaderActivator::CreateInstance return a null ContentReader");
 
 		return true;
 	}
