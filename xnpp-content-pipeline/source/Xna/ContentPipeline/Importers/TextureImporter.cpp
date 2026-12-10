@@ -25,7 +25,7 @@ namespace Xna {
         );
 
         if (!pixels)
-            throw CSharp::InvalidOperationException("stbi_load failed.");
+            throw std::runtime_error("stbi_load failed.");
 
         auto bitmapContent = std::make_unique<PixelBitmapContent<Color>>(width, height);
         const auto pixelCount = static_cast<size_t>(width) * height;

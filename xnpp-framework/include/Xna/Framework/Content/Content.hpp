@@ -11,7 +11,7 @@
 #include <type_traits>
 #include <unordered_map>
 #include <vector>
-#include <Xna/CSharp/Exception.hpp>
+#include <stdexcept>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/Type.hpp>
 #include <Xna/Framework/Framework.hpp>
@@ -22,34 +22,7 @@
 namespace Xna {
 	class ContentReader;
 	class ContentTypeReader;
-	class ContentTypeReaderManager;
-
-	//////////////////////////////////////////////////////////////////
-	// TYPE TRAITS & SMART POINTER HELPERS                          //
-	//////////////////////////////////////////////////////////////////
-
-	template <typename T> struct is_shared_ptr : std::false_type {};
-	template <typename T> struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
-	template <typename T> struct is_weak_ptr : std::false_type {};
-	template <typename T> struct is_weak_ptr<std::weak_ptr<T>> : std::true_type {};
-	template <typename T> struct is_unique_ptr : std::false_type {};
-	template <typename T> struct is_unique_ptr<std::unique_ptr<T>> : std::true_type {};
-
-	template <typename T>
-	static constexpr bool IsSmartPointer() noexcept {
-		return is_shared_ptr<T>::value || is_unique_ptr<T>::value || is_weak_ptr<T>::value;
-	}
-
-	// Extrai o tipo base caso T seja std::shared_ptr<U> (usado para registrar CSharp::Typeof<U>())
-	template <typename T>
-	struct UnwrapSmartPtr {
-		using type = T;
-	};
-
-	template <typename T>
-	struct UnwrapSmartPtr<std::shared_ptr<T>> {
-		using type = T;
-	};
+	class ContentTypeReaderManager;	
 
 	// Define se o asset deve ser retornado como std::shared_ptr<T> e armazenado em cache.
 	// Por padrão, classes abstratas (ex: SoundEffect) viram std::shared_ptr<T>.
@@ -257,7 +230,7 @@ namespace Xna {
 
 	class ContentTypeReader {
 	protected:
-		ContentTypeReader(CSharp::Type const& type)
+		ContentTypeReader(Type const& type)
 			: targetType(type), TargetIsValueType(type.IsValueType()) {}
 
 		virtual void Initialize(ContentTypeReaderManager& manager) {}
@@ -266,18 +239,18 @@ namespace Xna {
 		const bool TargetIsValueType{ true };
 
 	public:
-		CSharp::Type TargetType() const { return targetType; }
+		Type TargetType() const { return targetType; }
 		virtual int32_t TypeVersion() const { return 0; }
 		virtual bool CanDeserializeIntoExistingObject() const { return false; }
 
-		virtual CSharp::Type GetType() const {
-			return CSharp::Typeof<ContentTypeReader>();
+		virtual Type GetType() const {
+			return Typeof<ContentTypeReader>();
 		}
 
 		virtual ~ContentTypeReader() = default;
 
 	private:
-		const CSharp::Type targetType;
+		const Type targetType;
 
 		friend class ContentReader;
 		friend class ContentTypeReaderManager;
@@ -286,9 +259,9 @@ namespace Xna {
 	template <typename T>
 	class ContentTypeReaderT : public ContentTypeReader {
 	protected:
-		// Desembrulha std::shared_ptr<U> para registrar o CSharp::Type de U no manifesto XNB
+		// Desembrulha std::shared_ptr<U> para registrar o Type de U no manifesto XNB
 		ContentTypeReaderT()
-			: ContentTypeReader(CSharp::Typeof<typename UnwrapSmartPtr<T>::type>()) {}
+			: ContentTypeReader(Typeof<typename UnwrapSmartPtr<T>::type>()) {}
 
 		~ContentTypeReaderT() override = default;
 
@@ -297,7 +270,7 @@ namespace Xna {
 
 			if (existingInstance.has_value()) {
 				if (existingInstance.type() != typeid(T)) {
-					throw CSharp::InvalidOperationException("BadXnbWrongType");
+					throw std::runtime_error("BadXnbWrongType");
 				}
 				instance = std::any_cast<T>(existingInstance);
 			}
@@ -307,8 +280,8 @@ namespace Xna {
 
 		virtual T Read(ContentReader& input, T& existingInstance) = 0;
 
-		virtual CSharp::Type GetType() const override {
-			return CSharp::Typeof<ContentTypeReaderT<T>>();
+		virtual Type GetType() const override {
+			return Typeof<ContentTypeReaderT<T>>();
 		}
 
 		friend class ContentReader;
@@ -320,8 +293,8 @@ namespace Xna {
 	//////////////////////////////////////////////////////////////////
 
 	struct CacheData {
-		CSharp::Type targetType;
-		CSharp::Type readerType;
+		Type targetType;
+		Type readerType;
 		std::string name;
 		ContentTypeReader* value{ nullptr };
 	};
@@ -332,7 +305,7 @@ namespace Xna {
 
 		void SetContentReader(ContentReader* reader) { _contentReader = reader; }
 
-		ContentTypeReader* GetTypeReader(CSharp::Type const& targetType) {
+		ContentTypeReader* GetTypeReader(Type const& targetType) {
 			return GetTypeReader(targetType, _contentReader);
 		}
 
@@ -346,7 +319,7 @@ namespace Xna {
 			ContentReader* contentReader,
 			std::vector<ContentTypeReader*>& newTypeReaders);
 
-		ContentTypeReader* GetTypeReader(CSharp::Type const& targetType, ContentReader* contentReader);
+		ContentTypeReader* GetTypeReader(Type const& targetType, ContentReader* contentReader);
 
 		bool InstantiateTypeReader(std::string_view readerTypeName, ContentReader* contentReader,
 			ContentTypeReader** reader);
@@ -354,7 +327,7 @@ namespace Xna {
 		void AddTypeReader(std::string_view readerTypeName, ContentReader* contentReader,
 			ContentTypeReader* reader);
 
-		bool ContainsTypeReader(CSharp::Type const& targetType);
+		bool ContainsTypeReader(Type const& targetType);
 
 		template <typename Predicate>
 		CacheData* FindCache(Predicate pred) {
@@ -388,7 +361,7 @@ namespace Xna {
 
 		const auto index = static_cast<size_t>(num - 1);
 		if (index >= typeReaders.size()) {
-			throw CSharp::InvalidOperationException("Bad Xnb");
+			throw std::runtime_error("Bad Xnb");
 		}
 
 		auto* reader = typeReaders[index];
@@ -420,14 +393,14 @@ namespace Xna {
 	template <typename T>
 	AssetReturn_t<T> ContentReader::ReadRawObject() {
 		auto* readerManager = contentManager->GetTypeReaderManager();
-		auto* typeReader = readerManager->GetTypeReader(CSharp::Typeof<T>());
+		auto* typeReader = readerManager->GetTypeReader(Typeof<T>());
 		return InvokeReader<AssetReturn_t<T>>(*typeReader, nullptr);
 	}
 
 	template <typename T>
 	AssetReturn_t<T> ContentReader::ReadRawObject(AssetReturn_t<T>& existingInstance) {
 		auto* readerManager = contentManager->GetTypeReaderManager();
-		auto* typeReader = readerManager->GetTypeReader(CSharp::Typeof<T>());
+		auto* typeReader = readerManager->GetTypeReader(Typeof<T>());
 		return InvokeReader<AssetReturn_t<T>>(*typeReader, &existingInstance);
 	}
 }

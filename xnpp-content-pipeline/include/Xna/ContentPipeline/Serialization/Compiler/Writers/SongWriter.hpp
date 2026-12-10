@@ -3,7 +3,7 @@
 
 #include "Xna/ContentPipeline/Audio/SongContent.hpp"
 #include "Xna/ContentPipeline/Serialization/Compiler/BuiltinTypeWriter.hpp"
-#include <Xna/CSharp/Exception.hpp>
+#include <stdexcept>
 #include <Xna/Macros/Api.hpp>
 
 namespace Xna {

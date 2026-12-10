@@ -1,6 +1,5 @@
 #pragma once
 
-#include <Xna/CSharp/Exception.hpp>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/TimeSpan.hpp>
 #include "Xna/Framework/Framework.hpp"
@@ -137,10 +136,10 @@ namespace Xna {
 
 	struct ObjectReader : public ContentTypeReader {
 	public:
-		ObjectReader() : ContentTypeReader(CSharp::Typeof<std::any>()) {}
+		ObjectReader() : ContentTypeReader(Typeof<std::any>()) {}
 	protected:
 		inline std::any Read(ContentReader& input, std::any& existingInstance) override {
-			throw CSharp::NotSupportedException();
+			throw std::runtime_error("não suportado");
 
 			return {};
 		}
@@ -232,7 +231,7 @@ namespace Xna {
 	struct ArrayReader : public ContentTypeReaderT<std::vector<T>> {
 	protected:
 		void Initialize(ContentTypeReaderManager& manager) override {
-			elementReader = manager.GetTypeReader(CSharp::Typeof<T>());
+			elementReader = manager.GetTypeReader(Typeof<T>());
 		}
 
 		std::vector<T> Read(ContentReader& input, std::vector<T>& existingInstance) override {
@@ -253,8 +252,8 @@ namespace Xna {
 	struct DictionaryReader : public ContentTypeReaderT<std::unordered_map<Key, Value>> {
 	protected:
 		void Initialize(ContentTypeReaderManager& manager) override {
-			keyReader = manager.GetTypeReader(CSharp::Typeof<Key>());
-			valueReader = manager.GetTypeReader(CSharp::Typeof<Value>());
+			keyReader = manager.GetTypeReader(Typeof<Key>());
+			valueReader = manager.GetTypeReader(Typeof<Value>());
 		}
 
 		inline std::unordered_map<Key, Value> Read(ContentReader& input, std::unordered_map<Key, Value>& existingInstance) override {
@@ -279,7 +278,7 @@ namespace Xna {
 	struct ListReader : public ContentTypeReaderT<std::vector<T>> {
 	protected:
 		inline void Initialize(ContentTypeReaderManager& manager) override {
-			elementReader = manager.GetTypeReader(CSharp::Typeof<T>());
+			elementReader = manager.GetTypeReader(Typeof<T>());
 		}
 
 		inline std::vector<T> Read(ContentReader& input, std::vector<T>& existingInstance) override {
@@ -303,7 +302,7 @@ namespace Xna {
 	struct NullableReader : public ContentTypeReaderT<std::optional<T>> {
 	protected:
 		inline void Initialize(ContentTypeReaderManager& manager) override {
-			underlyingTypeReader = manager.GetTypeReader(CSharp::Typeof<T>());
+			underlyingTypeReader = manager.GetTypeReader(Typeof<T>());
 		}
 
 		inline std::optional<T> Read(ContentReader& input, std::optional<T>& existingInstance) override {

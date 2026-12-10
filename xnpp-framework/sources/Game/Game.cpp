@@ -1,6 +1,5 @@
 #include "../pch.hpp"
 #include "SdlGame.hpp"
-#include <Xna/CSharp/Exception.hpp>
 #include <Xna/Framework/Content/Content.hpp>
 #include <Xna/Framework/Game/Game.hpp>
 #include <Xna/Framework/Game/GraphicsDeviceManager.hpp>
@@ -434,20 +433,8 @@ namespace Xna {
 			RunGame();
 		}
 		catch (std::exception& ex) {
-			auto _ex = dynamic_cast<CSharp::Exception*>(&ex);
-
 			std::string message = "Game::Run() - Unhandled exception: ";
-
-			if (_ex == nullptr) {
-				message += ex.what();
-			}
-			else {
-#if DEBUG || _DEBUG
-				message += _ex->FullMessage();
-#else
-				message += _ex->Message();
-#endif
-			}
+			message += ex.what();
 
 			XNPP_ENGINE_CRITICAL(message);
 		}
@@ -789,7 +776,7 @@ namespace Xna {
 
 	void Game::TargetElapsedTime(TimeSpan value) noexcept {
 		if (!(value <= TimeSpan::Zero()))
-			throw CSharp::ArgumentOutOfRangeException();
+			throw std::runtime_error("");
 
 		impl->targetElapsedTime = value;
 	}

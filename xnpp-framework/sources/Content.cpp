@@ -3,7 +3,6 @@
 #include "pch.hpp"
 #include "TitleContainer.hpp"
 #include "TitleLocation.hpp"
-#include <Xna/CSharp/Path.hpp>
 #include <Xna/Framework/Audio/Audio.hpp>
 #include <Xna/Framework/Content/Content.hpp>
 #include <Xna/Internal/App.hpp>
@@ -32,13 +31,13 @@ namespace Xna {
 		if (!isRootDirectoryAbsolute)
 			return;
 
-		fullRootDirectory = CSharp::Path::Combine(TitleLocation::Path(), value);
+		fullRootDirectory = TitleLocation::Path() / value;
 	}
 
 	std::unique_ptr<Stream> ContentManager::OpenStream(std::filesystem::path const& assetName) {
 		auto asset = assetName;
 		asset.replace_extension(".xnb");
-		auto path = CSharp::Path::Combine(fullRootDirectory, asset);
+		auto path = fullRootDirectory / asset;
 
 		auto cleanPath = TitleContainer::GetCleanPath(path);
 
@@ -229,12 +228,12 @@ namespace Xna {
 	std::filesystem::path ContentReader::GetAbsolutePathToReference(std::filesystem::path const& referenceName) const {
 		auto reference = referenceName;
 		reference = GetPathToReference(referenceName);
-		reference = CSharp::Path::Combine(contentManager->fullRootDirectory, reference);
+		reference = contentManager->fullRootDirectory / reference;
 
 		auto location = TitleLocation::Path();
 		location.remove_filename();
 
-		reference = CSharp::Path::Combine(location, reference);
+		reference = location / reference;
 
 		return TitleContainer::GetCleanPath(reference);
 	}
@@ -247,11 +246,11 @@ namespace Xna {
 namespace Xna {
 
 	struct ContentTypeReaderParser {
-		static inline CSharp::Type* Parse(std::string_view csharpTypeName) {
+		static inline Type* Parse(std::string_view csharpTypeName) {
 			auto sub = csharpTypeName.substr(0, csharpTypeName.find(","));
 
-			if (CSharp::Type::NamedTypes().contains(std::string(sub))) {
-				return &CSharp::Type::NamedTypes()[std::string(sub)];
+			if (Type::NamedTypes().contains(std::string(sub))) {
+				return &Type::NamedTypes()[std::string(sub)];
 			}
 
 			return nullptr;
@@ -340,7 +339,7 @@ namespace Xna {
 
 		const auto targetType = reader->TargetType();
 
-		if (targetType != CSharp::Type::Empty()) {
+		if (targetType != Type::Empty()) {
 			auto cache = FindCache([&](const CacheData& s) {
 				return s.targetType == targetType;
 				});
@@ -358,7 +357,7 @@ namespace Xna {
 		typeReadersCache.push_back(std::move(cache));
 	}
 
-	ContentTypeReader* ContentTypeReaderManager::GetTypeReader(CSharp::Type const& targetType, ContentReader* contentReader) {
+	ContentTypeReader* ContentTypeReaderManager::GetTypeReader(Type const& targetType, ContentReader* contentReader) {
 
 		auto cache = FindCache([&](CacheData& d) {
 			return d.targetType == targetType;
@@ -380,7 +379,7 @@ namespace Xna {
 		return cache->value;
 	}
 
-	bool ContentTypeReaderManager::ContainsTypeReader(CSharp::Type const& targetType) {
+	bool ContentTypeReaderManager::ContainsTypeReader(Type const& targetType) {
 		auto cache = FindCache([&](CacheData& d) {
 			return d.targetType == targetType;
 			});

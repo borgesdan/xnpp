@@ -24,14 +24,14 @@ namespace Xna {
 		OutStream(impl->contentData.get()); //TODO: rever isso aqui
 	}
 
-	std::shared_ptr<ContentTypeWriter> ContentWriter::GetTypeWriter(CSharp::Type const& type, int32_t& typeIndex) {
+	std::shared_ptr<ContentTypeWriter> ContentWriter::GetTypeWriter(Type const& type, int32_t& typeIndex) {
 		if (impl->typeTable.contains(type)) {
 			typeIndex = impl->typeTable[type];
 			return impl->typeWriters[static_cast<size_t>(impl->typeTable[type])];
 		}
 
 		//TODO: [!] não implementado
-		std::vector<CSharp::Type> dependencies;
+		std::vector<Type> dependencies;
 		const auto typeWriter = impl->compiler.GetTypeWriter(type, dependencies);
 
 		if (typeWriter == nullptr)
@@ -86,7 +86,7 @@ namespace Xna {
 		else
 		{
 			if (impl->targetPlatform != TargetPlatform::WindowsPhone)
-				throw CSharp::NotSupportedException();
+				throw std::runtime_error("");
 
 			BinaryWriter::Write(static_cast<uint8_t>(109));
 		}

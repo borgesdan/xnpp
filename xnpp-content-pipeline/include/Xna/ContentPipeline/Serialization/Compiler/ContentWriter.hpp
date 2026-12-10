@@ -7,7 +7,7 @@
 #include "_ContentWriter.hpp"
 #include <cstddef>
 #include <Xna/CSharp/IO.hpp>
-#include <Xna/CSharp/Exception.hpp>
+#include <stdexcept>
 #include "_ContentCompiler.hpp"
 #include "ContentTypeWriter.hpp"
 #include "Xna/ContentPipeline/ExternalReference.hpp"
@@ -27,7 +27,7 @@ namespace Xna {
 		std::filesystem::path referenceRelocationPath;
 		
 		std::unordered_map<const void *, int32_t> sharedResourceNames;
-		std::unordered_map<CSharp::Type, int32_t> typeTable;
+		std::unordered_map<Type, int32_t> typeTable;
 		std::unordered_map<const void*, bool> recurseDetector;
 		std::queue<const void*> sharedResources;
 	};
@@ -41,7 +41,7 @@ namespace Xna {
 
 		//string filename2 = filename1.EndsWith(".xnb", StringComparison.OrdinalIgnoreCase) ? filename1.Substring(0, filename1.Length - ".xnb".Length) : throw new ArgumentException();
 		if (!filename1.has_extension() || filename1.extension() != ".xnb")
-			throw CSharp::ArgumentException("filename must end with .xnb");
+			throw std::runtime_error("filename must end with .xnb");
 
 		const auto& filename2 = filename1.replace_extension();
 
@@ -98,17 +98,17 @@ namespace Xna {
 
 	template <typename T> void ContentWriter::WriteRawObject(const T* value, ContentTypeWriter& typeWriter) {
 		if (value == nullptr)
-			throw CSharp::ArgumentNullException("value");
+			throw std::runtime_error("value");
 
 		InvokeWriter(value, typeWriter);
 	}
 
 	template <typename T> void ContentWriter::WriteRawObject(const T* value) {
 		if (value == nullptr)
-			throw CSharp::ArgumentNullException("value");
+			throw std::runtime_error("value");
 
 		int32_t _{ 0 };
-		auto typeWriter = GetTypeWriter(CSharp::Typeof<T>(), _);
+		auto typeWriter = GetTypeWriter(Typeof<T>(), _);
 		InvokeWriter(value, *typeWriter);
 	}
 
@@ -132,7 +132,7 @@ namespace Xna {
 			typeWriter = GetTypeWriter(value->type(), typeIndex);
 		}
 		else {
-			typeWriter = GetTypeWriter(CSharp::Typeof<T>(), typeIndex);
+			typeWriter = GetTypeWriter(Typeof<T>(), typeIndex);
 		}	
 
 		if (!typeWriter)
@@ -141,7 +141,7 @@ namespace Xna {
 		Write7BitEncodedInt(typeIndex + 1);		
 		
 		if (impl->recurseDetector.contains(value))
-			throw CSharp::InvalidOperationException();
+			throw std::runtime_error("");
 
 		impl->recurseDetector[value] = true;
 		InvokeWriter(value, *typeWriter);

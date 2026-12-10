@@ -31,9 +31,9 @@ namespace Xna {
 	private:
 		struct Implementation {
 			//TODO: [!] remover tudo isso e implementar um cache
-			std::unordered_map<std::string, CSharp::Type> importerTypes;
+			std::unordered_map<std::string, Type> importerTypes;
 			std::unordered_map<std::string, ContentImporterAttribute> importerAttributes;
-			std::unordered_map<std::string, CSharp::Type> importerOutputTypes;
+			std::unordered_map<std::string, Type> importerOutputTypes;
 		};
 
 		std::shared_ptr<Implementation> impl;

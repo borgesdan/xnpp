@@ -7,7 +7,7 @@
 #include <vector>
 #include "Xna/ContentPipeline/TargetPlatform.hpp"
 #include <Xna/CSharp/Type.hpp>
-#include <Xna/CSharp/Exception.hpp>
+#include <stdexcept>
 #include "_ContentWriter.hpp"
 #include "_ContentCompiler.hpp"
 #include <Xna/Internal/TypeRegistry.hpp>
@@ -22,19 +22,19 @@ namespace Xna {
 		//TODO: [!] avaliar
 		virtual inline bool TargetIsValueType() const { return targetType.IsValueType(); };
 
-		inline CSharp::Type TargetType() const { return targetType; }
+		inline Type TargetType() const { return targetType; }
 
 		inline virtual bool ShouldCompressContent(TargetPlatform targetPlatform, std::any const& value) {
 			return true;
 		}
 
 	protected:
-		inline ContentTypeWriter(CSharp::Type const& targetType) : targetType(targetType){}
+		inline ContentTypeWriter(Type const& targetType) : targetType(targetType){}
 
 		inline ContentTypeWriter(
-			CSharp::Type const& targetType,
+			Type const& targetType,
 			bool isGenericType,
-			std::vector<CSharp::Type> genericTypes)
+			std::vector<Type> genericTypes)
 			: targetType(targetType), isGenericType(isGenericType), genericArgumentWriters(genericTypes) {
 		}
 
@@ -47,9 +47,9 @@ namespace Xna {
 	private:
 		void DoInitialize(ContentCompiler& compiler);
 	private:
-		CSharp::Type targetType;
+		Type targetType;
 		bool isGenericType{ false };
-		std::vector<CSharp::Type> genericArgumentWriters;
+		std::vector<Type> genericArgumentWriters;
 
 		friend class ContentWriter;
 		friend class ContentCompiler;
@@ -61,7 +61,7 @@ namespace Xna {
 
 	protected:
 		ContentTypeWriterT()
-			: ContentTypeWriter(CSharp::Typeof<T>()) {
+			: ContentTypeWriter(Typeof<T>()) {
 		}		
 		
 		virtual void WriteT(ContentWriter& output, const T* value) = 0;
@@ -74,14 +74,14 @@ namespace Xna {
 	private:
 		static T CastType(std::any const& value) {
 			if (!value.has_value())
-				throw CSharp::ArgumentNullException("value");
+				throw std::runtime_error("value");
 
 			try {
 				const auto value1 = std::any_cast<T>(value);
 				return value1;
 			}
 			catch (std::exception& ex) {
-				throw CSharp::ArgumentException("value");
+				throw std::runtime_error("value");
 			}
 		}
 

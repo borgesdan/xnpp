@@ -1,6 +1,6 @@
-#include "Xna/CSharp/Type.hpp"
+#include <Xna/CSharp/Type.hpp>
 
-namespace Xna::CSharp {
+namespace Xna {
     std::map<std::string, Type>& Type::NamedTypes() {
         static std::map<std::string, Type> namedTypes;
         return namedTypes;

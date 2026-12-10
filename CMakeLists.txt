@@ -18,7 +18,6 @@ include(GNUInstallDirs)
 add_subdirectory("third-party")
 
 if (XNPP_BUILD_LIB)
-	add_subdirectory("xnpp-csharp")
 	add_subdirectory("xnpp-framework")
 endif()
 

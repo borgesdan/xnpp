@@ -7,7 +7,7 @@
 #include "Shared.hpp"
 #include "Xna/ContentPipeline/Graphics/PixelBitmapContent.hpp"
 #include <limits>
-#include <Xna/CSharp/Exception.hpp>
+#include <stdexcept>
 #include <Xna/Framework/Framework.hpp>
 #include <Xna/Macros/Api.hpp>
 
@@ -40,7 +40,7 @@ namespace Xna {
         template <typename TTextureContent>
         void ProcessContent(TTextureContent& input, ContentProcessorContext& context) {
             if (input == nullptr)
-                throw CSharp::ArgumentNullException("input");
+                throw std::runtime_error("input");
 
             const auto colorKeyEnabled = ColorKeyEnabled();
             const auto premultiplyAlpha = PremultiplyAlpha();

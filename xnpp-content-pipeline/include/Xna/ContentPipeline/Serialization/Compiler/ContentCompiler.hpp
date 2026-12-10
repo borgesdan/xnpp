@@ -6,8 +6,8 @@
 
 namespace Xna {
 	struct ContentCompiler::Implementation {
-		std::unordered_map<CSharp::Type, std::shared_ptr<ContentTypeWriter>> writerInstances;
-		std::unordered_map<std::shared_ptr<ContentTypeWriter>, std::vector<CSharp::Type>> writerDependencies;
+		std::unordered_map<Type, std::shared_ptr<ContentTypeWriter>> writerInstances;
+		std::unordered_map<std::shared_ptr<ContentTypeWriter>, std::vector<Type>> writerDependencies;
 		std::stack<std::shared_ptr<ContentTypeWriter>> initializeContext;
 	};
 }

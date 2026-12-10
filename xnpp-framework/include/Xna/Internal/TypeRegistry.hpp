@@ -12,7 +12,7 @@ namespace Xna {
 	class TypeRegistry {
 	public:
 		template <typename T> void Add(T const& value) {
-			const auto type = CSharp::Typeof<T>();
+			const auto type = Typeof<T>();
 
 			if (Contains(type))
 				return;
@@ -27,16 +27,16 @@ namespace Xna {
 			values.push_back(internal);
 
 			const auto typeName = type.Name();
-			auto find = CSharp::Type::NamedTypes().find(typeName);
+			auto find = Type::NamedTypes().find(typeName);
 
-			if (find == CSharp::Type::NamedTypes().end())
-				CSharp::Type::NamedTypes().emplace(typeName, CSharp::Typeof<T>());
+			if (find == Type::NamedTypes().end())
+				Type::NamedTypes().emplace(typeName, Typeof<T>());
 
 			needUpdate = true;
 		}
 
 		template <typename T> void Add(T const& value, std::vector<std::string> const& friendlyNames) {
-			const auto type = CSharp::Typeof<T>();
+			const auto type = Typeof<T>();
 			
 			if (Contains(type))
 				return;
@@ -52,14 +52,14 @@ namespace Xna {
 			values.push_back(internal);
 
 			const auto typeName = type.Name();
-			auto find = CSharp::Type::NamedTypes().find(typeName);
+			auto find = Type::NamedTypes().find(typeName);
 
-			if (find == CSharp::Type::NamedTypes().end())
-				CSharp::Type::NamedTypes().emplace(typeName, CSharp::Typeof<T>());
+			if (find == Type::NamedTypes().end())
+				Type::NamedTypes().emplace(typeName, Typeof<T>());
 
 			for (const auto& friendlyName : friendlyNames) {
-				if (CSharp::Type::NamedTypes().find(friendlyName) == CSharp::Type::NamedTypes().end())
-					CSharp::Type::NamedTypes().emplace(friendlyName, CSharp::Typeof<T>());
+				if (Type::NamedTypes().find(friendlyName) == Type::NamedTypes().end())
+					Type::NamedTypes().emplace(friendlyName, Typeof<T>());
 			}
 
 			needUpdate = true;
@@ -76,7 +76,7 @@ namespace Xna {
 			return true;
 		}
 
-		TBASE* CreateInstance(CSharp::Type const& type) {
+		TBASE* CreateInstance(Type const& type) {
 			for (auto& value : values) {
 				if (value.type == type)
 					return value.value.get();
@@ -124,7 +124,7 @@ namespace Xna {
 
 	private:
 		struct InternalType {
-			CSharp::Type type;
+			Type type;
 			std::vector<std::string> friendlyNames;
 			std::shared_ptr<TBASE> value;
 		};
@@ -142,7 +142,7 @@ namespace Xna {
 			}
 		}
 
-		bool Contains(CSharp::Type const& type) {
+		bool Contains(Type const& type) {
 			for (const auto& v : values) {
 				if (v.type == type) {
 					return true;
@@ -152,7 +152,7 @@ namespace Xna {
 			return false;
 		}
 
-		bool Contains(CSharp::Type const& type, InternalType& internalType) {
+		bool Contains(Type const& type, InternalType& internalType) {
 			for (const auto& v : values) {
 				if (v.type == type) {
 					internalType = v;

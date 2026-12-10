@@ -9,9 +9,9 @@
 #include <optional>
 #include <functional>
 #include <cstddef>
-#include "Macros.hpp"
+#include <Xna/Macros/Api.hpp>
 
-namespace Xna::CSharp {
+namespace Xna {
 	template <typename TENUM>
 	static constexpr void SetFlag(int& current, TENUM flag) {
 		current |= static_cast<int>(flag);
@@ -27,22 +27,32 @@ namespace Xna::CSharp {
 		return (current & static_cast<int>(flag)) == static_cast<int>(flag);
 	}
 
-	//
-	// Smart Pointer Comparator
-	//
+	//////////////////////////////////////////////////////////////////
+	// TYPE TRAITS & SMART POINTER HELPERS                          //
+	//////////////////////////////////////////////////////////////////
 
-	template<typename T> struct is_shared_ptr : std::false_type {};
-	template<typename T> struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
-	template<typename T> struct is_weak_ptr : std::false_type {};
-	template<typename T> struct is_weak_ptr<std::weak_ptr<T>> : std::true_type {};
-	template<typename T> struct is_unique_ptr : std::false_type {};
-	template<typename T> struct is_unique_ptr<std::unique_ptr<T>> : std::true_type {};
+	template <typename T> struct is_shared_ptr : std::false_type {};
+	template <typename T> struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
+	template <typename T> struct is_weak_ptr : std::false_type {};
+	template <typename T> struct is_weak_ptr<std::weak_ptr<T>> : std::true_type {};
+	template <typename T> struct is_unique_ptr : std::false_type {};
+	template <typename T> struct is_unique_ptr<std::unique_ptr<T>> : std::true_type {};
 
-	//Returns true if the type is a smart pointer
 	template <typename T>
-	static constexpr bool IsSmartPointer() {
+	static constexpr bool IsSmartPointer() noexcept {
 		return is_shared_ptr<T>::value || is_unique_ptr<T>::value || is_weak_ptr<T>::value;
 	}
+
+	// Extrai o tipo base caso T seja std::shared_ptr<U> (usado para registrar Typeof<U>())
+	template <typename T>
+	struct UnwrapSmartPtr {
+		using type = T;
+	};
+
+	template <typename T>
+	struct UnwrapSmartPtr<std::shared_ptr<T>> {
+		using type = T;
+	};
 
 	enum class TypeFlags {
 		None = 1 << 0,
@@ -126,15 +136,15 @@ namespace Xna::CSharp {
 			SetFlag(flags, TypeFlags::ReferenceType);
 		}
 
-		CSharp::Type type = typeid(T);
+		Type type = typeid(T);
 		type.flags = flags;
 		return type;
 	}
 }
 
 namespace std {
-	template <> struct hash<Xna::CSharp::Type> {
-		size_t operator()(const Xna::CSharp::Type& t) const noexcept {
+	template <> struct hash<Xna::Type> {
+		size_t operator()(const Xna::Type& t) const noexcept {
 			return std::hash<std::string>{}(std::string(t.info().name()));
 		}
 	};

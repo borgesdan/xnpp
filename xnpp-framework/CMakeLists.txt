@@ -10,12 +10,16 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Input/Input.cpp"
     "sources/App.cpp"
     "sources/IO.cpp"
+    "sources/Type.cpp"
     "sources/TitleContainer.cpp"
     "sources/Log.cpp" 
     "sources/Content.cpp"        
     "sources/MaAudioEngine.cpp" 
     "sources/Media/Media.cpp"
-    "sources/Input/SdlInput.cpp" "sources/Audio/MaAudio.cpp" "sources/Audio/Audio.cpp" "sources/Media/MaMedia.cpp")
+    "sources/Input/SdlInput.cpp" 
+    "sources/Audio/MaAudio.cpp" 
+    "sources/Audio/Audio.cpp" 
+    "sources/Media/MaMedia.cpp")
 
 add_library(xnpp
         ${XNPP_FRAMEWORK_SRC}
@@ -43,9 +47,7 @@ find_package(bgfx CONFIG REQUIRED)
 #log
 find_package(spdlog CONFIG REQUIRED)
 
-target_link_libraries(xnpp       
-    PUBLIC
-        xnpp-csharp
+target_link_libraries(xnpp   
     PRIVATE 
         spdlog::spdlog
         SDL3::SDL3        

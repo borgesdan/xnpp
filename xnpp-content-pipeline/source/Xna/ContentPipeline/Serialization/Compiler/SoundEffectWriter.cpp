@@ -3,7 +3,7 @@
 namespace Xna {
     void SoundEffectWriter::WriteT(ContentWriter& output, const SoundEffectContent* value) {
         if (value == nullptr)
-            throw CSharp::ArgumentNullException("value");
+            throw std::runtime_error("value");
 
         ContentWriter::Base& output1 = output;
 

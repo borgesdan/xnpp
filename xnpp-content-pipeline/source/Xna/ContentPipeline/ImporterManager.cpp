@@ -1,7 +1,7 @@
 #include "Xna/ContentPipeline/ImporterManager.hpp"
 #include "Xna/ContentPipeline/Shared.hpp"
 #include "Xna/ContentPipeline/ContentImporter.hpp"
-#include <Xna/CSharp/Exception.hpp>
+#include <stdexcept>
 #include <format>
 #include "Xna/ContentPipeline/App.hpp"
 

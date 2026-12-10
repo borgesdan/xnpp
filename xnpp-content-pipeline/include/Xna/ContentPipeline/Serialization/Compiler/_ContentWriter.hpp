@@ -57,7 +57,7 @@ namespace Xna {
 	private:
 		void FlushOutput();
 		template <typename T> void InvokeWriter(const T* value, ContentTypeWriter& typeWriter);
-		std::shared_ptr<ContentTypeWriter> GetTypeWriter(CSharp::Type const& type, int32_t& typeIndex);
+		std::shared_ptr<ContentTypeWriter> GetTypeWriter(Type const& type, int32_t& typeIndex);
 		void WriteSharedResources();
 		void WriteHeader();
 		void WriteFinalOutput();
