@@ -1,5 +1,4 @@
-#ifndef XNA_AUDIO_SOUNDEFFECTCONTENT_HPP
-#define XNA_AUDIO_SOUNDEFFECTCONTENT_HPP
+#pragma once
 
 #include <vector>
 #include <cstdint>
@@ -12,6 +11,8 @@ namespace Xna {
         int32_t LoopLength;
         int32_t Duration;
 
+        SoundEffectContent() = default;
+
         SoundEffectContent(
             std::vector<uint8_t> const& format,
             std::vector<uint8_t> const& data,
@@ -23,5 +24,3 @@ namespace Xna {
         }
 	};
 }
-
-#endif

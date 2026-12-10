@@ -1,5 +1,4 @@
-#ifndef XNA_AUDIO_WAVEFORMATEX_HPP
-#define XNA_AUDIO_WAVEFORMATEX_HPP
+#pragma once
 
 #include <cstdint>
 
@@ -18,5 +17,3 @@ namespace Xna {
 	};
 #pragma pack(pop)
 }
-
-#endif

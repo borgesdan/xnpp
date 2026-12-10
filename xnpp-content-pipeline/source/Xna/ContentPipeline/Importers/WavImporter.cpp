@@ -15,7 +15,7 @@ namespace Xna {
 			audioContent.LoopStart = wavFile.LoopStart();
 			audioContent.Data = *wavFile.Data();
 			audioContent.FileType = AudioFileType::Wav;
-			audioContent.ContentItem.Identity.SourceFileName = filename;
+			audioContent.Identity.SourceFileName = filename;
 
 			return audioContent;
 		}

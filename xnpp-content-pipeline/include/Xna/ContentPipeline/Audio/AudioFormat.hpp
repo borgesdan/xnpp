@@ -1,21 +1,21 @@
-#ifndef XNA_AUDIO_AUDIOFORMAT_HPP
-#define XNA_AUDIO_AUDIOFORMAT_HPP
+#pragma once
 
-#include <vector>
+#include "WaveFormatEx.hpp"
 #include <cstdint>
 #include <span>
+#include <vector>
 #include <Xna/Framework/Audio/Audio.hpp>
-#include "WaveFormatEx.hpp"
 #include <Xna/Macros/Api.hpp>
 
 namespace Xna {
-	struct InternalAudioFormat {
-		inline InternalAudioFormat(AudioFormat const& audioFormat) {
+	class XNPP_API InternalAudioFormat {
+	public:
+		InternalAudioFormat(AudioFormat const& audioFormat) {
 			Convert(audioFormat);
 		}
 
-		XNPP_API InternalAudioFormat(std::vector<uint8_t> const& waveFormatEx);
-		XNPP_API InternalAudioFormat(WaveFormatEx const& waveFormatEx);
+		InternalAudioFormat(std::vector<uint8_t> const& waveFormatEx);
+		InternalAudioFormat(WaveFormatEx const& waveFormatEx);
 
 		int32_t Format() const noexcept { return formatTag; }
 		int32_t ChannelCount() const noexcept { return channels; }
@@ -28,9 +28,9 @@ namespace Xna {
 			return rawFormatBuffer;
 		}
 
-		XNPP_API void Convert(AudioFormat const& audioFormat);
-	private:
+		void Convert(AudioFormat const& audioFormat);
 
+	private:
 		std::vector<uint8_t> rawFormatBuffer;
 		int32_t formatTag{ 0 };
 		int32_t channels{ 0 };
@@ -40,5 +40,3 @@ namespace Xna {
 		int32_t bitsPerSample{ 0 };
 	};
 }
-
-#endif

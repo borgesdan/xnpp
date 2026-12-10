@@ -13,7 +13,7 @@ namespace Xna {
 
         if (input.FileType == AudioFileType::Wav || input.FileType == AudioFileType::Wma) {
             AudioHelper helper{};
-            helper.OpenFile(input.ContentItem.Identity.SourceFileName);
+            helper.OpenFile(input.Identity.SourceFileName);
             helper.Convert(formatType, ConversionQuality::Best, std::nullopt, input);
         }
         else {
