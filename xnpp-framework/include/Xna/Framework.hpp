@@ -1,8 +1,14 @@
+#pragma once
+
 //CSharp
+#include "CSharp/Collection.hpp"
 #include "CSharp/Event.hpp"
 #include "CSharp/IO.hpp"
 #include "CSharp/TimeSpan.hpp"
-#include "CSharp/Collection.hpp"
+#include "CSharp/Type.hpp"
+
+//Framework
+#include "Framework/Framework.hpp"
 
 //Input
 #include "Framework/Input/Input.hpp"
@@ -15,9 +21,6 @@
 
 //Content
 #include "Framework/Content/Content.hpp"
-
-//Framework
-#include "Framework/Framework.hpp"
 
 //Game
 #include "Framework/Game/Game.hpp"
