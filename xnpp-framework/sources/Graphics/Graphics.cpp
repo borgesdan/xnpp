@@ -943,6 +943,28 @@ namespace Xna {
 		bgfxImpl->Init(vertexShaderCode, fragmentShaderCode);
 		m_impl = std::move(bgfxImpl);
 	}
+
+	// Em Effect.hpp / Graphics.cpp
+	EffectParameterCollection const& Effect::Parameters() const {
+		return m_impl->m_parameters;
+	}
+
+	// Em EffectParameter.hpp / Graphics.cpp
+	EffectParameter const* EffectParameterCollection::operator[](std::string_view name) const {
+		for (const auto& param : m_parameters) {
+			if (param.Name() == name) {
+				return &param;
+			}
+		}
+		return nullptr;
+	}
+
+	EffectParameterCollection::EffectParameterCollection(std::vector<EffectParameter> parameters)
+		: m_parameters(std::move(parameters)) {}
+
+	std::string const& EffectParameter::Name() const {
+		return m_impl->m_name;
+	}
 }
 
 //////////////////////////////////////////////////////////////////
@@ -1149,5 +1171,272 @@ namespace Xna {
 	void GraphicsDevice::GetBackBufferData(std::vector<Color>& /*data*/) {
 		// Requer criar uma textura CPU-readable e chamar bgfx::requestScreenShot / bgfx::readTexture
 		XNPP_CORE_ASSERT(false, "GraphicsDevice::GetBackBufferData ainda nao implementado.");
+	}
+}
+
+namespace Xna {
+	namespace {
+		std::span<const unsigned char> GetBasicEffectVertexShaderBytes() {
+			const auto renderer = bgfx::getRendererType();
+#if PLATFORM_WINDOWS
+			return { WindowsEmbeddedShaders::basic_effect_vs_bytes, WindowsEmbeddedShaders::basic_effect_vs_len };
+#elif PLATFORM_LINUX
+			if (renderer == bgfx::RendererType::Vulkan) {
+				return { LinuxEmbeddedShaders::basic_effect_vs_bytes, LinuxEmbeddedShaders::basic_effect_vs_len };
+			}
+			return { LinuxOpenglEmbeddedShaders::basic_effect_vs_bytes, LinuxOpenglEmbeddedShaders::basic_effect_vs_len };
+#else
+			return {};
+#endif
+		}
+
+		std::span<const unsigned char> GetBasicEffectFragmentShaderBytes() {
+			const auto renderer = bgfx::getRendererType();
+#if PLATFORM_WINDOWS
+			return { WindowsEmbeddedShaders::basic_effect_fs_bytes, WindowsEmbeddedShaders::basic_effect_fs_len };
+#elif PLATFORM_LINUX
+			if (renderer == bgfx::RendererType::Vulkan) {
+				return { LinuxEmbeddedShaders::basic_effect_fs_bytes, LinuxEmbeddedShaders::basic_effect_fs_len };
+			}
+			return { LinuxOpenglEmbeddedShaders::basic_effect_fs_bytes, LinuxOpenglEmbeddedShaders::basic_effect_fs_len };
+#else
+			return {};
+#endif
+		}
+	}
+
+	BasicEffect::BasicEffect(GraphicsDevice& graphicsDevice)
+		: Effect(graphicsDevice, GetBasicEffectVertexShaderBytes(), GetBasicEffectFragmentShaderBytes()) {
+		// Configuração padrão da luz 0 no XNA
+		m_light0.Enabled(true);
+		m_light0.Direction(Vector3(0.0f, -1.0f, 0.0f));
+		m_light0.DiffuseColor(Vector3::One());
+		m_light0.SpecularColor(Vector3::Zero());
+	}
+
+	void BasicEffect::World(Matrix const& value) noexcept {
+		m_world = value;
+		m_dirtyFlags |= DirtyWorld | DirtyWorldViewProj | DirtyFog;
+	}
+
+	void BasicEffect::View(Matrix const& value) noexcept {
+		m_view = value;
+		m_dirtyFlags |= DirtyWorldViewProj | DirtyEyePosition | DirtyFog;
+	}
+
+	void BasicEffect::Projection(Matrix const& value) noexcept {
+		m_projection = value;
+		m_dirtyFlags |= DirtyWorldViewProj;
+	}
+
+	void BasicEffect::DiffuseColor(Vector3 const& value) noexcept {
+		m_diffuseColor = value;
+		m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	void BasicEffect::EmissiveColor(Vector3 const& value) noexcept {
+		m_emissiveColor = value;
+		m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	void BasicEffect::SpecularColor(Vector3 const& value) noexcept {
+		m_specularColor = value;
+		m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	void BasicEffect::SpecularPower(float value) noexcept {
+		m_specularPower = value;
+		m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	void BasicEffect::Alpha(float value) noexcept {
+		m_alpha = value;
+		m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	void BasicEffect::VertexColorEnabled(bool value) noexcept {
+		m_vertexColorEnabled = value;
+		m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	void BasicEffect::Texture(Texture2D const& value) {
+		m_texture = value;
+		if (auto* param = Parameters()["s_texture"]) {
+			const_cast<EffectParameter*>(param)->SetValue(value);
+		}
+	}
+
+	void BasicEffect::TextureEnabled(bool value) noexcept {
+		m_textureEnabled = value;
+		m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	void BasicEffect::LightingEnabled(bool value) noexcept {
+		m_lightingEnabled = value;
+		m_dirtyFlags |= DirtyMaterialColor | DirtyLights;
+	}
+
+	void BasicEffect::PreferPerPixelLighting(bool value) noexcept {
+		m_preferPerPixelLighting = value;
+	}
+
+	void BasicEffect::AmbientLightColor(Vector3 const& value) noexcept {
+		m_ambientLightColor = value;
+		m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	void BasicEffect::EnableDefaultLighting() {
+		LightingEnabled(true);
+		AmbientLightColor(Vector3(0.05333332f, 0.09882354f, 0.1819608f));
+
+		// Key light (luz principal)
+		m_light0.Enabled(true);
+		m_light0.Direction(Vector3(-0.5265408f, -0.5735765f, -0.6275069f));
+		m_light0.DiffuseColor(Vector3(1.0f, 0.9607844f, 0.8078432f));
+		m_light0.SpecularColor(Vector3(1.0f, 0.9607844f, 0.8078432f));
+
+		// Fill light (preenchimento)
+		m_light1.Enabled(true);
+		m_light1.Direction(Vector3(0.7198464f, 0.3420201f, 0.6040227f));
+		m_light1.DiffuseColor(Vector3(0.9647059f, 0.7607844f, 0.4078432f));
+		m_light1.SpecularColor(Vector3::Zero());
+
+		// Back light (contra-luz)
+		m_light2.Enabled(true);
+		m_light2.Direction(Vector3(0.4545195f, -0.7660444f, 0.4545195f));
+		m_light2.DiffuseColor(Vector3(0.3231373f, 0.3607844f, 0.3937255f));
+		m_light2.SpecularColor(Vector3(0.3231373f, 0.3607844f, 0.3937255f));
+
+		m_dirtyFlags |= DirtyLights;
+	}
+
+	void BasicEffect::FogEnabled(bool value) noexcept {
+		if (m_fogEnabled != value) {
+			m_fogEnabled = value;
+			m_dirtyFlags |= DirtyFogEnable | DirtyFog;
+		}
+	}
+
+	void BasicEffect::FogStart(float value) noexcept {
+		m_fogStart = value;
+		m_dirtyFlags |= DirtyFog;
+	}
+
+	void BasicEffect::FogEnd(float value) noexcept {
+		m_fogEnd = value;
+		m_dirtyFlags |= DirtyFog;
+	}
+
+	void BasicEffect::FogColor(Vector3 const& value) noexcept {
+		m_fogColor = value;
+		m_dirtyFlags |= DirtyFog;
+	}
+
+	void BasicEffect::OnApply() {
+		auto setParam = [this](std::string_view name, auto const& val) {
+			if (const auto* p = Parameters()[name]) {
+				const_cast<EffectParameter*>(p)->SetValue(val);
+			}
+			};
+
+		// 1. WorldViewProj
+		if (m_dirtyFlags & DirtyWorldViewProj) {
+			m_worldView = Matrix::Multiply(m_world, m_view);
+			const Matrix worldViewProj = Matrix::Multiply(m_worldView, m_projection);
+			setParam("u_worldViewProj", worldViewProj);
+			m_dirtyFlags &= ~DirtyWorldViewProj;
+		}
+
+		// 2. World e WorldInverseTranspose (para normais)
+		if (m_dirtyFlags & DirtyWorld) {
+			const Matrix worldInverse = Matrix::Invert(m_world);
+			const Matrix worldInverseTranspose = Matrix::Transpose(worldInverse);
+			setParam("u_world", m_world);
+			setParam("u_worldInverseTranspose", worldInverseTranspose);
+			m_dirtyFlags &= ~DirtyWorld;
+		}
+
+		// 3. Posição da câmera no espaço do mundo (extraída da inversa da View)
+		if (m_dirtyFlags & DirtyEyePosition) {
+			const Matrix viewInverse = Matrix::Invert(m_view);
+			setParam("u_eyePosition", Vector3(viewInverse.M41, viewInverse.M42, viewInverse.M43));
+			m_dirtyFlags &= ~DirtyEyePosition;
+		}
+
+		// 4. Cores do Material e Flags de Estado (empacotadas em Vec4 para o bgfx)
+		if (m_dirtyFlags & DirtyMaterialColor) {
+			if (m_lightingEnabled) {
+				setParam("u_diffuseColor", Vector4(
+					m_diffuseColor.X * m_alpha,
+					m_diffuseColor.Y * m_alpha,
+					m_diffuseColor.Z * m_alpha,
+					m_alpha));
+
+				setParam("u_emissiveColor", Vector3(
+					(m_emissiveColor.X + m_ambientLightColor.X * m_diffuseColor.X) * m_alpha,
+					(m_emissiveColor.Y + m_ambientLightColor.Y * m_diffuseColor.Y) * m_alpha,
+					(m_emissiveColor.Z + m_ambientLightColor.Z * m_diffuseColor.Z) * m_alpha));
+			}
+			else {
+				setParam("u_diffuseColor", Vector4(
+					(m_diffuseColor.X + m_emissiveColor.X) * m_alpha,
+					(m_diffuseColor.Y + m_emissiveColor.Y) * m_alpha,
+					(m_diffuseColor.Z + m_emissiveColor.Z) * m_alpha,
+					m_alpha));
+			}
+
+			setParam("u_specularColor", Vector4(m_specularColor.X, m_specularColor.Y, m_specularColor.Z, m_specularPower));
+
+			// Flags empacotadas em um único Vec4: (TextureEnabled, VertexColorEnabled, LightingEnabled, FogEnabled)
+			setParam("u_shaderFlags", Vector4(
+				m_textureEnabled ? 1.0f : 0.0f,
+				m_vertexColorEnabled ? 1.0f : 0.0f,
+				m_lightingEnabled ? 1.0f : 0.0f,
+				m_fogEnabled ? 1.0f : 0.0f));
+
+			m_dirtyFlags &= ~DirtyMaterialColor;
+		}
+
+		// 5. Luzes Direcionais
+		if (m_dirtyFlags & DirtyLights) {
+			auto uploadLight = [&](int idx, DirectionalLight const& light) {
+				const std::string prefix = "u_dirLight" + std::to_string(idx);
+				if (m_lightingEnabled && light.Enabled()) {
+					setParam(prefix + "Direction", light.Direction());
+					setParam(prefix + "DiffuseColor", light.DiffuseColor());
+					setParam(prefix + "SpecularColor", light.SpecularColor());
+				}
+				else {
+					setParam(prefix + "Direction", Vector3::Zero());
+					setParam(prefix + "DiffuseColor", Vector3::Zero());
+					setParam(prefix + "SpecularColor", Vector3::Zero());
+				}
+				};
+
+			uploadLight(0, m_light0);
+			uploadLight(1, m_light1);
+			uploadLight(2, m_light2);
+			m_dirtyFlags &= ~DirtyLights;
+		}
+
+		// 6. Neblina (Fog)
+		if (m_dirtyFlags & (DirtyFog | DirtyFogEnable)) {
+			if (m_fogEnabled) {
+				const float range = (m_fogStart == m_fogEnd) ? 0.0001f : (m_fogStart - m_fogEnd);
+				const float scale = 1.0f / range;
+				// Vetor de projeção da distância da câmera (fórmula oficial do XNA BasicEffect)
+				setParam("u_fogVector", Vector4(
+					m_worldView.M13 * scale,
+					m_worldView.M23 * scale,
+					m_worldView.M33 * scale,
+					(m_worldView.M43 + m_fogStart) * scale));
+				setParam("u_fogColor", m_fogColor);
+			}
+			else {
+				setParam("u_fogVector", Vector4::Zero());
+			}
+
+			m_dirtyFlags &= ~(DirtyFog | DirtyFogEnable);
+		}
 	}
 }

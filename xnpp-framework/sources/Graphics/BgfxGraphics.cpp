@@ -1234,11 +1234,6 @@ namespace Xna {
 	// EFFECT
 	// =========================================================================
 	BgfxEffectImpl::~BgfxEffectImpl() {
-		// Evita crash caso o contexto bgfx já tenha sido encerrado
-		if (bgfx::getRendererType() == bgfx::RendererType::Noop) {
-			return;
-		}
-
 		if (bgfx::isValid(m_programHandle)) {
 			bgfx::destroy(m_programHandle);
 		}

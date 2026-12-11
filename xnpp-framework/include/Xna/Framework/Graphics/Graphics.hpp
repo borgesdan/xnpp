@@ -1741,6 +1741,9 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 // EFFECT                                                       //
 //////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////
+// EFFECT                                                       //
+//////////////////////////////////////////////////////////////////
 namespace Xna {
 	enum class EffectParameterClass {
 		Scalar,
@@ -1763,8 +1766,6 @@ namespace Xna {
 		TextureCube
 	};
 
-	// Armazena o nome, tipo e valor em cache na CPU (float, Vector2/3/4, Matrix, Texture2D, int32_t, bool), 
-	// além de gerenciar o bgfx::UniformHandle.
 	class XNPP_API EffectParameter {
 	public:
 		EffectParameter() = default;
@@ -1800,28 +1801,28 @@ namespace Xna {
 
 		struct Impl;
 		explicit EffectParameter(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
-		const std::shared_ptr<Impl>& GetImpl() const noexcept { return m_impl; }		
-
-		const bool operator==(const EffectParameter& other) const noexcept {
-			return m_impl == other.m_impl;
-		}
+		const std::shared_ptr<Impl>& GetImpl() const noexcept { return m_impl; }
 
 	private:
 		std::shared_ptr<Impl> m_impl;
 	};
 
-	class XNPP_API EffectParameterCollection : public Collection<EffectParameter>{
+	class XNPP_API EffectParameterCollection {
 	public:
 		EffectParameterCollection() = default;
+		explicit EffectParameterCollection(std::vector<EffectParameter> parameters);
 
-		explicit EffectParameterCollection(std::vector<EffectParameter> parameters)
-			: Collection<EffectParameter>(std::move(parameters)){}
+		size_t Count() const noexcept { return m_parameters.size(); }
+		const EffectParameter& operator[](size_t index) const { return m_parameters[index]; }
+		const EffectParameter* operator[](std::string_view name) const;
 
-		~EffectParameterCollection() override = default;
+		auto begin() const noexcept { return m_parameters.begin(); }
+		auto end() const noexcept { return m_parameters.end(); }
+
+	private:
+		std::vector<EffectParameter> m_parameters;
 	};
 
-	// EffectPass e EffectTechnique: Ao chamar pass.Apply(), todos os parâmetros marcados como dirty são enviados para 
-	// a GPU via bgfx::setUniform / bgfx::setTexture e o bgfx::ProgramHandle é ativado no GraphicsDevice
 	class XNPP_API EffectPass {
 	public:
 		EffectPass() = default;
@@ -1832,21 +1833,24 @@ namespace Xna {
 		struct Impl;
 		explicit EffectPass(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
-		const bool operator==(const EffectPass& other) const noexcept {
-			return m_impl == other.m_impl;
-		}
-
 	private:
 		std::shared_ptr<Impl> m_impl;
 	};
 
-	class XNPP_API EffectPassCollection : public Collection<EffectPass> {
+	class XNPP_API EffectPassCollection {
 	public:
 		EffectPassCollection() = default;
-		explicit EffectPassCollection(std::vector<EffectPass> passes) 
-			: Collection<EffectPass>(std::move(passes)) {}
+		explicit EffectPassCollection(std::vector<EffectPass> passes) : m_passes(std::move(passes)) {}
 
-		~EffectPassCollection() override = default;
+		size_t Count() const noexcept { return m_passes.size(); }
+		const EffectPass& operator[](size_t index) const { return m_passes[index]; }
+		const EffectPass* operator[](std::string_view name) const;
+
+		auto begin() const noexcept { return m_passes.begin(); }
+		auto end() const noexcept { return m_passes.end(); }
+
+	private:
+		std::vector<EffectPass> m_passes;
 	};
 
 	class XNPP_API EffectTechnique {
@@ -1859,26 +1863,26 @@ namespace Xna {
 		struct Impl;
 		explicit EffectTechnique(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
-		const bool operator==(const EffectTechnique& other) const noexcept {
-			return m_impl == other.m_impl;
-		}
-
 	private:
 		std::shared_ptr<Impl> m_impl;
 	};
 
-	class XNPP_API EffectTechniqueCollection : public Collection<EffectTechnique> {
+	class XNPP_API EffectTechniqueCollection {
 	public:
 		EffectTechniqueCollection() = default;
-		explicit EffectTechniqueCollection(std::vector<EffectTechnique> techniques) 
-			: Collection<EffectTechnique>(std::move(techniques)) {}
+		explicit EffectTechniqueCollection(std::vector<EffectTechnique> techniques) : m_techniques(std::move(techniques)) {}
 
-		~EffectTechniqueCollection() override = default;
+		size_t Count() const noexcept { return m_techniques.size(); }
+		const EffectTechnique& operator[](size_t index) const { return m_techniques[index]; }
+		const EffectTechnique* operator[](std::string_view name) const;
+
+		auto begin() const noexcept { return m_techniques.begin(); }
+		auto end() const noexcept { return m_techniques.end(); }
+
+	private:
+		std::vector<EffectTechnique> m_techniques;
 	};
 
-	// Carrega os binários de Vertex Shader e Fragment Shader compilados pelo shaderc do bgfx,
-	// descobre automaticamente os uniforms do shader com bgfx::getShaderUniforms
-	// e popula Parameters(), Techniques() e CurrentTechnique()
 	class XNPP_API Effect {
 	public:
 		Effect() = default;
@@ -2442,5 +2446,154 @@ private:
 
 	private:
 		std::shared_ptr<Impl> m_impl;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// BASIC EFFECT                                                 //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	class XNPP_API DirectionalLight {
+	public:
+		DirectionalLight() = default;
+
+		bool Enabled() const noexcept { return m_enabled; }
+		void Enabled(bool value) noexcept { m_enabled = value; }
+
+		Vector3 Direction() const noexcept { return m_direction; }
+		void Direction(Vector3 const& value) noexcept { m_direction = value; }
+
+		Vector3 DiffuseColor() const noexcept { return m_diffuseColor; }
+		void DiffuseColor(Vector3 const& value) noexcept { m_diffuseColor = value; }
+
+		Vector3 SpecularColor() const noexcept { return m_specularColor; }
+		void SpecularColor(Vector3 const& value) noexcept { m_specularColor = value; }
+
+	private:
+		bool m_enabled{ false };
+		Vector3 m_direction{ Vector3::Down() };
+		Vector3 m_diffuseColor{ Vector3::One() };
+		Vector3 m_specularColor{ Vector3::Zero() };
+	};
+
+	class XNPP_API BasicEffect : public Effect {
+	public:
+		explicit BasicEffect(GraphicsDevice& graphicsDevice);
+		~BasicEffect() override = default;
+
+		// --- Matrizes (IEffectMatrices) ---
+		const Matrix& World() const noexcept { return m_world; }
+		void World(Matrix const& value) noexcept;
+
+		const Matrix& View() const noexcept { return m_view; }
+		void View(Matrix const& value) noexcept;
+
+		const Matrix& Projection() const noexcept { return m_projection; }
+		void Projection(Matrix const& value) noexcept;
+
+		// --- Material & Cor ---
+		Vector3 DiffuseColor() const noexcept { return m_diffuseColor; }
+		void DiffuseColor(Vector3 const& value) noexcept;
+
+		Vector3 EmissiveColor() const noexcept { return m_emissiveColor; }
+		void EmissiveColor(Vector3 const& value) noexcept;
+
+		Vector3 SpecularColor() const noexcept { return m_specularColor; }
+		void SpecularColor(Vector3 const& value) noexcept;
+
+		float SpecularPower() const noexcept { return m_specularPower; }
+		void SpecularPower(float value) noexcept;
+
+		float Alpha() const noexcept { return m_alpha; }
+		void Alpha(float value) noexcept;
+
+		bool VertexColorEnabled() const noexcept { return m_vertexColorEnabled; }
+		void VertexColorEnabled(bool value) noexcept;
+
+		// --- Textura ---
+		const Texture2D& Texture() const noexcept { return m_texture; }
+		void Texture(Texture2D const& value);
+
+		bool TextureEnabled() const noexcept { return m_textureEnabled; }
+		void TextureEnabled(bool value) noexcept;
+
+		// --- Iluminação (IEffectLights) ---
+		bool LightingEnabled() const noexcept { return m_lightingEnabled; }
+		void LightingEnabled(bool value) noexcept;
+
+		bool PreferPerPixelLighting() const noexcept { return m_preferPerPixelLighting; }
+		void PreferPerPixelLighting(bool value) noexcept;
+
+		Vector3 AmbientLightColor() const noexcept { return m_ambientLightColor; }
+		void AmbientLightColor(Vector3 const& value) noexcept;
+
+		DirectionalLight& DirectionalLight0() noexcept { m_dirtyFlags |= DirtyLights; return m_light0; }
+		const DirectionalLight& DirectionalLight0() const noexcept { return m_light0; }
+
+		DirectionalLight& DirectionalLight1() noexcept { m_dirtyFlags |= DirtyLights; return m_light1; }
+		const DirectionalLight& DirectionalLight1() const noexcept { return m_light1; }
+
+		DirectionalLight& DirectionalLight2() noexcept { m_dirtyFlags |= DirtyLights; return m_light2; }
+		const DirectionalLight& DirectionalLight2() const noexcept { return m_light2; }
+
+		void EnableDefaultLighting();
+
+		// --- Neblina / Fog (IEffectFog) ---
+		bool FogEnabled() const noexcept { return m_fogEnabled; }
+		void FogEnabled(bool value) noexcept;
+
+		float FogStart() const noexcept { return m_fogStart; }
+		void FogStart(float value) noexcept;
+
+		float FogEnd() const noexcept { return m_fogEnd; }
+		void FogEnd(float value) noexcept;
+
+		Vector3 FogColor() const noexcept { return m_fogColor; }
+		void FogColor(Vector3 const& value) noexcept;
+
+	protected:
+		void OnApply() override;
+
+	private:
+		enum DirtyFlags : uint32_t {
+			DirtyNone = 0,
+			DirtyWorldViewProj = 1 << 0,
+			DirtyWorld = 1 << 1,
+			DirtyEyePosition = 1 << 2,
+			DirtyMaterialColor = 1 << 3,
+			DirtyFog = 1 << 4,
+			DirtyFogEnable = 1 << 5,
+			DirtyLights = 1 << 6,
+			DirtyFlagsAll = 0xFFFFFFFF
+		};
+
+		uint32_t m_dirtyFlags{ DirtyFlagsAll };
+
+		Matrix m_world{ Matrix::Identity() };
+		Matrix m_view{ Matrix::Identity() };
+		Matrix m_projection{ Matrix::Identity() };
+		Matrix m_worldView{ Matrix::Identity() };
+
+		Vector3 m_diffuseColor{ Vector3::One() };
+		Vector3 m_emissiveColor{ Vector3::Zero() };
+		Vector3 m_specularColor{ Vector3::One() };
+		float m_specularPower{ 16.0f };
+		float m_alpha{ 1.0f };
+
+		bool m_vertexColorEnabled{ false };
+		bool m_textureEnabled{ false };
+		Texture2D m_texture{};
+
+		bool m_lightingEnabled{ false };
+		bool m_preferPerPixelLighting{ false };
+		Vector3 m_ambientLightColor{ Vector3::Zero() };
+		DirectionalLight m_light0{};
+		DirectionalLight m_light1{};
+		DirectionalLight m_light2{};
+
+		bool m_fogEnabled{ false };
+		float m_fogStart{ 0.0f };
+		float m_fogEnd{ 1.0f };
+		Vector3 m_fogColor{ Vector3::Zero() };
 	};
 }
