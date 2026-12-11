@@ -179,6 +179,13 @@ namespace Xna {
 			return vector3;
 		}
 
+		constexpr float AspectRatio() const noexcept {
+			if (Height != 0 && Width != 0) {
+				return static_cast<float>(Width) / static_cast<float>(Height);
+			}
+			return 0.0f;
+		}
+
 	private:
 		static constexpr bool WithinEpsilon(float a, float b) {
 			const auto num = a - b;
@@ -695,6 +702,11 @@ namespace Xna {
 		Xna::BufferUsage BufferUsage() const;
 		Xna::IndexElementSize IndexElementSize() const;
 		size_t IndexCount() const;
+
+		template<typename T>
+		void SetData(std::span<const T> data) { 
+			SetData(0, data, 0, data.size()); 
+		}
 
 		template<typename T>
 		void SetData(size_t offsetInBytes, std::span<const T> data, size_t startIndex, size_t elementCount) {
@@ -2594,6 +2606,6 @@ namespace Xna {
 		bool m_fogEnabled{ false };
 		float m_fogStart{ 0.0f };
 		float m_fogEnd{ 1.0f };
-		Vector3 m_fogColor{ Vector3::Zero() };
+		Vector3 m_fogColor{ Vector3::Zero() };		
 	};
 }

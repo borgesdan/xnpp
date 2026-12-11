@@ -890,6 +890,14 @@ namespace Xna {
 // EFFECT														//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
+	const EffectPassCollection& EffectTechnique::Passes() const {
+		return m_impl->m_passes;
+	}
+
+	const EffectTechnique& Effect::CurrentTechnique() const {
+		return m_impl->m_currentTechnique;
+	}
+
 	void EffectParameter::SetValue(float value) {
 		m_impl->m_floatData.resize(4, 0.0f);
 		m_impl->m_floatData[0] = value;
@@ -1175,38 +1183,8 @@ namespace Xna {
 }
 
 namespace Xna {
-	namespace {
-		std::span<const unsigned char> GetBasicEffectVertexShaderBytes() {
-			const auto renderer = bgfx::getRendererType();
-#if PLATFORM_WINDOWS
-			return { WindowsEmbeddedShaders::basic_effect_vs_bytes, WindowsEmbeddedShaders::basic_effect_vs_len };
-#elif PLATFORM_LINUX
-			if (renderer == bgfx::RendererType::Vulkan) {
-				return { LinuxEmbeddedShaders::basic_effect_vs_bytes, LinuxEmbeddedShaders::basic_effect_vs_len };
-			}
-			return { LinuxOpenglEmbeddedShaders::basic_effect_vs_bytes, LinuxOpenglEmbeddedShaders::basic_effect_vs_len };
-#else
-			return {};
-#endif
-		}
-
-		std::span<const unsigned char> GetBasicEffectFragmentShaderBytes() {
-			const auto renderer = bgfx::getRendererType();
-#if PLATFORM_WINDOWS
-			return { WindowsEmbeddedShaders::basic_effect_fs_bytes, WindowsEmbeddedShaders::basic_effect_fs_len };
-#elif PLATFORM_LINUX
-			if (renderer == bgfx::RendererType::Vulkan) {
-				return { LinuxEmbeddedShaders::basic_effect_fs_bytes, LinuxEmbeddedShaders::basic_effect_fs_len };
-			}
-			return { LinuxOpenglEmbeddedShaders::basic_effect_fs_bytes, LinuxOpenglEmbeddedShaders::basic_effect_fs_len };
-#else
-			return {};
-#endif
-		}
-	}
-
 	BasicEffect::BasicEffect(GraphicsDevice& graphicsDevice)
-		: Effect(graphicsDevice, GetBasicEffectVertexShaderBytes(), GetBasicEffectFragmentShaderBytes()) {
+		: Effect(graphicsDevice, GetPlatformShaderByte("engine/shaders", "vs_basic_effect"), GetPlatformShaderByte("engine/shaders", "fs_basic_effect")) {
 		// Configuração padrão da luz 0 no XNA
 		m_light0.Enabled(true);
 		m_light0.Direction(Vector3(0.0f, -1.0f, 0.0f));

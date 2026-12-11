@@ -4,6 +4,7 @@
 #include <variant>
 #include <bgfx/bgfx.h>
 #include <SDL3/SDL.h>
+#include <Xna/Macros/Platform.hpp>
 
 //////////////////////////////////////////////////////////////////
 // INDEX BUFFER													//
@@ -193,10 +194,11 @@ namespace Xna {
 
 		constexpr operator uint32_t() const noexcept { return value; }
 
-		uint32_t value;
+		uint32_t value{0};
 	};
 
 	struct BgfxBlend {
+		static constexpr uint64_t Zero = BGFX_STATE_BLEND_ZERO;
 		static constexpr uint64_t One = BGFX_STATE_BLEND_ONE;
 		static constexpr uint64_t SourceColor = BGFX_STATE_BLEND_SRC_COLOR;
 		static constexpr uint64_t InverseSourceColor = BGFX_STATE_BLEND_INV_SRC_COLOR;
@@ -208,55 +210,30 @@ namespace Xna {
 		static constexpr uint64_t InverseDestinationColor = BGFX_STATE_BLEND_INV_DST_COLOR;
 		static constexpr uint64_t SourceAlphaSaturation = BGFX_STATE_BLEND_SRC_ALPHA_SAT;
 		static constexpr uint64_t BlendFactor = BGFX_STATE_BLEND_FACTOR;
-		static constexpr uint64_t InverseBlendFactor = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
+		static constexpr uint64_t InverseBlendFactor = BGFX_STATE_BLEND_INV_FACTOR;
 
 		constexpr BgfxBlend() = default;
 		constexpr BgfxBlend(Blend blend) {
-			switch (blend)
-			{
-			case Xna::Blend::One:
-				value = One;
-				break;
-			case Xna::Blend::SourceColor:
-				value = SourceColor;
-				break;
-			case Xna::Blend::InverseSourceColor:
-				value = InverseSourceColor;
-				break;
-			case Xna::Blend::SourceAlpha:
-				value = SourceAlpha;
-				break;
-			case Xna::Blend::InverseSourceAlpha:
-				value = InverseSourceAlpha;
-				break;
-			case Xna::Blend::DestinationAlpha:
-				value = DestinationAlpha;
-				break;
-			case Xna::Blend::InverseDestinationAlpha:
-				value = InverseDestinationAlpha;
-				break;
-			case Xna::Blend::DestinationColor:
-				value = DestinationColor;
-				break;
-			case Xna::Blend::InverseDestinationColor:
-				value = InverseDestinationColor;
-				break;
-			case Xna::Blend::SourceAlphaSaturation:
-				value = SourceAlphaSaturation;
-				break;
-			case Xna::Blend::BlendFactor:
-				value = BlendFactor;
-				break;
-			case Xna::Blend::InverseBlendFactor:
-				value = InverseBlendFactor;
-				break;
-			default:
-				break;
+			switch (blend) {
+			case Xna::Blend::Zero:                    value = Zero; break;
+			case Xna::Blend::One:                     value = One; break;
+			case Xna::Blend::SourceColor:             value = SourceColor; break;
+			case Xna::Blend::InverseSourceColor:      value = InverseSourceColor; break;
+			case Xna::Blend::SourceAlpha:             value = SourceAlpha; break;
+			case Xna::Blend::InverseSourceAlpha:      value = InverseSourceAlpha; break;
+			case Xna::Blend::DestinationAlpha:        value = DestinationAlpha; break;
+			case Xna::Blend::InverseDestinationAlpha: value = InverseDestinationAlpha; break;
+			case Xna::Blend::DestinationColor:        value = DestinationColor; break;
+			case Xna::Blend::InverseDestinationColor: value = InverseDestinationColor; break;
+			case Xna::Blend::SourceAlphaSaturation:   value = SourceAlphaSaturation; break;
+			case Xna::Blend::BlendFactor:             value = BlendFactor; break;
+			case Xna::Blend::InverseBlendFactor:      value = InverseBlendFactor; break;
+			default:                                  value = One; break;
 			}
 		}
 
 		constexpr operator uint64_t() const noexcept { return value; }
-		uint64_t value{ 0 };
+		uint64_t value{ BGFX_STATE_BLEND_ONE };
 	};
 
 	struct BgfxBlendOperation {
@@ -305,17 +282,19 @@ namespace Xna {
 			if (channel == ColorWriteChannels::None)
 				return;
 
-			if (channel == ColorWriteChannels::All)
-				state |= BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
+			if (channel == ColorWriteChannels::All) {
+				state |= All;
+			}
 			else {
-				state |= ((int)channel & (int)ColorWriteChannels::Red) == (int)ColorWriteChannels::Red ? BGFX_STATE_WRITE_R : 0;
-				state |= ((int)channel & (int)ColorWriteChannels::Green) == (int)ColorWriteChannels::Green ? BGFX_STATE_WRITE_G : 0;
-				state |= ((int)channel & (int)ColorWriteChannels::Blue) == (int)ColorWriteChannels::Blue ? BGFX_STATE_WRITE_B : 0;
+				const auto mask = static_cast<int>(channel);
+				state |= (mask & static_cast<int>(ColorWriteChannels::Red)) ? Red : 0;
+				state |= (mask & static_cast<int>(ColorWriteChannels::Green)) ? Green : 0;
+				state |= (mask & static_cast<int>(ColorWriteChannels::Blue)) ? Blue : 0;
+				state |= (mask & static_cast<int>(ColorWriteChannels::Alpha)) ? Alpha : 0;
 			}
 		}
 
 		constexpr operator uint64_t() const noexcept { return state; }
-
 		uint64_t state{ 0 };
 	};
 
@@ -332,12 +311,24 @@ namespace Xna {
 			BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE);
 
 		constexpr BgfxBlendState(BlendState const& b) {
-			const BgfxBlend srcRgb = b.ColorSourceBlend;
-			const BgfxBlend destRgb = b.ColorDestinationBlend;
-			const BgfxBlend srcAlp = b.AlphaSourceBlend;
-			const BgfxBlend destAlp = b.AlphaDestinationBlend;
+			//Se false instrui o bgfx a manter BlendEnable = FALSE no Direct3D 11,
+			//evitando blending desnecessário em objetos 3D opacos.
+			const bool isOpaque =
+				b.ColorSourceBlend == Blend::One &&
+				b.ColorDestinationBlend == Blend::Zero &&
+				b.AlphaSourceBlend == Blend::One &&
+				b.AlphaDestinationBlend == Blend::Zero &&
+				b.ColorBlendFunction == BlendFunction::Add &&
+				b.AlphaBlendFunction == BlendFunction::Add;
 
-			state |= BGFX_STATE_BLEND_FUNC_SEPARATE(srcRgb, destRgb, srcAlp, destAlp);
+			if (!isOpaque) {
+				const BgfxBlend srcRgb = b.ColorSourceBlend;
+				const BgfxBlend destRgb = b.ColorDestinationBlend;
+				const BgfxBlend srcAlp = b.AlphaSourceBlend;
+				const BgfxBlend destAlp = b.AlphaDestinationBlend;
+
+				state |= BGFX_STATE_BLEND_FUNC_SEPARATE(srcRgb, destRgb, srcAlp, destAlp);
+			}
 
 			//XNA suporta ColorWriteChannels0..3
 			//bgfx suporta apenas uma máscara por draw
@@ -353,9 +344,11 @@ namespace Xna {
 				state |= rgbOp;
 
 			blendFactor = BgfxColor(b.BlendFactor);
+
+			
 		}
 
-		constexpr BgfxBlendState(uint64_t s, uint64_t bf) : state(s), blendFactor(bf) {}
+		constexpr BgfxBlendState(uint64_t s, uint32_t bf) : state(s), blendFactor(bf) {}
 
 		constexpr BgfxBlendState() = default;
 		constexpr operator uint64_t() const noexcept { return state; }
@@ -512,6 +505,26 @@ namespace Xna {
 		uint64_t state{ 0 };
 	};
 
+	struct BgfxStencilCompareFunction {
+		constexpr BgfxStencilCompareFunction(CompareFunction func) {
+			switch (func) {
+			case CompareFunction::Never:        state = BGFX_STENCIL_TEST_NEVER; break;
+			case CompareFunction::Less:         state = BGFX_STENCIL_TEST_LESS; break;
+			case CompareFunction::Equal:        state = BGFX_STENCIL_TEST_EQUAL; break;
+			case CompareFunction::LessEqual:    state = BGFX_STENCIL_TEST_LEQUAL; break;
+			case CompareFunction::Greater:      state = BGFX_STENCIL_TEST_GREATER; break;
+			case CompareFunction::NotEqual:     state = BGFX_STENCIL_TEST_NOTEQUAL; break;
+			case CompareFunction::GreaterEqual: state = BGFX_STENCIL_TEST_GEQUAL; break;
+			case CompareFunction::Always:       state = BGFX_STENCIL_TEST_ALWAYS; break;
+			default:                            state = BGFX_STENCIL_TEST_ALWAYS; break;
+			}
+		}
+
+		constexpr BgfxStencilCompareFunction() = default;
+		constexpr operator uint32_t() const noexcept { return state; }
+		uint32_t state{ BGFX_STENCIL_TEST_ALWAYS };
+	};
+
 	struct BgfxStencilOperation {
 		constexpr BgfxStencilOperation(StencilOperation op, uint32_t shift) {
 			uint32_t val = 0;
@@ -549,7 +562,7 @@ namespace Xna {
 				// Front Face
 				frontStencil = BGFX_STENCIL_FUNC_REF(depth.ReferenceStencil)
 					| BGFX_STENCIL_FUNC_RMASK(depth.StencilMask)
-					| (uint32_t)BgfxCompareFunction(depth.StencilFunction) // Reutiliza mapeamento de comparação
+					| BgfxStencilCompareFunction(depth.StencilFunction)
 					| BgfxStencilOperation(depth.StencilFail, 0)             // SFail
 					| BgfxStencilOperation(depth.StencilDepthBufferFail, 4)  // ZFail
 					| BgfxStencilOperation(depth.StencilPass, 8);            // Pass
@@ -559,7 +572,7 @@ namespace Xna {
 				if (depth.TwoSidedStencilMode) {
 					backStencil = BGFX_STENCIL_FUNC_REF(depth.ReferenceStencil)
 						| BGFX_STENCIL_FUNC_RMASK(depth.StencilMask)
-						| (uint32_t)BgfxCompareFunction(depth.CounterClockwiseStencilFunction)
+						| BgfxStencilCompareFunction(depth.CounterClockwiseStencilFunction)
 						| BgfxStencilOperation(depth.CounterClockwiseStencilFail, 0)
 						| BgfxStencilOperation(depth.CounterClockwiseStencilDepthBufferFail, 4)
 						| BgfxStencilOperation(depth.CounterClockwiseStencilPass, 8);
@@ -597,9 +610,16 @@ namespace Xna {
 
 			const auto fillMode = rasterizer.FillMode;
 
-			//Solid: Comportamento padrão do bgfx.
-			if (fillMode == FillMode::WireFrame)
-				state |= BGFX_STATE_PT_LINES;
+			// Solid é comportamento padrão do bgfx.
+			// O bgfx não possui flag per-draw de preenchimento de polígono (D3D11_FILL_WIREFRAME).
+			// Usar BGFX_STATE_PT_LINES altera a topologia dos índices de triângulos para pares de linhas, 
+			// conectando vértices errados em malhas indexadas.
+			// Para wireframe real no bgfx, usa-se bgfx::setDebug(BGFX_DEBUG_WIREFRAME) globalmente
+			// ou um shader/buffer de linhas dedicado.
+			if (fillMode == FillMode::WireFrame) {
+				bgfx::setDebug(BGFX_DEBUG_WIREFRAME);
+				//state |= BGFX_STATE_PT_LINES;
+			}
 
 			scissorTestEnable = rasterizer.ScissorTestEnable;
 			depthBias = rasterizer.DepthBias;
@@ -622,6 +642,35 @@ namespace Xna {
 		float depthBias{ 0 };
 		float slopeScaleDepthBias{ 0 };
 	};	
+
+	static std::vector<uint8_t> GetPlatformShaderByte(std::filesystem::path rootPath, std::string_view file) {		
+		std::filesystem::path path = "engine/shaders/";
+		const auto renderer = bgfx::getRendererType();
+
+#if PLATFORM_WINDOWS
+		XNPP_CORE_ASSERT(renderer == bgfx::RendererType::Direct3D11
+			|| renderer == bgfx::RendererType::Direct3D12, "Invalid renderer type for Windows.");
+
+		path = path / "windows/" / std::format("{}_dx11.bin", file);
+
+#elif PLATFORM_LINUX
+		XNPP_CORE_ASSERT((renderer == bgfx::RendererType::Vulkan ||
+			renderer == bgfx::RendererType::OpenGL ||
+			renderer == bgfx::RendererType::OpenGLES), "Invalid renderer type for Linux.");
+
+		if (renderer == bgfx::RendererType::Vulkan)
+			path = path / "linux/" / std::format("{}_vk.bin", file);
+		else
+			path = path / "linux/" / std::format("{}_gl.bin", file);
+#endif
+		
+		auto fileStream = FileStream(path, FileMode::Open);		
+		std::vector<uint8_t> buffer(fileStream.Length());
+
+		fileStream.Read(buffer, 0, buffer.size());
+
+		return buffer;
+	}
 }
 
 //////////////////////////////////////////////////////////////////
@@ -723,7 +772,7 @@ namespace Xna {
 			const Matrix proj = Matrix::CreateOrthographicOffCenter(0.0f, width, height, 0.0f, 0.0f, 1.0f);
 
 			bgfx::setViewTransform(viewId, &view.M11, &proj.M11);
-		}
+		}		
 
 		bool m_beginCalled{ false };
 		uint32_t m_currentSpriteCount{ 0 };
