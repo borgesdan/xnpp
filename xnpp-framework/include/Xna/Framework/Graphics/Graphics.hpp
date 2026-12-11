@@ -2434,6 +2434,8 @@ namespace Xna {
 		GraphicsDevice(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
 		const Impl* GetImpl() const noexcept { return m_impl.get(); }
+
+		const std::shared_ptr<Impl> GetSharedImpl() const noexcept { return m_impl; }
 private:
 		void InternalDrawUserPrimitives(
 			PrimitiveType primitiveType,

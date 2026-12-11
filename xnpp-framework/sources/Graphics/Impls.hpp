@@ -35,7 +35,9 @@ namespace Xna {
         Xna::IndexElementSize m_elementSize = IndexElementSize::SixteenBits;
         size_t m_indexCount = 0;
         std::vector<uint8_t> m_cpuShadowBuffer;
-        GraphicsDevice* m_graphicsDevice = nullptr;
+
+		//Cache para sustentar o encerramento correto do dispositivo gráfico
+		std::shared_ptr<GraphicsDevice::Impl> m_deviceImpl;
     };
 }
 
@@ -68,6 +70,9 @@ namespace Xna {
         bool m_isDynamic = false;
         std::vector<uint8_t> m_cpuShadowBuffer;
         Xna::VertexDeclaration m_vertexDeclaration;
+
+		//Cache para sustentar o encerramento correto do dispositivo gráfico
+		std::shared_ptr<GraphicsDevice::Impl> m_deviceImpl;
     };
 }
 
@@ -199,6 +204,9 @@ namespace Xna {
 		Xna::BufferUsage m_usage{ BufferUsage::WriteOnly };
 		SurfaceFormat m_format{ SurfaceFormat::Color };
 		std::vector<std::vector<uint8_t>> m_mipBuffers;
+
+		//Cache para sustentar o encerramento correto do dispositivo gráfico
+		std::shared_ptr<GraphicsDevice::Impl> m_deviceImpl;
 	};
 }
 
@@ -289,6 +297,9 @@ namespace Xna {
 		SurfaceFormat m_format{ SurfaceFormat::Color };
 		Xna::BufferUsage m_usage{ BufferUsage::WriteOnly };
 		std::vector<std::vector<uint8_t>> m_mipBuffers;
+
+		//Cache para sustentar o encerramento correto do dispositivo gráfico
+		std::shared_ptr<GraphicsDevice::Impl> m_deviceImpl;
 	};
 }
 
@@ -357,6 +368,9 @@ namespace Xna {
 		SurfaceFormat m_format{ SurfaceFormat::Color };
 		Xna::BufferUsage m_usage{ BufferUsage::WriteOnly };
 		std::array<std::vector<std::vector<uint8_t>>, 6> m_faceMipBuffers;
+
+		//Cache para sustentar o encerramento correto do dispositivo gráfico
+		std::shared_ptr<GraphicsDevice::Impl> m_deviceImpl;
 	};
 }
 
@@ -421,7 +435,9 @@ namespace Xna {
 
 		virtual void End() = 0;
 
-		GraphicsDevice* m_graphicsDevice = nullptr;
+		GraphicsDevice* m_graphicsDevice;
+		//Cache para sustentar o encerramento correto do dispositivo gráfico
+		std::shared_ptr<GraphicsDevice::Impl> m_deviceImpl;
 	};
 }
 

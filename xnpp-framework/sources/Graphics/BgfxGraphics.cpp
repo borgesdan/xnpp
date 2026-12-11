@@ -321,6 +321,8 @@ namespace Xna {
 			auto handle = std::get<bgfx::IndexBufferHandle>(m_handle);
 			if (bgfx::isValid(handle)) bgfx::destroy(handle);
 		}
+
+		m_deviceImpl = nullptr;
 	}
 
 	void BgfxIndexBufferImpl::Init() {
@@ -418,6 +420,8 @@ namespace Xna {
 			auto handle = std::get<bgfx::VertexBufferHandle>(m_handle);
 			if (bgfx::isValid(handle)) bgfx::destroy(handle);
 		}
+
+		m_deviceImpl = nullptr;
 	}
 
 	void BgfxVertexBufferImpl::Bind(uint8_t stream, uint32_t startVertex, uint32_t numVertices) const {
@@ -653,6 +657,8 @@ namespace Xna {
 		if (bgfx::isValid(m_handle)) {
 			bgfx::destroy(m_handle);
 		}
+
+		m_deviceImpl = nullptr;
 	}
 
 	void BgfxTexture2DImpl::Init() {
@@ -758,6 +764,8 @@ namespace Xna {
 		if (bgfx::isValid(m_handle)) {
 			bgfx::destroy(m_handle);
 		}
+
+		m_deviceImpl = nullptr;
 	}
 
 	void BgfxTexture3DImpl::Init() {
@@ -871,6 +879,8 @@ namespace Xna {
 		if (bgfx::isValid(m_handle)) {
 			bgfx::destroy(m_handle);
 		}
+
+		m_deviceImpl = nullptr;
 	}
 
 	void BgfxTextureCubeImpl::Init() {
@@ -1392,6 +1402,27 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 namespace Xna {
 	bgfx::VertexLayout SpriteVertex::ms_layout;
+
+	BgfxSpriteBatchImpl::~BgfxSpriteBatchImpl() {
+		// Evita crash caso o contexto bgfx já tenha sido encerrado
+		if (bgfx::getRendererType() == bgfx::RendererType::Noop) {
+			return;
+		}
+
+		if (bgfx::isValid(m_vb))
+			bgfx::destroy(m_vb);
+
+		if (bgfx::isValid(m_ib))
+			bgfx::destroy(m_ib);
+
+		if (bgfx::isValid(m_textureUniform))
+			bgfx::destroy(m_textureUniform);
+
+		if (bgfx::isValid(m_program))
+			bgfx::destroy(m_program);
+
+		m_deviceImpl = nullptr;
+	}
 
 	void BgfxSpriteBatchImpl::Init() {
 		SpriteVertex::init();

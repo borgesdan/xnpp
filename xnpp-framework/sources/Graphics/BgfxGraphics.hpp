@@ -709,24 +709,7 @@ namespace Xna {
 	};
 
 	struct BgfxSpriteBatchImpl final : SpriteBatch::Impl {
-		~BgfxSpriteBatchImpl() override {
-			// Evita crash caso o contexto bgfx já tenha sido encerrado
-			if (bgfx::getRendererType() == bgfx::RendererType::Noop) {
-				return;
-			}
-
-			if (bgfx::isValid(m_vb)) 
-				bgfx::destroy(m_vb);
-			
-			if (bgfx::isValid(m_ib)) 
-				bgfx::destroy(m_ib);
-
-			if (bgfx::isValid(m_textureUniform)) 
-				bgfx::destroy(m_textureUniform);
-
-			if (bgfx::isValid(m_program))
-				bgfx::destroy(m_program);
-		}
+		~BgfxSpriteBatchImpl() override;
 
 		void Init() override;
 

@@ -15,7 +15,7 @@ namespace Xna {
 		m_impl->m_indexCount = indexCount;
 		m_impl->m_usage = usage;
 		m_impl->m_isDynamic = isDynamic;
-		m_impl->m_graphicsDevice = &device;
+		m_impl->m_deviceImpl = device.GetSharedImpl();
 
 		m_impl->Init();
 	}
@@ -55,6 +55,7 @@ namespace Xna {
 		m_impl->m_usage = usage;
 		m_impl->m_isDynamic = isDynamic;
 		m_impl->m_vertexDeclaration = vertexDeclaration;
+		m_impl->m_deviceImpl = device.GetSharedImpl();
 		m_impl->Init();
 	}
 
@@ -156,13 +157,14 @@ namespace Xna {
 // TEXTURE2D													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	Texture2D::Texture2D(GraphicsDevice& /*device*/, size_t width, size_t height, bool mipMap, SurfaceFormat format, Xna::BufferUsage usage) {
+	Texture2D::Texture2D(GraphicsDevice& device, size_t width, size_t height, bool mipMap, SurfaceFormat format, Xna::BufferUsage usage) {
 		auto bgfxImpl = std::make_shared<BgfxTexture2DImpl>();
 		bgfxImpl->m_width = width;
 		bgfxImpl->m_height = height;
 		bgfxImpl->m_mipMap = mipMap;
 		bgfxImpl->m_format = format;
 		bgfxImpl->m_usage = usage;
+		bgfxImpl->m_deviceImpl = device.GetSharedImpl();
 		bgfxImpl->Init();
 
 		impl = std::move(bgfxImpl);
@@ -416,7 +418,7 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 namespace Xna {
 	Texture3D::Texture3D(
-		GraphicsDevice& /*graphicsDevice*/,
+		GraphicsDevice& device,
 		size_t width, size_t height, size_t depth,
 		bool mipMap, SurfaceFormat format, Xna::BufferUsage usage) {
 
@@ -427,6 +429,7 @@ namespace Xna {
 		bgfxImpl->m_mipMap = mipMap;
 		bgfxImpl->m_format = format;
 		bgfxImpl->m_usage = usage;
+		bgfxImpl->m_deviceImpl = device.GetSharedImpl();
 		bgfxImpl->Init();
 
 		m_impl = std::move(bgfxImpl);
@@ -486,7 +489,7 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 namespace Xna {
 	TextureCube::TextureCube(
-		GraphicsDevice& /*graphicsDevice*/,
+		GraphicsDevice& device,
 		size_t size,
 		bool mipMap,
 		SurfaceFormat format,
@@ -497,6 +500,7 @@ namespace Xna {
 		bgfxImpl->m_mipMap = mipMap;
 		bgfxImpl->m_format = format;
 		bgfxImpl->m_usage = usage;
+		bgfxImpl->m_deviceImpl = device.GetSharedImpl();
 		bgfxImpl->Init();
 
 		m_impl = std::move(bgfxImpl);
@@ -765,6 +769,7 @@ namespace Xna {
 	SpriteBatch::SpriteBatch(GraphicsDevice& device) {
 		m_impl = std::make_shared<BgfxSpriteBatchImpl>();
 		m_impl->m_graphicsDevice = &device;
+		m_impl->m_deviceImpl = device.GetSharedImpl();
 		m_impl->Init();
 	}
 
