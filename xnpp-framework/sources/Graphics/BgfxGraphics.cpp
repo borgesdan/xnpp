@@ -1337,16 +1337,21 @@ namespace Xna {
 
 		std::vector<EffectParameter> publicParams;
 		std::vector<std::shared_ptr<EffectParameter::Impl>> internalParams;
+		std::unordered_set<std::string> registeredNames;
 
 		for (uint16_t i = 0; i < totalUniforms; ++i) {
 			bgfx::UniformInfo info{};
 			bgfx::getUniformInfo(discoveredUniforms[i], info);
 
+			// Evita criar dois EffectParameters quando o mesmo uniform existe no VS e no FS
+			if (!registeredNames.insert(info.name).second) {
+				continue;
+			}
+
 			auto paramImpl = std::make_shared<BgfxEffectParameterImpl>();
 			paramImpl->m_name = info.name;
 			paramImpl->m_numElements = info.num;
 			paramImpl->m_bgfxType = info.type;
-			// Recria ou referencia o uniform handle para manter o tempo de vida vinculado ao EffectParameter
 			paramImpl->m_uniformHandle = bgfx::createUniform(info.name, info.type, info.num);
 
 			switch (info.type) {
