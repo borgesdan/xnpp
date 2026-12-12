@@ -1271,6 +1271,8 @@ namespace Xna {
 		}
 
 		// No bgfx, uniforms não-textura são enviados como Vec4 / Mat3 / Mat4 via setUniform
+		// bgfx::setUniform(Mat4) copia os 16 floats diretamente para o constant buffer column_major do shader, 
+		// fazendo a conversão row-major → column-major naturalmente sem precisar de Matrix::Transpose
 		if (!m_floatData.empty()) {
 			bgfx::setUniform(m_uniformHandle, m_floatData.data(), m_numElements);
 		}
@@ -1614,7 +1616,10 @@ namespace Xna {
 
 		bgfx::update(m_vb, 0, mem);
 
-		//Aplicar transformação
+		// Aplicar transformação
+		// bgfx::setTransform (usado aqui): Espera uma matriz transposta manualmente porque
+		// a própria API do bgfx aplica uma transposição interna
+		// antes de preencher o uniform built-in u_model.
 		Matrix transposed = Matrix::Transpose(m_transformMatrix);
 		bgfx::setTransform(&transposed.M11);
 
