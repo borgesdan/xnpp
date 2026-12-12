@@ -22,8 +22,6 @@ public:
 	void Initialize() override {
 		graphics.PreferredBackBufferWidth(1280);
 		graphics.PreferredBackBufferHeight(720);
-		graphics.ApplyChanges();
-
 		base::Initialize();
 	}
 
@@ -33,18 +31,24 @@ public:
 		spriteBatch = Xna::SpriteBatch(device);
 		blocks = Content()->Load<Texture2D>("blocks");
 
-		// 1. Inicializa o BasicEffect com iluminação padrão e textura
-		basicEffect = BasicEffect(device);
+		basicEffect.emplace(device);
 		basicEffect->TextureEnabled(true);
 		basicEffect->Texture(blocks);
+		basicEffect->VertexColorEnabled(true); // Ativa multiplicação pela cor do vértice
 		basicEffect->EnableDefaultLighting();
 
-		// Configura matrizes View e Projection
+		// Configuração da Neblina (Fog) com a mesma cor do Clear()
+		const Color fogColor = Color::CornflowerBlue();
+		basicEffect->FogEnabled(true);
+		basicEffect->FogColor(fogColor.ToVector3());
+		basicEffect->FogStart(3.0f);  // Começa a 3 unidades da câmera
+		basicEffect->FogEnd(10.0f);   // 100% coberto por neblina a 10 unidades
+
 		const float aspectRatio = device.Viewport().AspectRatio();
 		basicEffect->View(Matrix::CreateLookAt(
-			Vector3(0.0f, 1.5f, 4.0f), // Posição da câmera
-			Vector3::Zero(),           // Alvo (origem)
-			Vector3::Up()              // Vetor Up
+			Vector3(0.0f, 1.5f, 4.0f),
+			Vector3::Zero(),
+			Vector3::Up()
 		));
 		basicEffect->Projection(Matrix::CreatePerspectiveFieldOfView(
 			MathHelper::ToRadians(45.0f),
@@ -53,8 +57,7 @@ public:
 			100.0f
 		));
 
-		// 2. Cria geometria de um cubo (24 vértices para normais e UVs por face)
-		CreateCubeBuffers(device);
+		CreateColoredCubeBuffers(device);
 
 		base::LoadContent();
 	}
@@ -67,9 +70,19 @@ public:
 			Exit();
 		}
 
-		// Rotaciona o cubo continuamente para validar iluminação e profundidade
+		// Alterna recursos em tempo real para comparação visual
+		if (curState.IsKeyDown(Keys::F) && oldState.IsKeyUp(Keys::F)) {
+			basicEffect->FogEnabled(!basicEffect->FogEnabled());
+		}
+		if (curState.IsKeyDown(Keys::C) && oldState.IsKeyUp(Keys::C)) {
+			basicEffect->VertexColorEnabled(!basicEffect->VertexColorEnabled());
+		}
+		if (curState.IsKeyDown(Keys::T) && oldState.IsKeyUp(Keys::T)) {
+			basicEffect->TextureEnabled(!basicEffect->TextureEnabled());
+		}
+
 		const float dt = static_cast<float>(gameTime.ElapsedGameTime.TotalSeconds());
-		rotationAngle += dt;
+		totalTime += dt;
 
 		base::Update(gameTime);
 	}
@@ -78,16 +91,18 @@ public:
 		auto& device = *GraphicsDevice();
 		device.Clear(Color::CornflowerBlue());
 
-		// 3. Restaura estados 3D (SpriteBatch do frame anterior desativa o DepthBuffer)
 		device.BlendState(BlendState::Opaque());
 		device.DepthStencilState(DepthStencilState::Default());
 		device.RasterizerState(RasterizerState::CullCounterClockwise());
 
-		// Atualiza matriz World com rotação nos eixos Y e X
-		const Matrix world = Matrix::Multiply(
-			Matrix::CreateRotationY(rotationAngle),
-			Matrix::CreateRotationX(rotationAngle * 0.5f)
-		);
+		// Oscila o cubo no eixo Z entre +1.5 (perto/nítido) e -6.5 (longe/imerso na neblina)
+		const float zOffset = -2.5f + std::cos(totalTime * 1.2f) * 4.0f;
+
+		const Matrix world =
+			Matrix::CreateRotationY(totalTime) *
+			Matrix::CreateRotationX(totalTime * 0.5f) *
+			Matrix::CreateTranslation(0.0f, 0.0f, zOffset);
+
 		basicEffect->World(world);
 
 		device.SetVertexBuffer(vertexBuffer);
@@ -98,71 +113,65 @@ public:
 			device.DrawIndexedPrimitives(PrimitiveType::TriangleList, 0, 0, 24, 0, 12);
 		}
 
-		// 4. Renderização 2D por cima da cena 3D
-		/*spriteBatch.Begin();
-		spriteBatch.Draw(blocks, Vector2(0, 0), Color::White());
-		spriteBatch.End();*/
-
 		base::Draw(gameTime);
 	}
 
 private:
-	void CreateCubeBuffers(Xna::GraphicsDevice& device) {
-		// 6 faces * 4 vértices = 24 vértices (permite normais nítidas em cada face)
-		const std::array<VertexPositionNormalTexture, 24> vertices = { {
-				// Frente (+Z)
-				{ Vector3(-0.5f, -0.5f,  0.5f), Vector3::Backward(), Vector2(0.0f, 1.0f) },
-				{ Vector3(-0.5f,  0.5f,  0.5f), Vector3::Backward(), Vector2(0.0f, 0.0f) },
-				{ Vector3(0.5f,  0.5f,  0.5f), Vector3::Backward(), Vector2(1.0f, 0.0f) },
-				{ Vector3(0.5f, -0.5f,  0.5f), Vector3::Backward(), Vector2(1.0f, 1.0f) },
+	void CreateColoredCubeBuffers(Xna::GraphicsDevice& device) {
+		const std::array<VertexPositionColorNormalTexture, 24> vertices = { {
+				// Frente (+Z) - Vermelho
+				{ Vector3(-0.5f, -0.5f,  0.5f), Color::Red(),     Vector3::Backward(), Vector2(0.0f, 1.0f) },
+				{ Vector3(-0.5f,  0.5f,  0.5f), Color::Red(),     Vector3::Backward(), Vector2(0.0f, 0.0f) },
+				{ Vector3(0.5f,  0.5f,  0.5f), Color::Red(),     Vector3::Backward(), Vector2(1.0f, 0.0f) },
+				{ Vector3(0.5f, -0.5f,  0.5f), Color::Red(),     Vector3::Backward(), Vector2(1.0f, 1.0f) },
 
-				// Trás (-Z)
-				{ Vector3(0.5f, -0.5f, -0.5f), Vector3::Forward(),  Vector2(0.0f, 1.0f) },
-				{ Vector3(0.5f,  0.5f, -0.5f), Vector3::Forward(),  Vector2(0.0f, 0.0f) },
-				{ Vector3(-0.5f,  0.5f, -0.5f), Vector3::Forward(),  Vector2(1.0f, 0.0f) },
-				{ Vector3(-0.5f, -0.5f, -0.5f), Vector3::Forward(),  Vector2(1.0f, 1.0f) },
+				// Trás (-Z) - Verde
+				{ Vector3(0.5f, -0.5f, -0.5f), Color::Lime(),    Vector3::Forward(),  Vector2(0.0f, 1.0f) },
+				{ Vector3(0.5f,  0.5f, -0.5f), Color::Lime(),    Vector3::Forward(),  Vector2(0.0f, 0.0f) },
+				{ Vector3(-0.5f,  0.5f, -0.5f), Color::Lime(),    Vector3::Forward(),  Vector2(1.0f, 0.0f) },
+				{ Vector3(-0.5f, -0.5f, -0.5f), Color::Lime(),    Vector3::Forward(),  Vector2(1.0f, 1.0f) },
 
-				// Topo (+Y)
-				{ Vector3(-0.5f,  0.5f,  0.5f), Vector3::Up(),       Vector2(0.0f, 1.0f) },
-				{ Vector3(-0.5f,  0.5f, -0.5f), Vector3::Up(),       Vector2(0.0f, 0.0f) },
-				{ Vector3(0.5f,  0.5f, -0.5f), Vector3::Up(),       Vector2(1.0f, 0.0f) },
-				{ Vector3(0.5f,  0.5f,  0.5f), Vector3::Up(),       Vector2(1.0f, 1.0f) },
+				// Topo (+Y) - Azul
+				{ Vector3(-0.5f,  0.5f,  0.5f), Color::Blue(),    Vector3::Up(),       Vector2(0.0f, 1.0f) },
+				{ Vector3(-0.5f,  0.5f, -0.5f), Color::Blue(),    Vector3::Up(),       Vector2(0.0f, 0.0f) },
+				{ Vector3(0.5f,  0.5f, -0.5f), Color::Blue(),    Vector3::Up(),       Vector2(1.0f, 0.0f) },
+				{ Vector3(0.5f,  0.5f,  0.5f), Color::Blue(),    Vector3::Up(),       Vector2(1.0f, 1.0f) },
 
-				// Base (-Y)
-				{ Vector3(-0.5f, -0.5f, -0.5f), Vector3::Down(),     Vector2(0.0f, 1.0f) },
-				{ Vector3(-0.5f, -0.5f,  0.5f), Vector3::Down(),     Vector2(0.0f, 0.0f) },
-				{ Vector3(0.5f, -0.5f,  0.5f), Vector3::Down(),     Vector2(1.0f, 0.0f) },
-				{ Vector3(0.5f, -0.5f, -0.5f), Vector3::Down(),     Vector2(1.0f, 1.0f) },
+				// Base (-Y) - Amarelo
+				{ Vector3(-0.5f, -0.5f, -0.5f), Color::Yellow(),  Vector3::Down(),     Vector2(0.0f, 1.0f) },
+				{ Vector3(-0.5f, -0.5f,  0.5f), Color::Yellow(),  Vector3::Down(),     Vector2(0.0f, 0.0f) },
+				{ Vector3(0.5f, -0.5f,  0.5f), Color::Yellow(),  Vector3::Down(),     Vector2(1.0f, 0.0f) },
+				{ Vector3(0.5f, -0.5f, -0.5f), Color::Yellow(),  Vector3::Down(),     Vector2(1.0f, 1.0f) },
 
-				// Esquerda (-X)
-				{ Vector3(-0.5f, -0.5f, -0.5f), Vector3::Left(),     Vector2(0.0f, 1.0f) },
-				{ Vector3(-0.5f,  0.5f, -0.5f), Vector3::Left(),     Vector2(0.0f, 0.0f) },
-				{ Vector3(-0.5f,  0.5f,  0.5f), Vector3::Left(),     Vector2(1.0f, 0.0f) },
-				{ Vector3(-0.5f, -0.5f,  0.5f), Vector3::Left(),     Vector2(1.0f, 1.0f) },
+				// Esquerda (-X) - Ciano
+				{ Vector3(-0.5f, -0.5f, -0.5f), Color::Cyan(),    Vector3::Left(),     Vector2(0.0f, 1.0f) },
+				{ Vector3(-0.5f,  0.5f, -0.5f), Color::Cyan(),    Vector3::Left(),     Vector2(0.0f, 0.0f) },
+				{ Vector3(-0.5f,  0.5f,  0.5f), Color::Cyan(),    Vector3::Left(),     Vector2(1.0f, 0.0f) },
+				{ Vector3(-0.5f, -0.5f,  0.5f), Color::Cyan(),    Vector3::Left(),     Vector2(1.0f, 1.0f) },
 
-				// Direita (+X)
-				{ Vector3(0.5f, -0.5f,  0.5f), Vector3::Right(),    Vector2(0.0f, 1.0f) },
-				{ Vector3(0.5f,  0.5f,  0.5f), Vector3::Right(),    Vector2(0.0f, 0.0f) },
-				{ Vector3(0.5f,  0.5f, -0.5f), Vector3::Right(),    Vector2(1.0f, 0.0f) },
-				{ Vector3(0.5f, -0.5f, -0.5f), Vector3::Right(),    Vector2(1.0f, 1.0f) },
+				// Direita (+X) - Magenta
+				{ Vector3(0.5f, -0.5f,  0.5f), Color::Magenta(), Vector3::Right(),    Vector2(0.0f, 1.0f) },
+				{ Vector3(0.5f,  0.5f,  0.5f), Color::Magenta(), Vector3::Right(),    Vector2(0.0f, 0.0f) },
+				{ Vector3(0.5f,  0.5f, -0.5f), Color::Magenta(), Vector3::Right(),    Vector2(1.0f, 0.0f) },
+				{ Vector3(0.5f, -0.5f, -0.5f), Color::Magenta(), Vector3::Right(),    Vector2(1.0f, 1.0f) },
 			} };
 
 		const std::array<uint16_t, 36> indices = { {
-			 0,  1,  2,   0,  2,  3, // Frente
-			 4,  5,  6,   4,  6,  7, // Trás
-			 8,  9, 10,   8, 10, 11, // Topo
-			12, 13, 14,  12, 14, 15, // Base
-			16, 17, 18,  16, 18, 19, // Esquerda
-			20, 21, 22,  20, 22, 23  // Direita
+			 0,  1,  2,   0,  2,  3,
+			 4,  5,  6,   4,  6,  7,
+			 8,  9, 10,   8, 10, 11,
+			12, 13, 14,  12, 14, 15,
+			16, 17, 18,  16, 18, 19,
+			20, 21, 22,  20, 22, 23
 		} };
 
 		vertexBuffer = VertexBuffer(
 			device,
-			VertexPositionNormalTexture::VertexDeclaration, // Sem ()
+			VertexPositionColorNormalTexture::VertexDeclaration,
 			vertices.size(),
 			BufferUsage::WriteOnly
 		);
-		vertexBuffer.SetData<VertexPositionNormalTexture>(vertices);
+		vertexBuffer.SetData<VertexPositionColorNormalTexture>(vertices);
 
 		indexBuffer = IndexBuffer(
 			device,
@@ -184,7 +193,7 @@ private:
 	std::optional<BasicEffect> basicEffect{};
 	VertexBuffer vertexBuffer{ nullptr };
 	IndexBuffer indexBuffer{ nullptr };
-	float rotationAngle{ 0.0f };
+	float totalTime{ 0.0f };
 };
 
 int main()

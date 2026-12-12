@@ -643,7 +643,7 @@ namespace Xna {
 		SamplerStateCollection() = default;
 		SamplerStateCollection(size_t maxSamplers) : Collection(maxSamplers) {}
 
-		~SamplerStateCollection() override = default;		
+		~SamplerStateCollection() override = default;
 	};
 }
 
@@ -704,8 +704,8 @@ namespace Xna {
 		size_t IndexCount() const;
 
 		template<typename T>
-		void SetData(std::span<const T> data) { 
-			SetData(0, data, 0, data.size()); 
+		void SetData(std::span<const T> data) {
+			SetData(0, data, 0, data.size());
 		}
 
 		template<typename T>
@@ -1049,6 +1049,35 @@ namespace Xna {
 
 	static_assert(sizeof(VertexPositionTexture) == 20, "VertexPositionTexture deve ter exatamente 20 bytes (sem padding).");
 
+	struct VertexPositionColorNormalTexture {
+		Vector3 Position;
+		Color Color;
+		Vector3 Normal;
+		Vector2 TextureCoordinate;
+
+		static const Xna::VertexDeclaration& GetVertexDeclaration() {
+			static const Xna::VertexDeclaration declaration({
+					VertexElement(offsetof(VertexPositionColorNormalTexture, Position), VertexElementFormat::Vector3, VertexElementUsage::Position, 0),
+					VertexElement(offsetof(VertexPositionColorNormalTexture, Color), VertexElementFormat::Color, VertexElementUsage::Color, 0),
+					VertexElement(offsetof(VertexPositionColorNormalTexture, Normal), VertexElementFormat::Vector3, VertexElementUsage::Normal, 0),
+					VertexElement(offsetof(VertexPositionColorNormalTexture, TextureCoordinate), VertexElementFormat::Vector2, VertexElementUsage::TextureCoordinate, 0)
+				});
+			return declaration;
+		}
+
+		static inline const Xna::VertexDeclaration VertexDeclaration = GetVertexDeclaration();
+
+		constexpr VertexPositionColorNormalTexture() noexcept = default;
+
+		constexpr VertexPositionColorNormalTexture(
+			Vector3 const& position, Xna::Color const& color, Vector3 normal, Vector2 texCoordinate) noexcept
+			: Position(position), Color(color), Normal(normal), TextureCoordinate(texCoordinate) {}
+
+		constexpr bool operator==(const VertexPositionColorNormalTexture& other) const noexcept = default;
+	};
+
+	static_assert(sizeof(VertexPositionColorNormalTexture) == 36, "VertexPositionColorNormalTexture deve ter exatamente 36 bytes (sem padding).");
+
 	//Represents a list of 3D vertices to be streamed to the graphics device.
 	class XNPP_API VertexBuffer {
 	public:
@@ -1182,7 +1211,7 @@ namespace Xna {
 
 	//Manipulates a collection of DisplayMode structures. 
 	struct DisplayModeCollection : public Collection<DisplayMode> {
-		~DisplayModeCollection() override = default;		
+		~DisplayModeCollection() override = default;
 	};
 }
 
@@ -1290,7 +1319,7 @@ namespace Xna {
 		//Gets or sets the maximum rate at which the swap chain's back buffers can be presented to the front buffer.
 		Xna::PresentationInterval PresentationInterval{ Xna::PresentationInterval::Default };
 		//Gets or sets the depth stencil data format.
-		DepthFormat DepthStencilFormat{ DepthFormat::None };		
+		DepthFormat DepthStencilFormat{ DepthFormat::None };
 
 		constexpr bool operator==(const PresentationParameters& other) const noexcept = default;
 	};
@@ -2186,7 +2215,7 @@ namespace Xna {
 		//The event that occurs when a graphics device is created.
 		virtual IEvent<EventArgs>& DeviceCreated() = 0;
 		//The event that occurs when a graphics device is reset.
-		virtual IEvent<EventArgs>& DeviceReset() = 0;		
+		virtual IEvent<EventArgs>& DeviceReset() = 0;
 	};
 }
 
@@ -2229,13 +2258,13 @@ namespace Xna {
 	//Performs primitive-based rendering, creates resources, handles system-level variables, and creates shaders.
 	class XNPP_API GraphicsDevice final {
 	public:
-		GraphicsDevice() = default;		
+		GraphicsDevice() = default;
 
 		void Dispose() {
 			m_impl = nullptr;
 		}
 
-		bool IsDisposed() const {			
+		bool IsDisposed() const {
 			return m_impl == nullptr;
 		}
 
@@ -2336,7 +2365,7 @@ namespace Xna {
 			int32_t vertexOffset,
 			int32_t primitiveCount) {
 			DrawUserPrimitives(primitiveType, vertexData, vertexOffset, primitiveCount, T::GetVertexDeclaration());
-		}	
+		}
 
 		// Draws primitives com VertexDeclaration explícita.
 		template <typename T>
@@ -2398,7 +2427,7 @@ namespace Xna {
 				primitiveCount,
 				vertexDeclaration);
 		}
-		
+
 
 		//Gets the contents of the back buffer.
 		//Usar template<T> ou Color?
@@ -2436,7 +2465,7 @@ namespace Xna {
 		const Impl* GetImpl() const noexcept { return m_impl.get(); }
 
 		const std::shared_ptr<Impl> GetSharedImpl() const noexcept { return m_impl; }
-private:
+	private:
 		void InternalDrawUserPrimitives(
 			PrimitiveType primitiveType,
 			const void* vertexData,
@@ -2568,7 +2597,7 @@ namespace Xna {
 
 		Vector3 FogColor() const noexcept { return m_fogColor; }
 		void FogColor(Vector3 const& value) noexcept;
-	
+
 	private:
 		void BindOnApply();
 
@@ -2615,6 +2644,6 @@ namespace Xna {
 		bool m_fogEnabled{ false };
 		float m_fogStart{ 0.0f };
 		float m_fogEnd{ 1.0f };
-		Vector3 m_fogColor{ Vector3::Zero() };		
+		Vector3 m_fogColor{ Vector3::Zero() };
 	};
 }
