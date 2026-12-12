@@ -930,9 +930,8 @@ namespace Xna {
 	}
 
 	void EffectParameter::SetValue(Matrix const& value) {
-		const Matrix t = Matrix::Transpose(value);
 		m_impl->m_floatData.resize(16);
-		std::memcpy(m_impl->m_floatData.data(), &t.M11, 16 * sizeof(float));
+		std::memcpy(m_impl->m_floatData.data(), &value.M11, 16 * sizeof(float));
 		m_impl->m_dirty = true;
 	}
 

@@ -1978,7 +1978,6 @@ namespace Xna {
 			return matrix1;
 		}
 
-		// Calculates the determinant of the matrix.
 		[[nodiscard]] constexpr float Determinant() const noexcept {
 			const auto num1 = (M33 * M44 - M34 * M43);
 			const auto num2 = (M32 * M44 - M34 * M42);
@@ -1987,10 +1986,10 @@ namespace Xna {
 			const auto num5 = (M31 * M43 - M33 * M41);
 			const auto num6 = (M31 * M42 - M32 * M41);
 			return
-				(M11 * (M22 * num1 - M23 * num2 + M24 * num3) - M12
-					* (M21 * num1 - M23 * num4 + M24 * num5) + M13
-					* (M21 * num2 - M22 * num4 + M24 * num6) - M14
-					* (M21 * num3 - M22 * num5 + M23 * num6));
+				M11 * (M22 * num1 - M23 * num2 + M24 * num3) -
+				M12 * (M21 * num1 - M23 * num4 + M24 * num5) +
+				M13 * (M21 * num2 - M22 * num4 + M24 * num6) -
+				M14 * (M21 * num3 - M22 * num5 + M23 * num6);
 		}
 
 		// Calculates the inverse of a matrix.

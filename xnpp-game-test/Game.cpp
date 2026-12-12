@@ -12,7 +12,7 @@ class Game1 : public Xna::Game {
 	using base = Xna::Game;
 public:
 	Game1() : Xna::Game(), graphics(this) {
-		Content()->RootDirectory("Content");		
+		Content()->RootDirectory("Content");
 	}
 
 	void BeginRun() override {
@@ -84,7 +84,10 @@ public:
 		device.RasterizerState(RasterizerState::CullCounterClockwise());
 
 		// Atualiza matriz World com rotação nos eixos Y e X
-		const Matrix world = Matrix::CreateRotationY(rotationAngle) * Matrix::CreateRotationX(rotationAngle * 0.5f);
+		const Matrix world = Matrix::Multiply(
+			Matrix::CreateRotationY(rotationAngle),
+			Matrix::CreateRotationX(rotationAngle * 0.5f)
+		);
 		basicEffect->World(world);
 
 		device.SetVertexBuffer(vertexBuffer);
@@ -93,7 +96,7 @@ public:
 		for (auto& pass : basicEffect->CurrentTechnique().Passes()) {
 			pass.Apply();
 			device.DrawIndexedPrimitives(PrimitiveType::TriangleList, 0, 0, 24, 0, 12);
-		}		
+		}
 
 		// 4. Renderização 2D por cima da cena 3D
 		/*spriteBatch.Begin();
