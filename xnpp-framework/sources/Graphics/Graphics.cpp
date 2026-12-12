@@ -1187,14 +1187,142 @@ namespace Xna {
 	}
 }
 
+//////////////////////////////////////////////////////////////////
+// BASIC EFFECT													//
+//////////////////////////////////////////////////////////////////
 namespace Xna {
+	// Graphics.cpp:
+	void BasicEffect::BindOnApply() {
+		if (m_impl) {
+			m_impl->m_onApply = [this]() { OnApply(); };
+		}
+	}
+
 	BasicEffect::BasicEffect(GraphicsDevice& graphicsDevice)
 		: Effect(graphicsDevice, GetPlatformShaderByte("engine/shaders", "vs_basic_effect"), GetPlatformShaderByte("engine/shaders", "fs_basic_effect")) {
-		// Configuração padrão da luz 0 no XNA
 		m_light0.Enabled(true);
 		m_light0.Direction(Vector3(0.0f, -1.0f, 0.0f));
 		m_light0.DiffuseColor(Vector3::One());
 		m_light0.SpecularColor(Vector3::Zero());
+		BindOnApply();
+	}
+
+	BasicEffect::BasicEffect(const BasicEffect& other)
+		: Effect(other),
+		m_dirtyFlags(other.m_dirtyFlags),
+		m_world(other.m_world),
+		m_view(other.m_view),
+		m_projection(other.m_projection),
+		m_worldView(other.m_worldView),
+		m_diffuseColor(other.m_diffuseColor),
+		m_emissiveColor(other.m_emissiveColor),
+		m_specularColor(other.m_specularColor),
+		m_specularPower(other.m_specularPower),
+		m_alpha(other.m_alpha),
+		m_vertexColorEnabled(other.m_vertexColorEnabled),
+		m_textureEnabled(other.m_textureEnabled),
+		m_texture(other.m_texture),
+		m_lightingEnabled(other.m_lightingEnabled),
+		m_preferPerPixelLighting(other.m_preferPerPixelLighting),
+		m_ambientLightColor(other.m_ambientLightColor),
+		m_light0(other.m_light0),
+		m_light1(other.m_light1),
+		m_light2(other.m_light2),
+		m_fogEnabled(other.m_fogEnabled),
+		m_fogStart(other.m_fogStart),
+		m_fogEnd(other.m_fogEnd),
+		m_fogColor(other.m_fogColor) {
+		BindOnApply();
+	}
+
+	BasicEffect::BasicEffect(BasicEffect&& other) noexcept
+		: Effect(std::move(other)),
+		m_dirtyFlags(other.m_dirtyFlags),
+		m_world(other.m_world),
+		m_view(other.m_view),
+		m_projection(other.m_projection),
+		m_worldView(other.m_worldView),
+		m_diffuseColor(other.m_diffuseColor),
+		m_emissiveColor(other.m_emissiveColor),
+		m_specularColor(other.m_specularColor),
+		m_specularPower(other.m_specularPower),
+		m_alpha(other.m_alpha),
+		m_vertexColorEnabled(other.m_vertexColorEnabled),
+		m_textureEnabled(other.m_textureEnabled),
+		m_texture(std::move(other.m_texture)),
+		m_lightingEnabled(other.m_lightingEnabled),
+		m_preferPerPixelLighting(other.m_preferPerPixelLighting),
+		m_ambientLightColor(other.m_ambientLightColor),
+		m_light0(other.m_light0),
+		m_light1(other.m_light1),
+		m_light2(other.m_light2),
+		m_fogEnabled(other.m_fogEnabled),
+		m_fogStart(other.m_fogStart),
+		m_fogEnd(other.m_fogEnd),
+		m_fogColor(other.m_fogColor) {
+		BindOnApply();
+	}
+
+	BasicEffect& BasicEffect::operator=(const BasicEffect& other) {
+		if (this != &other) {
+			Effect::operator=(other);
+			m_dirtyFlags = other.m_dirtyFlags;
+			m_world = other.m_world;
+			m_view = other.m_view;
+			m_projection = other.m_projection;
+			m_worldView = other.m_worldView;
+			m_diffuseColor = other.m_diffuseColor;
+			m_emissiveColor = other.m_emissiveColor;
+			m_specularColor = other.m_specularColor;
+			m_specularPower = other.m_specularPower;
+			m_alpha = other.m_alpha;
+			m_vertexColorEnabled = other.m_vertexColorEnabled;
+			m_textureEnabled = other.m_textureEnabled;
+			m_texture = other.m_texture;
+			m_lightingEnabled = other.m_lightingEnabled;
+			m_preferPerPixelLighting = other.m_preferPerPixelLighting;
+			m_ambientLightColor = other.m_ambientLightColor;
+			m_light0 = other.m_light0;
+			m_light1 = other.m_light1;
+			m_light2 = other.m_light2;
+			m_fogEnabled = other.m_fogEnabled;
+			m_fogStart = other.m_fogStart;
+			m_fogEnd = other.m_fogEnd;
+			m_fogColor = other.m_fogColor;
+			BindOnApply();
+		}
+		return *this;
+	}
+
+	BasicEffect& BasicEffect::operator=(BasicEffect&& other) noexcept {
+		if (this != &other) {
+			Effect::operator=(std::move(other));
+			m_dirtyFlags = other.m_dirtyFlags;
+			m_world = other.m_world;
+			m_view = other.m_view;
+			m_projection = other.m_projection;
+			m_worldView = other.m_worldView;
+			m_diffuseColor = other.m_diffuseColor;
+			m_emissiveColor = other.m_emissiveColor;
+			m_specularColor = other.m_specularColor;
+			m_specularPower = other.m_specularPower;
+			m_alpha = other.m_alpha;
+			m_vertexColorEnabled = other.m_vertexColorEnabled;
+			m_textureEnabled = other.m_textureEnabled;
+			m_texture = std::move(other.m_texture);
+			m_lightingEnabled = other.m_lightingEnabled;
+			m_preferPerPixelLighting = other.m_preferPerPixelLighting;
+			m_ambientLightColor = other.m_ambientLightColor;
+			m_light0 = other.m_light0;
+			m_light1 = other.m_light1;
+			m_light2 = other.m_light2;
+			m_fogEnabled = other.m_fogEnabled;
+			m_fogStart = other.m_fogStart;
+			m_fogEnd = other.m_fogEnd;
+			m_fogColor = other.m_fogColor;
+			BindOnApply();
+		}
+		return *this;
 	}
 
 	void BasicEffect::World(Matrix const& value) noexcept {

@@ -470,6 +470,7 @@ namespace Xna {
 
 		std::string m_name{ "Pass0" };
 		GraphicsDevice* m_graphicsDevice{ nullptr };
+		std::weak_ptr<Effect::Impl> m_effectImpl;
 		std::vector<std::shared_ptr<EffectParameter::Impl>> m_parameters;
 	};
 
@@ -478,13 +479,14 @@ namespace Xna {
 		EffectPassCollection m_passes;
 	};
 
-	struct Effect::Impl {
+	struct Effect::Impl : std::enable_shared_from_this<Effect::Impl> {
 		virtual ~Impl() = default;
 
 		GraphicsDevice* m_graphicsDevice{ nullptr };
 		EffectParameterCollection m_parameters;
 		EffectTechniqueCollection m_techniques;
 		EffectTechnique m_currentTechnique;
+		std::function<void()> m_onApply;
 	};
 
 	// Adicione em GraphicsDevice::Impl:

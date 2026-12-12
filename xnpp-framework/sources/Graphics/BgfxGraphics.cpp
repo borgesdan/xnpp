@@ -1295,6 +1295,14 @@ namespace Xna {
 		XNPP_CORE_ASSERT(m_graphicsDevice != nullptr, "GraphicsDevice nulo no EffectPass.");
 		XNPP_CORE_ASSERT(bgfx::isValid(m_programHandle), "ProgramHandle invalido no EffectPass.");
 
+		// 1. Atualiza os uniforms derivados (ex: BasicEffect::OnApply) antes de enviá-los à GPU
+		if (auto effectImpl = m_effectImpl.lock()) {
+			if (effectImpl->m_onApply) {
+				effectImpl->m_onApply();
+			}
+		}
+
+		// 2. Faz upload dos uniforms e texturas para o bgfx
 		uint8_t textureStage = 0;
 		for (auto& param : m_parameters) {
 			param->Apply(textureStage);
@@ -1384,6 +1392,7 @@ namespace Xna {
 		auto passImpl = std::make_shared<BgfxEffectPassImpl>();
 		passImpl->m_name = "Pass0";
 		passImpl->m_graphicsDevice = m_graphicsDevice;
+		passImpl->m_effectImpl = shared_from_this();
 		passImpl->m_programHandle = m_programHandle;
 		passImpl->m_parameters = std::move(internalParams);
 

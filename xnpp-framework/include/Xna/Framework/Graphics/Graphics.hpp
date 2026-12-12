@@ -2493,6 +2493,10 @@ namespace Xna {
 	class XNPP_API BasicEffect : public Effect {
 	public:
 		explicit BasicEffect(GraphicsDevice& graphicsDevice);
+		BasicEffect(const BasicEffect& other);
+		BasicEffect(BasicEffect&& other) noexcept;
+		BasicEffect& operator=(const BasicEffect& other);
+		BasicEffect& operator=(BasicEffect&& other) noexcept;
 		~BasicEffect() override = default;
 
 		// --- Matrizes (IEffectMatrices) ---
@@ -2564,6 +2568,9 @@ namespace Xna {
 
 		Vector3 FogColor() const noexcept { return m_fogColor; }
 		void FogColor(Vector3 const& value) noexcept;
+	
+	private:
+		void BindOnApply();
 
 	protected:
 		void OnApply() override;
