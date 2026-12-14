@@ -49,9 +49,7 @@ namespace Xna {
 	class XNPP_API GraphicsDeviceManager : public IGraphicsDeviceManager, public IGraphicsDeviceService {
 	public:
 		//Creates a new GraphicsDeviceManager and registers it to handle the configuration and management of the graphics device for the specified Game.
-		GraphicsDeviceManager(Game* game) : game(game) {
-			eventTokens.fill(EVENT_INVALID_TOKEN_ID);
-		}
+		GraphicsDeviceManager(Game* game) : game(game) {}
 
 		~GraphicsDeviceManager() override;
 

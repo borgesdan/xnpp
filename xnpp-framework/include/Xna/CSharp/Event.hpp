@@ -7,6 +7,7 @@
 #include <type_traits>
 
 namespace Xna {
+    static constexpr int EVENT_INVALID_TOKEN_ID = 0;
 
     struct EventArgs {
         static const EventArgs& Empty() noexcept {
@@ -56,7 +57,8 @@ namespace Xna {
 
         Event() = default;
 
-        // Prevent copying to avoid concurrency issues with std::mutex
+        // std::mutex não é copiável
+        // Bloqueamos explicitamente para documentação.
         Event(const Event&) = delete;
         Event& operator=(const Event&) = delete;
 
@@ -83,7 +85,7 @@ namespace Xna {
         int Add(const Handler& handler) override {
             std::lock_guard<std::mutex> lock(m_mutex);
 
-            int id = m_nextId++;
+            int id = ++m_nextId;
             m_handlers.push_back({ id, handler });
 
             return id;
@@ -91,7 +93,7 @@ namespace Xna {
 
         // Removes a handler based on the token
         void Remove(int token) override {
-            if (token < 0)
+            if (token <= EVENT_INVALID_TOKEN_ID)
                 return;
 
             std::lock_guard<std::mutex> lock(m_mutex);
@@ -134,9 +136,7 @@ namespace Xna {
         };
 
         std::vector<RegisteredHandler> m_handlers;
-        int m_nextId{ 0 };
+        int m_nextId{ EVENT_INVALID_TOKEN_ID };
         mutable std::mutex m_mutex; // 'mutable' allows for locks within const functions, if necessary
-    };
-
-    static constexpr int EVENT_INVALID_TOKEN_ID = -1;
+    };    
 }

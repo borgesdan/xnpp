@@ -295,9 +295,6 @@ namespace Xna {
 	}
 
 	bool GraphicsDeviceManager::EnsureDevicePlatform() const {
-		if (isReallyFullScreen)
-			return false;
-
 		return true;
 	}
 
