@@ -16,7 +16,7 @@ namespace Xna {
 	}
 
 	void Keyboard::Shutdown() {
-		s_instance.release();
+		s_instance = nullptr;
 	}
 
 	Keyboard::Keyboard() {
@@ -43,7 +43,7 @@ namespace Xna {
 	}
 
 	void Mouse::Shutdown() {
-		s_instance.release();
+		s_instance = nullptr;
 	}
 
 	void Mouse::Initialize() {
@@ -75,7 +75,7 @@ namespace Xna {
 	}
 
 	void GamePad::Shutdown() {
-		s_instance.release();
+		s_instance = nullptr;
 	}
 
 	void GamePad::Initialize() {
