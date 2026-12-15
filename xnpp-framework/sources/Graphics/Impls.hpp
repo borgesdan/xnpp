@@ -557,3 +557,48 @@ namespace Xna {
 		IndexBuffer m_currentIndexBuffer{};
 	};
 }
+
+//////////////////////////////////////////////////////////////////
+// MODEL		                                                //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct ModelBone::Impl {
+		std::string m_name;
+		int32_t m_index{ 0 };
+		Matrix m_transform{ Matrix::Identity() };
+		std::weak_ptr<ModelBone::Impl> m_parent;
+		std::vector<ModelBone> m_children;
+	};
+
+	struct ModelMeshPart::Impl {
+		GraphicsDevice* m_graphicsDevice{ nullptr };
+		int32_t m_vertexOffset{ 0 };
+		int32_t m_numVertices{ 0 };
+		int32_t m_startIndex{ 0 };
+		int32_t m_primitiveCount{ 0 };
+		Xna::VertexBuffer m_vertexBuffer{ nullptr };
+		Xna::IndexBuffer m_indexBuffer{ nullptr };
+		Xna::Effect m_effect{ nullptr };
+		std::any m_tag;
+	};
+
+	struct ModelMesh::Impl {
+		GraphicsDevice* m_graphicsDevice{ nullptr };
+		std::string m_name;
+		ModelBone m_parentBone;
+		Xna::BoundingSphere m_boundingSphere{};
+		ModelMeshPartCollection m_meshParts;
+		ModelEffectCollection m_effects;
+		std::any m_tag;
+
+		void RebuildEffectsList();
+	};
+
+	struct Model::Impl {
+		GraphicsDevice* m_graphicsDevice{ nullptr };
+		ModelBone m_root;
+		ModelBoneCollection m_bones;
+		ModelMeshCollection m_meshes;
+		std::any m_tag;
+	};
+}

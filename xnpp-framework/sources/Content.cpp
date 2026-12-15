@@ -1,4 +1,4 @@
-#include "BasicReaders.hpp"
+#include "DefaultReaders.hpp"
 #include "MaAudioEngine.hpp"
 #include "pch.hpp"
 #include "TitleContainer.hpp"
@@ -8,6 +8,7 @@
 #include <Xna/Internal/App.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
 #include <Xna/Framework/Graphics/Graphics.hpp>
+#include "Graphics/Impls.hpp"
 
 //////////////////////////////////////////////////////////////////
 // CONTENT MANAGER												//
@@ -213,6 +214,14 @@ namespace Xna {
 		return quaternion;
 	}
 
+	BoundingSphere ContentReader::ReadBoundingSphere() {
+		BoundingSphere sphere;
+		sphere.Center = ReadSingle();
+		sphere.Radius = ReadSingle();
+
+		return sphere;
+	}
+
 	std::filesystem::path ContentReader::GetPathToReference(std::filesystem::path const& referenceName) const {
 		// 1. Criamos um objeto path a partir da string assetName
 		std::filesystem::path pAsset(assetName);
@@ -242,7 +251,6 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 // CONTENT TYPE READER MANAGER									//
 //////////////////////////////////////////////////////////////////
-
 namespace Xna {
 	std::vector<ContentTypeReader*> ContentTypeReaderManager::ReadTypeManifest(size_t typeCount, ContentReader* contentReader)
 	{
@@ -379,6 +387,17 @@ namespace Xna {
 // DEFAULT CONTENT READERS										//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
+	namespace {
+		static GraphicsDevice* GetGraphicsDeviceFromService(ContentReader& input) {
+			auto iGraphicsDevice = input.ContentManager()->ServiceProvider()->GetService<IGraphicsDeviceService>();
+			auto graphicsDevice = iGraphicsDevice->GraphicsDevice();
+
+			XNPP_CORE_ASSERT(graphicsDevice, "Graphics device is null.");
+
+			return graphicsDevice;
+		}		
+	}
+
 	BoundingBox BoundingBoxReader::Read(ContentReader& input, BoundingBox& existingInstance) {
 		BoundingBox boundingBox;
 		boundingBox.Min = input.ReadVector3();
@@ -472,10 +491,7 @@ namespace Xna {
 		const auto height = input.ReadInt32();
 		const auto num1 = input.ReadInt32();
 
-		auto iGraphicsDevice = input.ContentManager()->ServiceProvider()->GetService<IGraphicsDeviceService>();
-		auto graphicsDevice = iGraphicsDevice->GraphicsDevice();
-		
-		XNPP_CORE_ASSERT(graphicsDevice, "Graphics device is null.");
+		auto graphicsDevice = GetGraphicsDeviceFromService(input);
 
 		auto texture2D = Texture2D(*graphicsDevice, width, height, num1 > 1, format);
 
@@ -511,5 +527,5 @@ namespace Xna {
 			chars[i] = static_cast<char32_t>(charMap[i]);
 
 		return SpriteFont(texture, glyphs, cropping, chars, lineSpacing, spacing, kerning, defaultCharacter);
-	}
+	}	
 }

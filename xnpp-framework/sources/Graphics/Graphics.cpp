@@ -1550,3 +1550,169 @@ namespace Xna {
 		}
 	}
 }
+
+//////////////////////////////////////////////////////////////////
+// MODEL		                                                //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	// =========================================================================
+	// MODEL BONE
+	// =========================================================================
+	const std::string& ModelBone::Name() const { return m_impl->m_name; }
+	int32_t ModelBone::Index() const noexcept { return m_impl->m_index; }
+	const Matrix& ModelBone::Transform() const noexcept { return m_impl->m_transform; }
+	void ModelBone::Transform(Matrix const& value) noexcept { m_impl->m_transform = value; }
+
+	ModelBone ModelBone::Parent() const noexcept {
+		return ModelBone(m_impl->m_parent.lock());
+	}
+
+	const std::vector<ModelBone>& ModelBone::Children() const noexcept {
+		return m_impl->m_children;
+	}
+
+	// =========================================================================
+	// MODEL MESH PART
+	// =========================================================================
+	int32_t ModelMeshPart::VertexOffset() const noexcept { return m_impl->m_vertexOffset; }
+	int32_t ModelMeshPart::NumVertices() const noexcept { return m_impl->m_numVertices; }
+	int32_t ModelMeshPart::StartIndex() const noexcept { return m_impl->m_startIndex; }
+	int32_t ModelMeshPart::PrimitiveCount() const noexcept { return m_impl->m_primitiveCount; }
+	const VertexBuffer& ModelMeshPart::VertexBuffer() const noexcept { return m_impl->m_vertexBuffer; }
+	const IndexBuffer& ModelMeshPart::IndexBuffer() const noexcept { return m_impl->m_indexBuffer; }
+	const Effect& ModelMeshPart::Effect() const noexcept { return m_impl->m_effect; }
+	std::any& ModelMeshPart::Tag() noexcept { return m_impl->m_tag; }
+	const std::any& ModelMeshPart::Tag() const noexcept { return m_impl->m_tag; }
+
+	void ModelMeshPart::Effect(Xna::Effect const& effect) {
+		m_impl->m_effect = effect;
+	}
+
+	// =========================================================================
+	// MODEL MESH
+	// =========================================================================
+	void ModelMesh::Impl::RebuildEffectsList() {
+		m_effects.clear();
+		for (const auto& part : m_meshParts) {
+			const auto& eff = part.Effect();
+			if (!eff.GetImpl()) continue;
+
+			const bool alreadyAdded = std::any_of(m_effects.begin(), m_effects.end(),
+				[&](const Xna::Effect& existing) { return existing.GetImpl() == eff.GetImpl(); });
+
+			if (!alreadyAdded) {
+				m_effects.push_back(eff);
+			}
+		}
+	}
+
+	const std::string& ModelMesh::Name() const { return m_impl->m_name; }
+	ModelBone ModelMesh::ParentBone() const noexcept { return m_impl->m_parentBone; }
+	const BoundingSphere& ModelMesh::BoundingSphere() const noexcept { return m_impl->m_boundingSphere; }
+	const ModelMeshPartCollection& ModelMesh::MeshParts() const noexcept { return m_impl->m_meshParts; }
+	const ModelEffectCollection& ModelMesh::Effects() const noexcept { return m_impl->m_effects; }
+	std::any& ModelMesh::Tag() noexcept { return m_impl->m_tag; }
+	const std::any& ModelMesh::Tag() const noexcept { return m_impl->m_tag; }
+
+	void ModelMesh::Draw() const {
+		XNPP_CORE_ASSERT(m_impl && m_impl->m_graphicsDevice, "ModelMesh invalido.");
+		auto& device = *m_impl->m_graphicsDevice;
+
+		for (const auto& part : m_impl->m_meshParts) {
+			if (part.PrimitiveCount() <= 0) continue;
+
+			device.SetVertexBuffer(part.VertexBuffer());
+			device.Indices(part.IndexBuffer());
+
+			for (const auto& pass : part.Effect().CurrentTechnique().Passes()) {
+				pass.Apply();
+				device.DrawIndexedPrimitives(
+					PrimitiveType::TriangleList,
+					part.VertexOffset(),
+					0,
+					part.NumVertices(),
+					part.StartIndex(),
+					part.PrimitiveCount()
+				);
+			}
+		}
+	}
+
+	// =========================================================================
+	// MODEL
+	// =========================================================================
+	ModelBone Model::Root() const noexcept { return m_impl->m_root; }
+	const ModelBoneCollection& Model::Bones() const noexcept { return m_impl->m_bones; }
+	const ModelMeshCollection& Model::Meshes() const noexcept { return m_impl->m_meshes; }
+	std::any& Model::Tag() noexcept { return m_impl->m_tag; }
+	const std::any& Model::Tag() const noexcept { return m_impl->m_tag; }
+
+	void Model::CopyAbsoluteBoneTransformsTo(std::span<Matrix> destinationBoneTransforms) const {
+		const size_t count = m_impl->m_bones.size();
+		XNPP_CORE_ASSERT(destinationBoneTransforms.size() >= count, "Span de destino menor que Bones().size().");
+
+		for (size_t i = 0; i < count; ++i) {
+			const auto& bone = m_impl->m_bones[i];
+			const auto parent = bone.Parent();
+
+			if (parent.IsValid()) {
+				// No XNA, ossos são ordenados topologicamente (pai sempre possui índice menor que filho)
+				destinationBoneTransforms[i] = Matrix::Multiply(
+					bone.Transform(),
+					destinationBoneTransforms[parent.Index()]
+				);
+			}
+			else {
+				destinationBoneTransforms[i] = bone.Transform();
+			}
+		}
+	}
+
+	void Model::CopyBoneTransformsFrom(std::span<const Matrix> sourceBoneTransforms) {
+		const size_t count = m_impl->m_bones.size();
+		XNPP_CORE_ASSERT(sourceBoneTransforms.size() >= count, "Span de origem menor que Bones().size().");
+
+		for (size_t i = 0; i < count; ++i) {
+			m_impl->m_bones[i].Transform(sourceBoneTransforms[i]);
+		}
+	}
+
+	void Model::CopyBoneTransformsTo(std::span<Matrix> destinationBoneTransforms) const {
+		const size_t count = m_impl->m_bones.size();
+		XNPP_CORE_ASSERT(destinationBoneTransforms.size() >= count, "Span de destino menor que Bones().size().");
+
+		for (size_t i = 0; i < count; ++i) {
+			destinationBoneTransforms[i] = m_impl->m_bones[i].Transform();
+		}
+	}
+
+	void Model::Draw(Matrix const& world, Matrix const& view, Matrix const& projection) const {
+		XNPP_CORE_ASSERT(m_impl && m_impl->m_graphicsDevice, "Model invalido.");
+
+		std::vector<Matrix> boneTransforms(m_impl->m_bones.size());
+		CopyAbsoluteBoneTransformsTo(boneTransforms);
+
+		for (const auto& mesh : m_impl->m_meshes) {
+			const Matrix meshWorld = mesh.ParentBone().IsValid()
+				? Matrix::Multiply(boneTransforms[mesh.ParentBone().Index()], world)
+				: world;
+
+			// Atualiza matrizes nos BasicEffects (ou IEffectMatrices) vinculados à malha
+			for (const auto& effect : mesh.Effects()) {
+				if (auto* pWvp = effect.Parameters()["u_worldViewProj"]) {
+					const Matrix wvp = Matrix::Multiply(Matrix::Multiply(meshWorld, view), projection);
+					const_cast<EffectParameter*>(pWvp)->SetValue(wvp);
+				}
+				if (auto* pWorld = effect.Parameters()["u_world"]) {
+					const_cast<EffectParameter*>(pWorld)->SetValue(meshWorld);
+				}
+				if (auto* pWit = effect.Parameters()["u_worldInverseTranspose"]) {
+					const Matrix wit = Matrix::Transpose(Matrix::Invert(meshWorld));
+					const_cast<EffectParameter*>(pWit)->SetValue(wit);
+				}
+			}
+
+			mesh.Draw();
+		}
+	}
+}

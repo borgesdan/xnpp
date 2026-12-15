@@ -1,17 +1,19 @@
 #pragma once
 
-#include <cstdint>
+#include <algorithm>
+#include <any>
+#include <concepts>
 #include <cstddef>
-#include <span>
-#include <string>
-#include <vector>
+#include <cstdint>
+#include <memory>
 #include <memory>
 #include <optional>
-#include <algorithm>
-#include <concepts>
+#include <span>
+#include <string>
 #include <type_traits>
-#include <Xna/CSharp/Event.hpp>
+#include <vector>
 #include <Xna/CSharp/Collection.hpp>
+#include <Xna/CSharp/Event.hpp>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/Framework/Framework.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
@@ -1948,6 +1950,8 @@ namespace Xna {
 		struct Impl;
 		explicit Effect(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
+		Impl* GetImpl() const noexcept { return m_impl.get(); }
+
 	protected:
 		virtual void OnApply() {}
 		std::shared_ptr<Impl> m_impl;
@@ -2645,5 +2649,153 @@ namespace Xna {
 		float m_fogStart{ 0.0f };
 		float m_fogEnd{ 1.0f };
 		Vector3 m_fogColor{ Vector3::Zero() };
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// MODEL		                                                //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	/* 
+	Model
+		├── Root(ModelBone*)
+		├── Bones(ModelBoneCollection) -> Hierarquia de nós(árvore de transformações locais)
+		└── Meshes(ModelMeshCollection)
+		└── ModelMesh
+		├── ParentBone(ModelBone*) -> Ponto de ancoragem da malha no esqueleto
+		├── BoundingSphere
+		├── Effects(ModelEffectCollection) -> Efeitos únicos usados nesta malha
+		└── MeshParts(ModelMeshPartCollection)
+		└── ModelMeshPart(Submalha / Material)
+		├── VertexBuffer + IndexBuffer(compartilhados ou próprios)
+		├── VertexOffset, NumVertices, StartIndex, PrimitiveCount
+		└── Effect(Effect) -> Geralmente BasicEffect ou SkinnedEffect
+	*/
+
+	class Model;
+	class ModelBone;
+	class ModelMesh;
+	class ModelMeshPart;
+
+	using ModelBoneCollection = std::vector<ModelBone>;
+	using ModelMeshCollection = std::vector<ModelMesh>;
+	using ModelMeshPartCollection = std::vector<ModelMeshPart>;
+	using ModelEffectCollection = std::vector<Effect>;
+
+	// =========================================================================
+	// MODEL BONE
+	// =========================================================================
+	class XNPP_API ModelBone final {
+	public:
+		struct Impl;
+
+		ModelBone() = default;
+		explicit ModelBone(std::shared_ptr<Impl> impl) noexcept : m_impl(std::move(impl)) {}
+
+		[[nodiscard]] const std::string& Name() const;
+		[[nodiscard]] int32_t Index() const noexcept;
+
+		[[nodiscard]] const Matrix& Transform() const noexcept;
+		void Transform(Matrix const& value) noexcept;
+
+		[[nodiscard]] ModelBone Parent() const noexcept;
+		[[nodiscard]] const std::vector<ModelBone>& Children() const noexcept;
+
+		[[nodiscard]] bool IsValid() const noexcept { return m_impl != nullptr; }
+		[[nodiscard]] std::shared_ptr<Impl> GetImpl() const noexcept { return m_impl; }
+
+	private:
+		std::shared_ptr<Impl> m_impl;
+	};
+
+	// =========================================================================
+	// MODEL MESH PART
+	// =========================================================================
+	class XNPP_API ModelMeshPart final {
+	public:
+		struct Impl;
+
+		ModelMeshPart() = default;
+		explicit ModelMeshPart(std::shared_ptr<Impl> impl) noexcept : m_impl(std::move(impl)) {}
+
+		[[nodiscard]] int32_t VertexOffset() const noexcept;
+		[[nodiscard]] int32_t NumVertices() const noexcept;
+		[[nodiscard]] int32_t StartIndex() const noexcept;
+		[[nodiscard]] int32_t PrimitiveCount() const noexcept;
+
+		[[nodiscard]] const Xna::VertexBuffer& VertexBuffer() const noexcept;
+		[[nodiscard]] const Xna::IndexBuffer& IndexBuffer() const noexcept;
+
+		[[nodiscard]] const Xna::Effect& Effect() const noexcept;
+		void Effect(Xna::Effect const& effect);
+
+		[[nodiscard]] std::any& Tag() noexcept;
+		[[nodiscard]] const std::any& Tag() const noexcept;
+
+		[[nodiscard]] bool IsValid() const noexcept { return m_impl != nullptr; }
+		[[nodiscard]] std::shared_ptr<Impl> GetImpl() const noexcept { return m_impl; }
+
+	private:
+		std::shared_ptr<Impl> m_impl;
+	};
+
+	// =========================================================================
+	// MODEL MESH
+	// =========================================================================
+	class XNPP_API ModelMesh final {
+	public:
+		struct Impl;
+
+		ModelMesh() = default;
+		explicit ModelMesh(std::shared_ptr<Impl> impl) noexcept : m_impl(std::move(impl)) {}
+
+		[[nodiscard]] const std::string& Name() const;
+		[[nodiscard]] ModelBone ParentBone() const noexcept;
+		[[nodiscard]] const Xna::BoundingSphere& BoundingSphere() const noexcept;
+
+		[[nodiscard]] const ModelMeshPartCollection& MeshParts() const noexcept;
+		[[nodiscard]] const ModelEffectCollection& Effects() const noexcept;
+
+		[[nodiscard]] std::any& Tag() noexcept;
+		[[nodiscard]] const std::any& Tag() const noexcept;
+
+		void Draw() const;
+
+		[[nodiscard]] bool IsValid() const noexcept { return m_impl != nullptr; }
+		[[nodiscard]] std::shared_ptr<Impl> GetImpl() const noexcept { return m_impl; }
+
+	private:
+		std::shared_ptr<Impl> m_impl;
+	};
+
+	// =========================================================================
+	// MODEL
+	// =========================================================================
+	class XNPP_API Model final {
+	public:
+		struct Impl;
+
+		Model() = default;
+		Model(std::nullptr_t) noexcept {}
+		explicit Model(std::shared_ptr<Impl> impl) noexcept : m_impl(std::move(impl)) {}
+
+		[[nodiscard]] ModelBone Root() const noexcept;
+		[[nodiscard]] const ModelBoneCollection& Bones() const noexcept;
+		[[nodiscard]] const ModelMeshCollection& Meshes() const noexcept;
+
+		[[nodiscard]] std::any& Tag() noexcept;
+		[[nodiscard]] const std::any& Tag() const noexcept;
+
+		void CopyAbsoluteBoneTransformsTo(std::span<Matrix> destinationBoneTransforms) const;
+		void CopyBoneTransformsFrom(std::span<const Matrix> sourceBoneTransforms);
+		void CopyBoneTransformsTo(std::span<Matrix> destinationBoneTransforms) const;
+
+		void Draw(Matrix const& world, Matrix const& view, Matrix const& projection) const;
+
+		[[nodiscard]] bool IsDisposed() const noexcept { return m_impl == nullptr; }
+		[[nodiscard]] std::shared_ptr<Impl> GetImpl() const noexcept { return m_impl; }
+
+	private:
+		std::shared_ptr<Impl> m_impl;
 	};
 }

@@ -18,35 +18,35 @@
 namespace Xna {
 	struct BooleanReader : public ContentTypeReaderT<bool> {
 	protected:
-		inline bool Read(ContentReader& input, bool& existingInstance) override {
+		bool Read(ContentReader& input, bool& existingInstance) override {
 			return input.ReadBoolean();
 		}
 	};
 
 	struct ByteReader : public ContentTypeReaderT<uint8_t> {
 	protected:
-		inline uint8_t Read(ContentReader& input, uint8_t& existingInstance) override {
+		uint8_t Read(ContentReader& input, uint8_t& existingInstance) override {
 			return input.ReadByte();
 		}
 	};
 
 	struct SByteReader : public ContentTypeReaderT<int8_t> {
 	protected:
-		inline int8_t Read(ContentReader& input, int8_t& existingInstance) override {
+		int8_t Read(ContentReader& input, int8_t& existingInstance) override {
 			return input.ReadSByte();
 		}
 	};
 
 	struct CharReader : public ContentTypeReaderT<char32_t> {
 	protected:
-		inline char32_t Read(ContentReader& input, char32_t& existingInstance) override {
+		char32_t Read(ContentReader& input, char32_t& existingInstance) override {
 			return input.ReadByte();
 		}
 	};
 
 	struct ColorReader : public ContentTypeReaderT<Color> {
 	protected:
-		inline Color Read(ContentReader& input, Color& existingInstance) override {
+		Color Read(ContentReader& input, Color& existingInstance) override {
 			return Color(input.ReadUInt32());
 		}
 	};
@@ -73,63 +73,63 @@ namespace Xna {
 
 	struct DoubleReader : public ContentTypeReaderT<double> {
 	protected:
-		inline double Read(ContentReader& input, double& existingInstance) override {
+		double Read(ContentReader& input, double& existingInstance) override {
 			return input.ReadDouble();
 		}
 	};
 
 	struct SingleReader : public ContentTypeReaderT<float> {
 	protected:
-		inline float Read(ContentReader& input, float& existingInstance) override {
+		float Read(ContentReader& input, float& existingInstance) override {
 			return input.ReadSingle();
 		}
 	};
 
 	struct Int16Reader : public ContentTypeReaderT<int16_t> {
 	protected:
-		inline int16_t Read(ContentReader& input, int16_t& existingInstance) override {
+		int16_t Read(ContentReader& input, int16_t& existingInstance) override {
 			return input.ReadInt16();
 		}
 	};
 
 	struct UInt16Reader : public ContentTypeReaderT<uint16_t> {
 	protected:
-		inline uint16_t Read(ContentReader& input, uint16_t& existingInstance) override {
+		uint16_t Read(ContentReader& input, uint16_t& existingInstance) override {
 			return input.ReadUInt16();
 		}
 	};
 
 	struct Int32Reader : public ContentTypeReaderT<int32_t> {
 	protected:
-		inline int32_t Read(ContentReader& input, int32_t& existingInstance) override {
+		int32_t Read(ContentReader& input, int32_t& existingInstance) override {
 			return input.ReadInt32();
 		}
 	};
 
 	struct UInt32Reader : public ContentTypeReaderT<uint32_t> {
 	protected:
-		inline uint32_t Read(ContentReader& input, uint32_t& existingInstance) override {
+		uint32_t Read(ContentReader& input, uint32_t& existingInstance) override {
 			return input.ReadUInt32();
 		}
 	};
 
 	struct Int64Reader : public ContentTypeReaderT<int64_t> {
 	protected:
-		inline int64_t Read(ContentReader& input, int64_t& existingInstance) override {
+		int64_t Read(ContentReader& input, int64_t& existingInstance) override {
 			return input.ReadInt64();
 		}
 	};
 
 	struct UInt64Reader : public ContentTypeReaderT<uint64_t> {
 	protected:
-		inline uint64_t Read(ContentReader& input, uint64_t& existingInstance) override {
+		uint64_t Read(ContentReader& input, uint64_t& existingInstance) override {
 			return input.ReadUInt64();
 		}
 	};
 
 	struct MatrixReader : public ContentTypeReaderT<Matrix> {
 	protected:
-		inline Matrix Read(ContentReader& input, Matrix& existingInstance) override {
+		Matrix Read(ContentReader& input, Matrix& existingInstance) override {
 			return input.ReadMatrix();
 		}
 	};
@@ -138,7 +138,7 @@ namespace Xna {
 	public:
 		ObjectReader() : ContentTypeReader(Typeof<std::any>()) {}
 	protected:
-		inline std::any Read(ContentReader& input, std::any& existingInstance) override {
+		std::any Read(ContentReader& input, std::any& existingInstance) override {
 			throw std::runtime_error("não suportado");
 
 			return {};
@@ -157,7 +157,7 @@ namespace Xna {
 
 	struct QuaternionReader : public ContentTypeReaderT<Quaternion> {
 	protected:
-		inline Quaternion Read(ContentReader& input, Quaternion& existingInstance) override {
+		Quaternion Read(ContentReader& input, Quaternion& existingInstance) override {
 			return input.ReadQuaternion();
 		}
 	};
@@ -189,7 +189,7 @@ namespace Xna {
 
 	struct StringReader : public ContentTypeReaderT<std::string> {
 	protected:
-		inline std::string Read(ContentReader& input, std::string& existingInstance) override {
+		std::string Read(ContentReader& input, std::string& existingInstance) override {
 			return input.ReadString();
 		}
 	};
@@ -201,28 +201,28 @@ namespace Xna {
 
 	struct TimeSpanReader : public ContentTypeReaderT<TimeSpan> {
 	protected:
-		inline TimeSpan Read(ContentReader& input, TimeSpan& existingInstance) override {
+		TimeSpan Read(ContentReader& input, TimeSpan& existingInstance) override {
 			return TimeSpan::FromTicks(input.ReadInt64());
 		}
 	};
 
 	struct Vector2Reader : public ContentTypeReaderT<Vector2> {
 	protected:
-		inline Vector2 Read(ContentReader& input, Vector2& existingInstance) override {
+		Vector2 Read(ContentReader& input, Vector2& existingInstance) override {
 			return input.ReadVector2();
 		}
 	};
 
 	struct Vector3Reader : public ContentTypeReaderT<Vector3> {
 	protected:
-		inline Vector3 Read(ContentReader& input, Vector3& existingInstance) override {
+		Vector3 Read(ContentReader& input, Vector3& existingInstance) override {
 			return input.ReadVector3();
 		}
 	};
 
 	struct Vector4Reader : public ContentTypeReaderT<Vector4> {
 	protected:
-		inline Vector4 Read(ContentReader& input, Vector4& existingInstance) override {
+		Vector4 Read(ContentReader& input, Vector4& existingInstance) override {
 			return input.ReadVector4();
 		}
 	};
@@ -277,11 +277,11 @@ namespace Xna {
 	template <typename T>
 	struct ListReader : public ContentTypeReaderT<std::vector<T>> {
 	protected:
-		inline void Initialize(ContentTypeReaderManager& manager) override {
+		void Initialize(ContentTypeReaderManager& manager) override {
 			elementReader = manager.GetTypeReader(Typeof<T>());
 		}
 
-		inline std::vector<T> Read(ContentReader& input, std::vector<T>& existingInstance) override {
+		std::vector<T> Read(ContentReader& input, std::vector<T>& existingInstance) override {
 			auto num = input.ReadInt32();
 			auto& objList = existingInstance;
 
@@ -301,11 +301,11 @@ namespace Xna {
 	template <typename T>
 	struct NullableReader : public ContentTypeReaderT<std::optional<T>> {
 	protected:
-		inline void Initialize(ContentTypeReaderManager& manager) override {
+		void Initialize(ContentTypeReaderManager& manager) override {
 			underlyingTypeReader = manager.GetTypeReader(Typeof<T>());
 		}
 
-		inline std::optional<T> Read(ContentReader& input, std::optional<T>& existingInstance) override {
+		std::optional<T> Read(ContentReader& input, std::optional<T>& existingInstance) override {
 			if (!input.ReadBoolean())
 				return std::nullopt;
 
@@ -314,5 +314,5 @@ namespace Xna {
 
 	private:
 		ContentTypeReader* underlyingTypeReader;
-	};
+	};	
 }

@@ -169,6 +169,7 @@ namespace Xna {
 		[[nodiscard]] Vector4 ReadVector4();
 		[[nodiscard]] Matrix ReadMatrix();
 		[[nodiscard]] Quaternion ReadQuaternion();
+		[[nodiscard]] BoundingSphere ReadBoundingSphere();
 
 		[[nodiscard]] Color ReadColor() {
 			const auto value = ReadUInt32();
