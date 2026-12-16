@@ -1,12 +1,11 @@
-#ifndef XNA_CONTENTPIPELINE_BUILDREQUESTFIX_HPP
-#define XNA_CONTENTPIPELINE_BUILDREQUESTFIX_HPP
+#pragma once
 
 #include "BuildRequest.hpp"
 
 namespace Xna {
 	struct BuildRequestFix {
 		static inline const std::vector<std::filesystem::path> TEXTURE2D_EXTENSIONS = {
-			".jpeg", ".jpg", ".png", ".tga", ".bmp", ".gif" 
+			".bmp", ".dds", ".dib", ".hdr", ".jpg", ".jpeg", ".pfm", ".png", ".ppm", ".tga", ".gif"
 		};
 
 		static void FixRequest(CompileItem const& item, std::string& importer, std::string& processor) {
@@ -36,5 +35,3 @@ namespace Xna {
 		}
 	};
 }
-
-#endif

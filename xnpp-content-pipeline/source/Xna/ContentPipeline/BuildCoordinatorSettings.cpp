@@ -4,7 +4,6 @@
 
 namespace Xna {
 	void BuildCoordinatorSettings::InitializePaths() {
-		//Em C# ".", aqui deveria obter o path do executável, mas deixa para lá...
 		if (RootDirectory.empty())
 			throw std::runtime_error("Root directory is empty.");
 
@@ -13,14 +12,14 @@ namespace Xna {
 		OutputDirectory = PrepareOutputDirectory(OutputDirectory, "bin");
 	}
 
-	static std::string ToString(TargetPlatform platform)
-	{
-		switch (platform)
-		{
+	static std::string ToString(TargetPlatform platform) {
+		switch (platform) {
 		case TargetPlatform::Windows:
 			return "Windows";
 		case TargetPlatform::Linux:
 			return "Linux";
+		case TargetPlatform::Mac:
+			return "Mac";
 		case TargetPlatform::CrossDesktop:
 			return "CrossDesktop";
 		default:
@@ -30,14 +29,14 @@ namespace Xna {
 
 	std::filesystem::path BuildCoordinatorSettings::PrepareOutputDirectory(std::filesystem::path directory, std::filesystem::path defaultValue) {
 		if (directory.empty()) {
-			auto rootDirectory = RootDirectory;
-			directory = rootDirectory / defaultValue / ToString(TargetPlatform);
+			directory = RootDirectory / defaultValue / ToString(TargetPlatform);
 
-			if (BuildConfiguration.empty())
+			if (!BuildConfiguration.empty())
 				directory /= BuildConfiguration;
 		}
-		else
+		else {
 			directory = PathUtils::GetFullDirectoryName(directory);
+		}
 
 		PathUtils::CreateDirectory(directory);
 		return directory;
@@ -47,18 +46,21 @@ namespace Xna {
 		if (path.empty())
 			throw std::invalid_argument("Path is empty.");
 
-		auto rootDirectory = RootDirectory;
-		return rootDirectory / path;
+		if (path.is_absolute())
+			return path.lexically_normal();
+
+		return (RootDirectory / path).lexically_normal();
 	}
 
 	std::filesystem::path BuildCoordinatorSettings::GetRelativePath(std::filesystem::path const& path) const {
 		if (!path.is_absolute())
-			throw std::invalid_argument("Path is not um absolute path.");
+			return path.lexically_normal();
 
-		if (path.native().starts_with(RootDirectory.native())) //TODO: StringComparison.OrdinalIgnoreCase
-			return path;
+		std::error_code ec;
+		auto rel = std::filesystem::relative(path, RootDirectory, ec);
+		if (!ec && !rel.empty() && rel.native().find(L"..") != 0)
+			return rel;
 
-		return path.native().substr(RootDirectory.native().length());
+		return path.lexically_normal();
 	}
 }
-

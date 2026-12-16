@@ -185,7 +185,7 @@ namespace Xna {
 
 			do {
 				auto str1_1 = str1;
-				relativePath1 = GetRelativePath(str1_1 / assetNameStub / "_" / std::to_string(num) / str2);
+				relativePath1 = GetRelativePath(str1_1 / (assetNameStub.string() + "_" + std::to_string(num) + str2.string()));
 				++num;
 			} while (impl->buildItems.Find(relativePath1) != nullptr);
 		}

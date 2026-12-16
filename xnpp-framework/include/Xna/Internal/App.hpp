@@ -6,7 +6,8 @@
 
 namespace Xna {
 	//Class responsible for runtime operations related to the game executable.
-	struct XNPP_API App final {
+	class XNPP_API App final {
+	public:
 		//Registers the data types required for use at runtime.
 		static void RegisterContentTypeReaders();
 

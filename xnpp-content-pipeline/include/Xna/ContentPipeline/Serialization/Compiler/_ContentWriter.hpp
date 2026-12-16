@@ -1,5 +1,4 @@
-#ifndef XNA_COMPILER__CONTENTWRITER_HPP
-#define XNA_COMPILER__CONTENTWRITER_HPP
+#pragma once
 
 #include <string>
 #include <memory>
@@ -83,5 +82,3 @@ namespace Xna {
 		friend class ContentCompiler;
 	};
 }
-
-#endif
