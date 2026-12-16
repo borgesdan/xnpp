@@ -246,6 +246,46 @@ namespace Xna {
 
 		return TitleContainer::GetCleanPath(reference);
 	}
+	
+	void ContentReader::ReadSharedResources(int32_t sharedResourceCount) {
+		if (sharedResourceCount <= 0) {
+			return;
+		}
+
+		const auto count = static_cast<size_t>(sharedResourceCount);
+		sharedResources.resize(count);
+
+		if (sharedResourceFixups.size() < count) {
+			sharedResourceFixups.resize(count);
+		}
+
+		for (size_t i = 0; i < count; ++i) {
+			const auto num = Read7BitEncodedInt();
+			if (num != 0) {
+				const auto readerIndex = static_cast<size_t>(num - 1);
+				if (readerIndex >= typeReaders.size()) {
+					XNPP_ENGINE_ERROR("Bad xnb");
+					return;
+				}
+
+				std::any emptyInstance;
+				sharedResources[i] = typeReaders[readerIndex]->Read(*this, emptyInstance);
+			}
+
+			for (auto& fixup : sharedResourceFixups[i]) {
+				if (fixup) {
+					fixup(sharedResources[i]);
+				}
+			}
+		}
+
+		sharedResourceFixups.clear();
+		sharedResources.clear();
+	}
+
+	// Membros privados de ContentReader:
+	std::vector<std::vector<std::function<void(std::any const&)>>> sharedResourceFixups;
+	std::vector<std::any> sharedResources;
 }
 
 //////////////////////////////////////////////////////////////////

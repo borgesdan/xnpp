@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <algorithm>
 #include <any>
 #include <bit>
@@ -197,8 +198,31 @@ namespace Xna {
 		template <typename T>
 		[[nodiscard]] T ReadAsset() {
 			const auto sharedResourceCount = ReadHeader();
-			(void)sharedResourceCount;
-			return ReadObject<T>();
+			T asset = ReadObject<T>();
+			ReadSharedResources(sharedResourceCount);
+			return asset;
+		}
+
+		// 1. Na seção public de ContentReader (logo abaixo de ReadExternalReference):
+		template <typename T, typename FixupFunc>
+		void ReadSharedResource(FixupFunc&& fixup) {
+			const auto index = Read7BitEncodedInt();
+			if (index == 0) {
+				return; // Referência nula no formato XNB
+			}
+
+			const auto resourceIndex = static_cast<size_t>(index - 1);
+			if (resourceIndex >= sharedResourceFixups.size()) {
+				sharedResourceFixups.resize(resourceIndex + 1);
+			}
+
+			sharedResourceFixups[resourceIndex].emplace_back(
+				[fn = std::forward<FixupFunc>(fixup)](std::any const& resource) {
+					if (resource.has_value()) {
+						fn(std::any_cast<AssetReturn_t<T>>(resource));
+					}
+				}
+			);
 		}
 
 	private:
@@ -215,6 +239,8 @@ namespace Xna {
 		template <typename T>
 		[[nodiscard]] T InvokeReader(ContentTypeReader& reader, T* existingInstance);
 
+		void ReadSharedResources(int32_t sharedResourceCount);
+
 	public:
 		[[nodiscard]] std::filesystem::path GetPathToReference(std::filesystem::path const& referenceName) const;
 		[[nodiscard]] std::filesystem::path GetAbsolutePathToReference(std::filesystem::path const& referenceName) const;
@@ -223,6 +249,8 @@ namespace Xna {
 		Xna::ContentManager* contentManager{ nullptr };
 		std::filesystem::path assetName;
 		std::vector<ContentTypeReader*> typeReaders;
+		std::vector<std::vector<std::function<void(std::any const&)>>> sharedResourceFixups;
+		std::vector<std::any> sharedResources;
 	};
 
 	//////////////////////////////////////////////////////////////////
