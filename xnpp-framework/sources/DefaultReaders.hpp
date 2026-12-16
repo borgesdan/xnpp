@@ -315,4 +315,9 @@ namespace Xna {
 	private:
 		ContentTypeReader* underlyingTypeReader;
 	};	
+
+	class ModelReader final : public ContentTypeReaderT<Model> {
+	protected:
+		Model Read(ContentReader& input, Model& /*existingInstance*/) override;
+	};
 }

@@ -436,7 +436,7 @@ namespace Xna {
 
 			return graphicsDevice;
 		}		
-	}
+	}	
 
 	BoundingBox BoundingBoxReader::Read(ContentReader& input, BoundingBox& existingInstance) {
 		BoundingBox boundingBox;
@@ -568,4 +568,88 @@ namespace Xna {
 
 		return SpriteFont(texture, glyphs, cropping, chars, lineSpacing, spacing, kerning, defaultCharacter);
 	}	
+
+	Model ModelReader::Read(ContentReader& input, Model& /*existingInstance*/) {
+		auto modelImpl = std::make_shared<Model::Impl>();
+		modelImpl->m_graphicsDevice = GetGraphicsDeviceFromService(input);
+
+		// 1. Ler ossos (nomes e matrizes locais)
+		const uint32_t boneCount = input.ReadUInt32();
+		modelImpl->m_bones.reserve(boneCount);
+
+		for (uint32_t i = 0; i < boneCount; ++i) {
+			auto boneImpl = std::make_shared<ModelBone::Impl>();
+			boneImpl->m_index = static_cast<int32_t>(i);
+			boneImpl->m_name = input.ReadObject<std::string>();
+			boneImpl->m_transform = input.ReadMatrix();
+			modelImpl->m_bones.emplace_back(std::move(boneImpl));
+		}
+
+		// 2. Reconstruir hierarquia Parent / Children
+		auto readBoneRef = [&]() -> ModelBone {
+			const uint32_t index = (boneCount < 255) ? input.ReadByte() : input.ReadUInt32();
+			return (index == 0) ? ModelBone{} : modelImpl->m_bones[index - 1];
+			};
+
+		for (uint32_t i = 0; i < boneCount; ++i) {
+			auto boneImpl = modelImpl->m_bones[i].GetImpl();
+			ModelBone parent = readBoneRef();
+			if (parent.IsValid()) {
+				boneImpl->m_parent = parent.GetImpl();
+			}
+
+			const uint32_t childCount = input.ReadUInt32();
+			boneImpl->m_children.reserve(childCount);
+			for (uint32_t c = 0; c < childCount; ++c) {
+				boneImpl->m_children.push_back(readBoneRef());
+			}
+		}
+
+		// 3. Ler Meshes e MeshParts
+		const uint32_t meshCount = input.ReadUInt32();
+		modelImpl->m_meshes.reserve(meshCount);
+
+		for (uint32_t m = 0; m < meshCount; ++m) {
+			auto meshImpl = std::make_shared<ModelMesh::Impl>();
+			meshImpl->m_graphicsDevice = modelImpl->m_graphicsDevice;
+			meshImpl->m_name = input.ReadObject<std::string>();
+			meshImpl->m_parentBone = readBoneRef();
+			meshImpl->m_boundingSphere = input.ReadBoundingSphere();
+			meshImpl->m_tag = input.ReadObject<std::any>();
+
+			const uint32_t partCount = input.ReadUInt32();
+			meshImpl->m_meshParts.reserve(partCount);
+
+			for (uint32_t p = 0; p < partCount; ++p) {
+				auto partImpl = std::make_shared<ModelMeshPart::Impl>();
+				partImpl->m_graphicsDevice = modelImpl->m_graphicsDevice;
+				partImpl->m_vertexOffset = input.ReadInt32();
+				partImpl->m_numVertices = input.ReadInt32();
+				partImpl->m_startIndex = input.ReadInt32();
+				partImpl->m_primitiveCount = input.ReadInt32();
+				partImpl->m_tag = input.ReadObject<std::any>();
+
+				// Recursos compartilhados lidos ao final do bloco de recursos do .xnb
+				input.ReadSharedResource<VertexBuffer>([partImpl](VertexBuffer vb) {
+					partImpl->m_vertexBuffer = std::move(vb);
+					});
+				input.ReadSharedResource<IndexBuffer>([partImpl](IndexBuffer ib) {
+					partImpl->m_indexBuffer = std::move(ib);
+					});
+				input.ReadSharedResource<Effect>([partImpl](Effect eff) {
+					partImpl->m_effect = std::move(eff);
+					});
+
+				meshImpl->m_meshParts.emplace_back(std::move(partImpl));
+			}
+
+			meshImpl->RebuildEffectsList();
+			modelImpl->m_meshes.emplace_back(std::move(meshImpl));
+		}
+
+		modelImpl->m_root = readBoneRef();
+		modelImpl->m_tag = input.ReadObject<std::any>();
+
+		return Model(std::move(modelImpl));
+	}
 }

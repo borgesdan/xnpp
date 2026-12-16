@@ -187,11 +187,7 @@ namespace Xna {
 			return std::bit_cast<double>(int64);
 		}
 
-		const std::vector<uint8_t>& ReadByteBuffer(size_t size);
-
-		//
-		// Funções internas
-		//
+		const std::vector<uint8_t>& ReadByteBuffer(size_t size);		
 
 		[[nodiscard]] static ContentReader Create(Xna::ContentManager* contentManager, std::unique_ptr<Stream> input, std::filesystem::path const& assetName);
 
@@ -258,6 +254,19 @@ namespace Xna {
 	//////////////////////////////////////////////////////////////////
 
 	class ContentTypeReader {
+	public:
+		virtual ~ContentTypeReader() = default;
+		
+		const Type& TargetType() const noexcept { return targetType; }
+
+		virtual int32_t TypeVersion() const { return 0; }
+
+		virtual bool CanDeserializeIntoExistingObject() const { return false; }
+
+		virtual Type GetType() const {
+			return Typeof<ContentTypeReader>();
+		}
+
 	protected:
 		ContentTypeReader(Type const& type)
 			: targetType(type), TargetIsValueType(type.IsValueType()) {}
@@ -266,17 +275,6 @@ namespace Xna {
 		virtual std::any Read(ContentReader& input, std::any& existingInstance) = 0;
 
 		const bool TargetIsValueType{ true };
-
-	public:
-		Type TargetType() const { return targetType; }
-		virtual int32_t TypeVersion() const { return 0; }
-		virtual bool CanDeserializeIntoExistingObject() const { return false; }
-
-		virtual Type GetType() const {
-			return Typeof<ContentTypeReader>();
-		}
-
-		virtual ~ContentTypeReader() = default;
 
 	private:
 		const Type targetType;
@@ -406,16 +404,22 @@ namespace Xna {
 
 	template <typename T>
 	T ContentReader::InvokeReader(ContentTypeReader& reader, T* existingInstance) {
-		auto* contentTypeReader = dynamic_cast<ContentTypeReaderT<T>*>(&reader);
-
-		if (contentTypeReader != nullptr) {
-			T instance = (existingInstance == nullptr) ? ReturnDefaultOrNull<T>() : *existingInstance;
-			return contentTypeReader->Read(*this, instance);
+		if constexpr (std::is_same_v<T, std::any>) {
+			std::any anyInstance = (existingInstance != nullptr) ? *existingInstance : std::any{};
+			return reader.Read(*this, anyInstance);
 		}
 		else {
-			auto anyInstance = (existingInstance != nullptr) ? std::any(*existingInstance) : std::any{};
-			auto obj = reader.Read(*this, anyInstance);
-			return std::any_cast<T>(obj);
+			auto* contentTypeReader = dynamic_cast<ContentTypeReaderT<T>*>(&reader);
+
+			if (contentTypeReader != nullptr) {
+				T instance = (existingInstance == nullptr) ? ReturnDefaultOrNull<T>() : *existingInstance;
+				return contentTypeReader->Read(*this, instance);
+			}
+			else {
+				auto anyInstance = (existingInstance != nullptr) ? std::any(*existingInstance) : std::any{};
+				auto obj = reader.Read(*this, anyInstance);
+				return std::any_cast<T>(obj);
+			}
 		}
 	}
 

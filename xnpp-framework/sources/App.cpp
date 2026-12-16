@@ -38,10 +38,17 @@ namespace Xna {
 
 		activator.Add(ArrayReader<bool>());
 		activator.Add(ArrayReader<char>());
-		activator.Add(ArrayReader<int>());
+		activator.Add(ArrayReader<char32_t>());
+		activator.Add(ArrayReader<int8_t>());
+		activator.Add(ArrayReader<int16_t>());
+		activator.Add(ArrayReader<int32_t>());
+		activator.Add(ArrayReader<int64_t>());
+		activator.Add(ArrayReader<uint64_t>());
+		activator.Add(ArrayReader<uint32_t>());
+		activator.Add(ArrayReader<uint16_t>());
+		activator.Add(ArrayReader<uint8_t>());
 		activator.Add(ArrayReader<float>());
 		activator.Add(ArrayReader<double>());
-		activator.Add(ArrayReader<char32_t>());
 		activator.Add(DictionaryReader<int, int>());
 		activator.Add(NullableReader<int>());
 
