@@ -69,21 +69,18 @@ find_package(nlohmann_json CONFIG REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
 find_package(Freetype REQUIRED)
 
-find_path(STB_INCLUDE_DIR stb_image.h REQUIRED)
-
 target_include_directories(xnpp-content-pipeline
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>
-
-    PRIVATE
-        ${STB_INCLUDE_DIR}
 )
 
 target_link_libraries(xnpp-content-pipeline
     PUBLIC
         xnpp
     PRIVATE
+        miniaudio
+        stb
         nlohmann_json::nlohmann_json
         pugixml::pugixml
         Freetype::Freetype

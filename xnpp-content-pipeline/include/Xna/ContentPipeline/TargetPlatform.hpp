@@ -7,7 +7,5 @@ namespace Xna {
         Linux,
         Mac,
         CrossDesktop,
-        Xbox360,
-        WindowsPhone,
     };
 }

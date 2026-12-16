@@ -78,18 +78,10 @@ namespace Xna {
 		BinaryWriter::Write(static_cast<uint8_t>(66)); //'B'
 
 		if (impl->targetPlatform == TargetPlatform::Windows)
-			BinaryWriter::Write(static_cast<uint8_t>(119)); //'w'
-
-		else if (impl->targetPlatform == TargetPlatform::Xbox360) {
-			BinaryWriter::Write(static_cast<uint8_t>(120)); //'x'
-		}
+			BinaryWriter::Write(static_cast<uint8_t>(119)); //'w'		
 		else
-		{
-			if (impl->targetPlatform != TargetPlatform::WindowsPhone)
-				throw std::runtime_error("");
-
 			BinaryWriter::Write(static_cast<uint8_t>(109));
-		}
+
 		if (impl->compressContent)
 			WriteCompressedOutput();
 		else

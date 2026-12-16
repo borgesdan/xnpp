@@ -14,8 +14,7 @@ namespace Xna {
 		AudioHelper();
 		bool OpenFile(std::filesystem::path const& filename);
 		bool IsSupportedAudioFile(AudioFileType& audioFileType);
-		int64_t GetDuration();
-		bool Convert(ConversionFormat conversionFormat, ConversionQuality quality, std::optional<std::filesystem::path> const& targetFileName, AudioContent& audioContent);
+		int64_t GetDuration();		
 
 		struct Implementation;
 		AudioHelper(std::shared_ptr<Implementation> const& impl) : impl(impl) {}

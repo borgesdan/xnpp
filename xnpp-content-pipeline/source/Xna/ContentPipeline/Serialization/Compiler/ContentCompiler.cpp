@@ -62,8 +62,8 @@ namespace Xna {
 	}
 
 	bool ContentCompiler::ShouldCompressContent(TargetPlatform targetPlatform, std::any const& value) {
-		return targetPlatform != TargetPlatform::WindowsPhone &&
-			GetTypeWriterInternal(value.type())->ShouldCompressContent(targetPlatform, value);
+		return GetTypeWriterInternal(value.type())->ShouldCompressContent(targetPlatform, value);
+			
 	}
 
 	std::shared_ptr<ContentTypeWriter> ContentCompiler::GetTypeWriter(Type type) {
