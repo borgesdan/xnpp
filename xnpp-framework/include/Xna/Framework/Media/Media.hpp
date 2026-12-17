@@ -54,7 +54,7 @@ namespace Xna {
 	};
 
 	//Provides methods and properties to access and control the queue of playing songs.
-	class MediaQueue {
+	class XNPP_API MediaQueue {
 	public:
 		MediaQueue() = default;
 
@@ -63,15 +63,15 @@ namespace Xna {
 		//Gets the current Song in the queue of playing songs.
 		constexpr const Song& ActiveSong() const noexcept { return m_activeSong; }
 
-		XNPP_API Song operator[](size_t index);		
+		Song operator[](size_t index);		
 
 	private:
-		XNPP_API void Play(Song const& song);
-		XNPP_API void Play(SongCollection const& songs);
-		XNPP_API void Play(SongCollection const& songs, size_t index);
-		XNPP_API void MoveNext();
-		XNPP_API void MovePrevious();
-		XNPP_API TimeSpan PlayPosition() const;
+		void Play(Song const& song);
+		void Play(SongCollection const& songs);
+		void Play(SongCollection const& songs, size_t index);
+		void MoveNext();
+		void MovePrevious();
+		TimeSpan PlayPosition() const;
 
 		SongCollection m_songCollection{};
 		int32_t m_activeSongIndex{ -1 };
@@ -82,7 +82,7 @@ namespace Xna {
 
 	// Provides methods and properties to play, pause, resume, and stop songs. 
 	// MediaPlayer also exposes shuffle, repeat, volume, play position, and visualization capabilities.
-	struct MediaPlayer {
+	struct XNPP_API MediaPlayer {
 	public:
 		//Plays a song or collection of songs.
 		static void Play(const Song& song);
