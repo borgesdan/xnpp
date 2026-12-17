@@ -5,6 +5,13 @@ add_library(miniaudio STATIC
     miniaudio/miniaudio_libvorbis.c
     miniaudio/miniaudio_impl.cpp
 )
+
+# Ao atualizar o baseline do vcpkg o CMake tem algum problema para encontrar OggConfig.cmake e OggTargets.cmake
+# Aqui definimos explicitamente o diretório da configuração principal:
+set(Ogg_DIR
+    "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/ogg"
+)
+
 find_package(Ogg CONFIG REQUIRED)
 find_package(Vorbis CONFIG REQUIRED)
 target_link_libraries(miniaudio PUBLIC
