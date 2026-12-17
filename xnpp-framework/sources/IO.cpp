@@ -74,7 +74,7 @@ namespace Xna {
 		XNPP_CORE_ASSERT(_isOpen, "Stream is closed.");
 		if (!_isOpen) return -1;
 
-		if (_position >= _buffer.size())
+		if (_position >= static_cast<int64_t>(_buffer.size()))
 			return 0;
 
 		auto available_in_buffer = _buffer.size() - _position;
@@ -127,8 +127,8 @@ namespace Xna {
 
 		_buffer.resize(value);
 
-		if (_position > _buffer.size())
-			_position = _buffer.size();
+		if (_position > static_cast<int64_t>(_buffer.size()))
+			_position = static_cast<int64_t>(_buffer.size());
 	}
 
 	void MemoryStream::Write(std::span<const uint8_t> buffer, int64_t offset, int64_t count) {
@@ -154,7 +154,7 @@ namespace Xna {
 
 		if (!_isOpen) return;
 
-		if (_position >= _buffer.size())
+		if (static_cast<size_t>(_position) >= _buffer.size())
 			_buffer.resize(size_t(_position) + 1);
 
 		_buffer[_position] = value;

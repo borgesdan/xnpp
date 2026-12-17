@@ -169,7 +169,7 @@ namespace Xna {
 	};
 
 	//A collection of game components.
-	class GameComponentCollection final : public Collection<IGameComponent*> {
+	class XNPP_API GameComponentCollection final : public Collection<IGameComponent*> {
 		using base = Collection<IGameComponent*>;
 	public:
 		GameComponentCollection() = default;
@@ -180,10 +180,10 @@ namespace Xna {
 		IEvent<GameComponentCollectionEventArgs>& ComponentRemoved() { return componentRemoved; }
 
 	protected:
-		XNPP_API void InsertItem(size_t index, IGameComponent* item);
-		XNPP_API void RemoveItem(size_t index) override;
-		XNPP_API void SetItem(size_t index, IGameComponent* item);
-		XNPP_API void ClearItems() override;
+		void InsertItem(size_t index, IGameComponent* item);
+		void RemoveItem(size_t index) override;
+		void SetItem(size_t index, IGameComponent* item);
+		void ClearItems() override;
 
 	private:
 		void OnComponentAdded(GameComponentCollectionEventArgs eventArgs) {
@@ -222,7 +222,7 @@ namespace Xna {
 		Windowed,
 	};
 
-	class GameWindow {
+	class XNPP_API GameWindow {
 	public:
 		GameWindow();
 
@@ -287,7 +287,7 @@ namespace Xna {
 // GAME HOST													//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	class GameHost {
+	class XNPP_API GameHost {
 	public:
 		GameHost();
 		~GameHost() = default;
@@ -453,85 +453,85 @@ namespace Xna {
 	class GameWindow;
 
 	//Provides basic graphics device initialization, game logic, and rendering code.
-	class Game {
+	class XNPP_API Game {
 	public:
 		//Initializes a new instance of this class, which provides basic graphics device initialization, game logic, rendering code, and a game loop.
-		XNPP_API Game();
-		XNPP_API virtual ~Game();
+		Game();
+		virtual ~Game();
 
 		//Gets the collection of GameComponents owned by the game.
-		XNPP_API [[nodiscard]] GameComponentCollection& Components() noexcept;
+		[[nodiscard]] GameComponentCollection& Components() noexcept;
 		//Gets the current ContentManager.
-		XNPP_API [[nodiscard]] ContentManager* Content() const noexcept;
+		[[nodiscard]] ContentManager* Content() const noexcept;
 		//Gets the current GraphicsDevice.
-		XNPP_API [[nodiscard]] Xna::GraphicsDevice* GraphicsDevice() const noexcept;
+		[[nodiscard]] Xna::GraphicsDevice* GraphicsDevice() const noexcept;
 		//Gets or sets the time to sleep when the game is inactive.
-		XNPP_API [[nodiscard]] TimeSpan InactiveSleepTime() const noexcept;
+		[[nodiscard]] TimeSpan InactiveSleepTime() const noexcept;
 		//Gets or sets the time to sleep when the game is inactive.
-		XNPP_API void InactiveSleepTime(TimeSpan value) noexcept;
+		void InactiveSleepTime(TimeSpan value) noexcept;
 		//Indicates whether the game is currently the active application.
-		XNPP_API [[nodiscard]] bool IsActive() const noexcept;
+		[[nodiscard]] bool IsActive() const noexcept;
 		//Gets or sets a value indicating whether to use fixed time steps.
-		XNPP_API [[nodiscard]] bool IsFixedTimeStep() const noexcept;
+		[[nodiscard]] bool IsFixedTimeStep() const noexcept;
 		//Gets or sets a value indicating whether to use fixed time steps.
-		XNPP_API void IsFixedTimeStep(bool value) noexcept;
+		void IsFixedTimeStep(bool value) noexcept;
 		//Gets the GameServiceContainer holding all the service providers attached to the Game.
-		XNPP_API [[nodiscard]] GameServiceContainer* Services() const noexcept;
+		[[nodiscard]] GameServiceContainer* Services() const noexcept;
 		//Gets or sets the target time between calls to Update when IsFixedTimeStep is true.
-		XNPP_API [[nodiscard]] TimeSpan TargetElapsedTime() const noexcept;
+		[[nodiscard]] TimeSpan TargetElapsedTime() const noexcept;
 		//Gets or sets the target time between calls to Update when IsFixedTimeStep is true.
-		XNPP_API void TargetElapsedTime(TimeSpan value) noexcept;
+		void TargetElapsedTime(TimeSpan value) noexcept;
 		//Gets the underlying operating system window.
-		XNPP_API [[nodiscard]] GameWindow* Window() const noexcept;
+		[[nodiscard]] GameWindow* Window() const noexcept;
 
 		//Exits the game.
-		XNPP_API void Exit();
+		void Exit();
 		//Resets the elapsed time counter.
-		XNPP_API void ResetElapsedTime();
+		void ResetElapsedTime();
 		//Call this method to initialize the game, begin running the game loop, and start processing events for the game.
-		XNPP_API void Run();
+		void Run();
 		//Run the game through what would happen in a single tick of the game clock; this method is designed for debugging only.
-		XNPP_API void RunOneFrame() const;
+		void RunOneFrame() const;
 		//Prevents calls to Draw until the next Update.
-		XNPP_API void SuppressDraw() const;
+		void SuppressDraw() const;
 		//Updates the game's clock and calls Update and Draw.
-		XNPP_API void Tick();
+		void Tick();
 
 		//Raised when the game gains focus.
-		XNPP_API [[nodiscard]] IEvent<EventArgs>& Activated() const;
+		[[nodiscard]] IEvent<EventArgs>& Activated() const;
 		//Raised when the game loses focus.
-		XNPP_API [[nodiscard]] IEvent<EventArgs>& Deactivated() const;
+		[[nodiscard]] IEvent<EventArgs>& Deactivated() const;
 		//Raised when the game is being disposed.
-		XNPP_API [[nodiscard]] IEvent<EventArgs>& Disposed() const;
+		[[nodiscard]] IEvent<EventArgs>& Disposed() const;
 		//Raised when the game is exiting.
-		XNPP_API [[nodiscard]] IEvent<EventArgs>& Exiting() const;
+		[[nodiscard]] IEvent<EventArgs>& Exiting() const;
 
 	protected:
 		//Starts the drawing of a frame. This method is followed by calls to Draw and EndDraw.
-		XNPP_API virtual bool BeginDraw();
+		virtual bool BeginDraw();
 		//Called after all components are initialized but before the first update in the game loop.
 		virtual void BeginRun() {};
 		//Called when the game determines it is time to draw a frame.
-		XNPP_API virtual void Draw(GameTime& gameTime);
+		virtual void Draw(GameTime& gameTime);
 		//Ends the drawing of a frame. This method is preceeded by calls to Draw and BeginDraw.
-		XNPP_API virtual void EndDraw();
+		virtual void EndDraw();
 		//Called after the game loop has stopped running before exiting.
 		virtual void EndRun() {}
 		//Called after the Game and GraphicsDevice are created, but before LoadContent.
-		XNPP_API virtual void Initialize();
+		virtual void Initialize();
 		//Called when graphics resources need to be loaded.
 		virtual void LoadContent() {}
 		//Called when graphics resources need to be unloaded. Override this method to unload any game-specific graphics resources.
 		virtual void UnloadContent() {}
 		//Called when the game has determined that game logic needs to be processed.
-		XNPP_API virtual void Update(GameTime& gameTime);
+		virtual void Update(GameTime& gameTime);
 
 		//Raises the Activated event. Override this method to add code to handle when the game gains focus.
-		XNPP_API virtual void OnActivated(void* sender, EventArgs args);
+		virtual void OnActivated(void* sender, EventArgs args);
 		//Raises the Deactivated event. Override this method to add code to handle when the game loses focus.
-		XNPP_API virtual void OnDeactivated(void* sender, EventArgs args);
+		virtual void OnDeactivated(void* sender, EventArgs args);
 		//Raises an Exiting event. Override this method to add code to handle when the game is exiting.
-		XNPP_API virtual void OnExiting(void* sender, EventArgs args);
+		virtual void OnExiting(void* sender, EventArgs args);
 
 	private:
 		void RunGame();
