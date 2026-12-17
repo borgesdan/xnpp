@@ -22,7 +22,7 @@ namespace Xna {
 				type.SetOptionalName(optName);
 			}
 
-			// Se o tipo j· foi registrado, atualiza o nome opcional caso necess·rio e retorna
+			// Se o tipo j√° foi registrado, atualiza o nome opcional caso necess√°rio e retorna
 			for (auto& existing : values) {
 				if (existing.type == type) {
 					if (!optName.empty()) {

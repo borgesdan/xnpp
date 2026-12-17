@@ -168,10 +168,10 @@ namespace Xna {
 		std::string_view OptionalName() const noexcept { return optionalName_; }
 		std::size_t HashCode() const noexcept { return info_->hash_code(); }
 
-		// Define o nome opcional na inst‚ncia atual e sincroniza no Cache
+		// Define o nome opcional na inst√¢ncia atual e sincroniza no Cache
 		void SetOptionalName(std::string_view optName);
 
-		// Cache interno e funÁıes de busca
+		// Cache interno e fun√ß√µes de busca
 		static std::vector<Type>& Cache();
 		static Type* GetTypeByName(std::string_view typeName);
 		static Type* GetTypeByOptionalName(std::string_view optName);
@@ -240,7 +240,7 @@ namespace Xna {
 			type.elementTypeFn_ = &Typeof<InnerT>;
 		}
 
-		// Retorna o Type j· cacheado (mantendo optionalName_ se existir) ou insere no Cache
+		// Retorna o Type j√° cacheado (mantendo optionalName_ se existir) ou insere no Cache
 		auto& cache = Cache();
 		for (const auto& cached : cache) {
 			if (cached == type) {

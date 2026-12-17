@@ -45,7 +45,7 @@ namespace Xna {
 		if (device.GetImpl() && !isDeviceDirty)
 			return;
 
-		XNPP_ENGINE_INFO("Aplicando mudanÁas no dispositivo gr·fico.");
+		XNPP_ENGINE_INFO("Aplicando mudan√ßas no dispositivo gr√°fico.");
 
 		ChangeDevice(false);
 	}

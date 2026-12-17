@@ -168,7 +168,7 @@ namespace Xna {
 	class SoundEffect;
 
 	//Provides a single playing, paused, or stopped instance of a SoundEffect sound.
-	class SoundEffectInstance {
+	class XNPP_API SoundEffectInstance {
 	public:
 		SoundEffectInstance() = default;
 		SoundEffectInstance(SoundEffect* parentEffect);
@@ -217,9 +217,9 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 // SOUND EFFECT													//
 //////////////////////////////////////////////////////////////////
-namespace XNPP_API Xna {
+namespace Xna {
 	//Provides a loaded sound resource. You can play multiple instances of the SoundEffect by calling Play.
-	class SoundEffect {
+	class XNPP_API SoundEffect {
 	public:
 		SoundEffect() = default;
 		SoundEffect(Stream* stream);

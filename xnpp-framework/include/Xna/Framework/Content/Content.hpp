@@ -100,7 +100,7 @@ namespace Xna {
 		template <typename T>
 		T ReadAsset(std::filesystem::path const& assetName);
 
-		XNPP_API std::unique_ptr<Stream> OpenStream(std::filesystem::path const& assetName);
+		std::unique_ptr<Stream> OpenStream(std::filesystem::path const& assetName);
 
 	public:
 		std::filesystem::path rootDirectory;

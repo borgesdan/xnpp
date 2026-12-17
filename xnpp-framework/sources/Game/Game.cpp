@@ -12,7 +12,7 @@
 //////////////////////////////////////////////////////////////////
 namespace Xna {
 	GameWindow::GameWindow() {
-		m_impl = std::make_shared<SdlGameWindowImpl>();		
+		m_impl = std::make_shared<SdlGameWindowImpl>();
 	}
 
 	intptr_t GameWindow::Handle() const {
@@ -30,38 +30,38 @@ namespace Xna {
 	const std::string& GameWindow::Title() const {
 		return m_impl->Title();
 	}
-		
+
 	void GameWindow::AllowUserResizing(bool value) {
 		m_impl->AllowUserResizing(value);
 	}
-	
+
 	bool GameWindow::AllowUserResizing() const {
 		return m_impl->AllowUserResizing();
 	}
-	
+
 	void GameWindow::IsMouseVisible(bool value) {
 		m_impl->IsMouseVisible(value);
 	}
-	
+
 	bool GameWindow::IsMouseVisible() const {
 		return m_impl->IsMouseVisible();
 	}
-	
+
 	void GameWindow::IsMinimized(bool value) {
 		m_impl->IsMinimized(value);
 	}
-	
+
 	bool GameWindow::IsMinimized() const {
 		return m_impl->IsMinimized();
 	}
-	
+
 	Rectangle GameWindow::ClientBounds() const {
 		return m_impl->ClientBounds();
 	}
 
 	DisplayOrientation GameWindow::CurrentOrientation() const {
 		return m_impl->CurrentOrientation();
-	}	
+	}
 
 	GameWindowStyle GameWindow::GetStyle() const {
 		return m_impl->GetStyle();
@@ -89,7 +89,7 @@ namespace Xna {
 	IEvent<EventArgs>& GameWindow::Deactivated() { return m_impl->m_deactivated; }
 	IEvent<EventArgs>& GameWindow::Paint() { return m_impl->m_paint; }
 	IEvent<EventArgs>& GameWindow::Suspend() { return m_impl->m_suspend; }
-	IEvent<EventArgs>& GameWindow::Resume() { return m_impl->m_resume; }	
+	IEvent<EventArgs>& GameWindow::Resume() { return m_impl->m_resume; }
 }
 
 //////////////////////////////////////////////////////////////////
@@ -181,7 +181,7 @@ namespace Xna {
 		for (size_t index = 0; index < Count(); ++index)
 			OnComponentRemoved(GameComponentCollectionEventArgs((*this)[index]));
 
-		ClearItems();
+		base::ClearItems();
 	}
 }
 
@@ -413,11 +413,11 @@ namespace Xna {
 
 	void Game::Run() {
 		try {
-			XNPP_ENGINE_INFO("Run game.");			
-			
-			App::InitSubSystems();			
+			XNPP_ENGINE_INFO("Run game.");
+
+			App::InitSubSystems();
 			App::RegisterContentTypeReaders();
-			
+
 			BeginRun();
 			EnsureHost();
 
@@ -752,8 +752,8 @@ namespace Xna {
 
 		impl->graphicsDeviceService->DeviceCreated().Add([this](void* sender, EventArgs const& args) {
 			DeviceCreated(sender, args);
-			});		
-	}		
+			});
+	}
 
 	void Game::DeviceCreated(void* sender, EventArgs e) {
 		LoadContent();
@@ -775,8 +775,7 @@ namespace Xna {
 	TimeSpan Game::TargetElapsedTime() const noexcept { return impl->targetElapsedTime; }
 
 	void Game::TargetElapsedTime(TimeSpan value) noexcept {
-		if (!(value <= TimeSpan::Zero()))
-			throw std::runtime_error("");
+		XNPP_CORE_ASSERT(value >= TimeSpan::Zero(), "value < TimeSpan::Zero()");
 
 		impl->targetElapsedTime = value;
 	}

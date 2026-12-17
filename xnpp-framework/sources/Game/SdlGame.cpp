@@ -143,6 +143,8 @@ namespace Xna {
 				return DisplayOrientation::Default;
 			}
 		}
+
+		return DisplayOrientation::Default;
 	}
 
 	GameWindowStyle SdlGameWindowImpl::GetStyle() const {
