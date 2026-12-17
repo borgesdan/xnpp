@@ -1,8 +1,9 @@
-#ifndef XNA_CONTENTPIPELINE_CONSOLECOLOR_HPP
-#define XNA_CONTENTPIPELINE_CONSOLECOLOR_HPP
+#pragma once
+
+#include <Xna/Macros/Api.hpp>
 
 namespace Xna {
-    struct ConsoleColor {
+    struct XNPP_API ConsoleColor {
         // Códigos ANSI padrão
         static constexpr const char* Reset = "\033[0m";
         static constexpr const char* Red = "\033[31m";
@@ -22,5 +23,3 @@ namespace Xna {
         static void EnableVirtualTerminal();
     };    
 }
-
-#endif
