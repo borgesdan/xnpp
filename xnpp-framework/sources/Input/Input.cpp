@@ -10,6 +10,7 @@ namespace Xna {
 		return s_instance->m_impl->GetState();
 	}
 
+
 	void Keyboard::Initialize() {
 		s_instance = std::unique_ptr<Keyboard>(new Keyboard());
 		s_instance->m_impl->Init();
@@ -22,6 +23,8 @@ namespace Xna {
 	Keyboard::Keyboard() {
 		m_impl = std::make_unique<SdlKeyboardImpl>();
 	}
+
+	Keyboard::~Keyboard() = default;
 }
 
 //////////////////////////////////////////////////////////////////
@@ -33,6 +36,8 @@ namespace Xna {
 	Mouse::Mouse() {
 		m_impl = std::make_unique<SdlMouseImpl>();
 	}
+
+	Mouse::~Mouse() = default;
 
 	void Mouse::SetPosition(float x, float y) {
 		s_instance->m_impl->SetPosition(x, y);
@@ -61,6 +66,8 @@ namespace Xna {
 	GamePad::GamePad() {
 		m_impl = std::make_unique<SdlGamePadImpl>();
 	}
+
+	GamePad::~GamePad() = default;
 	
 	GamePadState GamePad::GetState(PlayerIndex index, GamePadDeadZone deadZone) {
 		return s_instance->m_impl->GetState(index, deadZone);

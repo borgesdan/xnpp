@@ -215,4 +215,6 @@ namespace Xna {
 	MediaPlayer::MediaPlayer() {
 		m_impl = std::make_unique<MaMediaPlayerImpl>();
 	}
+
+	MediaPlayer::~MediaPlayer() = default;
 }
