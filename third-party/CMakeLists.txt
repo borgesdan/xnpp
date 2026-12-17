@@ -12,10 +12,8 @@ set(Ogg_DIR
     "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/ogg"
 )
 
-find_package(Ogg CONFIG REQUIRED)
 find_package(Vorbis CONFIG REQUIRED)
 target_link_libraries(miniaudio PUBLIC
-    Ogg::ogg
     Vorbis::vorbis
     Vorbis::vorbisfile
 )
