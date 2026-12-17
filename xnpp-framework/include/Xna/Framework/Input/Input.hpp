@@ -441,6 +441,8 @@ namespace Xna {
 	//Allows retrieval of keystrokes from a keyboard input device. 
 	class XNPP_API Keyboard {
 	public:
+		~Keyboard() = default;
+
 		//Returns the current keyboard. 
 		static KeyboardState GetState();
 
@@ -485,6 +487,8 @@ namespace Xna {
 	//Allows retrieval of position and button clicks from a mouse input device. 
 	class XNPP_API Mouse {
 	public:
+		~Mouse() = default;
+
 		//Gets the current state of the mouse, including mouse position and buttons pressed. 
 		static MouseState GetState();
 
@@ -873,6 +877,8 @@ namespace Xna {
 	//Allows retrieval of user interaction with an Xbox Controller and setting of controller vibration motors.
 	class XNPP_API GamePad {
 	public:
+		~GamePad() = default;
+
 		//Gets the current state of a game pad controller. As an option, it specifies a dead zone processing method for the analog sticks.
 		static GamePadState GetState(PlayerIndex index, GamePadDeadZone deadZone = GamePadDeadZone::IndependentAxes);
 

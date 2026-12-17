@@ -84,6 +84,8 @@ namespace Xna {
 	// MediaPlayer also exposes shuffle, repeat, volume, play position, and visualization capabilities.
 	struct XNPP_API MediaPlayer {
 	public:
+		~MediaPlayer() = default;
+
 		//Plays a song or collection of songs.
 		static void Play(const Song& song);
 		//Plays a song or collection of songs.
