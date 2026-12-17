@@ -16,6 +16,8 @@ add_library(xnpp-content-pipeline
     source/Xna/ContentPipeline/BuildContent.cpp
     source/Xna/ContentPipeline/BuildTask.cpp
     source/Xna/ContentPipeline/App.cpp
+    source/Xna/ContentPipeline/ConsoleColor.cpp
+    source/Xna/ContentPipeline/BuildRequestProxy.cpp
 
     # Importers
     source/Xna/ContentPipeline/Importers/TextureImporter.cpp
@@ -23,6 +25,7 @@ add_library(xnpp-content-pipeline
     source/Xna/ContentPipeline/Importers/WavImporter.cpp
     source/Xna/ContentPipeline/Importers/WmaImporter.cpp
     source/Xna/ContentPipeline/Importers/OggImporter.cpp
+     source/Xna/ContentPipeline/Importers/ModelImporter.cpp
 
     # Graphics
     source/Xna/ContentPipeline/Graphics/MipmapChainCollection.cpp
@@ -33,6 +36,7 @@ add_library(xnpp-content-pipeline
     source/Xna/ContentPipeline/Processors/FontDescriptionProcessor.cpp
     source/Xna/ContentPipeline/Processors/SoundEffectProcessor.cpp
     source/Xna/ContentPipeline/Processors/SongProcessor.cpp
+    source/Xna/ContentPipeline/Processors/ModelProcessor.cpp
 
     # Audio
     source/Xna/ContentPipeline/Audio/AudioFormat.cpp
@@ -42,7 +46,8 @@ add_library(xnpp-content-pipeline
     source/Xna/ContentPipeline/Serialization/Compiler/SoundEffectWriter.cpp
     source/Xna/ContentPipeline/Serialization/Compiler/SongWriter.cpp
     source/Xna/ContentPipeline/Serialization/Compiler/ContentTypeWriter.cpp
-  "source/Xna/ContentPipeline/ConsoleColor.cpp" "source/Xna/ContentPipeline/Importers/ModelImporter.cpp" "source/Xna/ContentPipeline/Processors/ModelProcessor.cpp" "source/Xna/ContentPipeline/Serialization/Compiler/ModelWriter.cpp")
+   source/Xna/ContentPipeline/Serialization/Compiler/ModelWriter.cpp    
+ )
 
 target_compile_features(xnpp-content-pipeline PRIVATE cxx_std_20)
 

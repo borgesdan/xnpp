@@ -1,6 +1,6 @@
 #include "Xna/ContentPipeline/BuildContent.hpp"
 #include "Xna/ContentPipeline/CompileItem.hpp"
-#include "Xna/ContentPipeline/BuildRequestFix.hpp"
+#include "Xna/ContentPipeline/BuildRequestProxy.hpp"
 
 namespace Xna {
 	void BuildContent::CopyItems(BuildCoordinatorSettings settings) {
@@ -113,7 +113,7 @@ namespace Xna {
 
 		std::string importer = item.Importer;
 		std::string processor = item.Processor;
-		BuildRequestFix::FixRequest(item, importer, processor);
+		BuildRequestProxy::FixRequest(item, importer, processor);
 
 		coordinator.RequestBuild(include, assetName, importer, processor, nullptr);
 	}
