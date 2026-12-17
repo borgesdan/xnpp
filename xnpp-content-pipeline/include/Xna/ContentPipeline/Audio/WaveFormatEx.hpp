@@ -1,10 +1,9 @@
-#ifndef XNA_AUDIO_WAVEFORMATEX_HPP
-#define XNA_AUDIO_WAVEFORMATEX_HPP
+#pragma once
 
 #include <cstdint>
 
 namespace Xna {
-	//desliga o padding autom·tico que o compilador insere em structs para alinhamento de memÛria,
+	//desliga o padding autom√°tico que o compilador insere em structs para alinhamento de mem√≥ria,
 	//os campos ficam exatamente na ordem e nos offsets esperados, sem bytes extras.
 #pragma pack(push, 1)
 	struct WaveFormatEx {
@@ -18,5 +17,3 @@ namespace Xna {
 	};
 #pragma pack(pop)
 }
-
-#endif

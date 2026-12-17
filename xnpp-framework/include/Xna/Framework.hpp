@@ -1,35 +1,30 @@
-#include "Framework/BoundingBox.hpp"
-#include "Framework/BoundingFrustum.hpp"
-#include "Framework/BoundingSphere.hpp"
-#include "Framework/Color.hpp"
-#include "Framework/Curve.hpp"
-#include "Framework/FrameworkDispatcher.hpp"
-#include "Framework/IPackedVector.hpp"
-#include "Framework/MathHelper.hpp"
-#include "Framework/Matrix.hpp"
-#include "Framework/Plane.hpp"
-#include "Framework/Point.hpp"
-#include "Framework/Quaternion.hpp"
-#include "Framework/Ray.hpp"
-#include "Framework/Rectangle.hpp"
-#include "Framework/Shared.hpp"
-#include "Framework/Vector2.hpp"
-#include "Framework/Vector3.hpp"
-#include "Framework/Vector4.hpp"
+#pragma once
 
+//CSharp
+#include "CSharp/Collection.hpp"
+#include "CSharp/Event.hpp"
+#include "CSharp/IO.hpp"
+#include "CSharp/TimeSpan.hpp"
+#include "CSharp/Type.hpp"
+
+//Framework
+#include "Framework/Framework.hpp"
+
+//Input
+#include "Framework/Input/Input.hpp"
+
+//Media
+#include "Framework/Media/Media.hpp"
+
+//Audio
+#include "Framework/Audio/Audio.hpp"
+
+//Content
+#include "Framework/Content/Content.hpp"
 
 //Game
-#include "Framework/Game/DrawableGameComponent.hpp"
 #include "Framework/Game/Game.hpp"
-#include "Framework/Game/GameComponent.hpp"
-#include "Framework/Game/GameComponentCollection.hpp"
-#include "Framework/Game/GameServiceContainer.hpp"
-#include "Framework/Game/GameTime.hpp"
-#include "Framework/Game/GameWindow.hpp"
-#include "Framework/Game/GraphicsDeviceInformation.hpp"
 #include "Framework/Game/GraphicsDeviceManager.hpp"
-#include "Framework/Game/IDrawable.hpp"
-#include "Framework/Game/IGameComponent.hpp"
-#include "Framework/Game/IGraphicsDeviceManager.hpp"
-#include "Framework/Game/IUpdateable.hpp"
-#include "Framework/Game/LaunchParameters.hpp"
+
+//Graphics
+#include "Framework/Graphics/Graphics.hpp"

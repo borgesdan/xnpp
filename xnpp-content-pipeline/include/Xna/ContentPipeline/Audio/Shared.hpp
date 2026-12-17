@@ -1,5 +1,4 @@
-#ifndef XNA_AUDIO_SHARED_HPP
-#define XNA_AUDIO_SHARED_HPP
+#pragma once
 
 namespace Xna {
 	enum class ConversionFormat
@@ -29,5 +28,3 @@ namespace Xna {
 		Best,
 	};
 }
-
-#endif

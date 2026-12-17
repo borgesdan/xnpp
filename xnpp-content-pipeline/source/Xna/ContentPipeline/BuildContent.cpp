@@ -1,55 +1,44 @@
 #include "Xna/ContentPipeline/BuildContent.hpp"
 #include "Xna/ContentPipeline/CompileItem.hpp"
-#include "Xna/ContentPipeline/BuildRequestFix.hpp"
+#include "Xna/ContentPipeline/BuildRequestProxy.hpp"
 
 namespace Xna {
 	void BuildContent::CopyItems(BuildCoordinatorSettings settings) {
 		for (const auto& i : copyAssets) {
-			auto file = i.Include;		
+			auto file = i.Include;
 
 			auto filename = file;
 			filename.replace_extension();
 			const auto extension = file.extension();
 
-			if (filename != i.Name) {
+			if (!i.Name.empty() && filename != i.Name) {
 				file.replace_filename(i.Name);
 				file.replace_extension(extension);
-			}			
+			}
 
 			auto source = settings.GetAbsolutePath(i.Include);
 			auto destination = settings.OutputDirectory / file;
 
-			std::string message = "Copying file: ";
-			message.append(i.Include.string());
-			message.append(" to ");
-			message.append(destination.string());
-			logger.LogImportantMessage(message);
+			logger.LogImportantMessage("Copying file: {0} to {1}", i.Include.string(), destination.string());
 
 			try {
 				const auto options = i.CopyOptions();
 				auto directory = destination.parent_path();
 				if (!std::filesystem::exists(directory))
-					std::filesystem::create_directory(directory);
+					std::filesystem::create_directories(directory);
 
-				if (options == CopyToOutputDirectoryOptions::Always) {					
+				if (options == CopyToOutputDirectoryOptions::Always) {
 					std::filesystem::copy_file(source, destination, std::filesystem::copy_options::overwrite_existing);
 				}
 				else if (options == CopyToOutputDirectoryOptions::PreserveNewest) {
 					auto result = std::filesystem::copy_file(source, destination, std::filesystem::copy_options::update_existing);
-					
-					if(!result)
+					if (!result)
 						logger.LogMessage("The file was preserved.");
 				}
 			}
 			catch (std::exception const& ex) {
-				std::string error = ("Failed copy file: ");
-				error.append(filename.string());
-				error.append(". Ex: ");
-				error.append(ex.what());
-
-				logger.LogImportantMessage(error);
-				continue;
-			}			
+				logger.LogImportantMessage("Failed copy file: {0}. Ex: {1}", filename.string(), ex.what());
+			}
 		}
 	}
 
@@ -66,12 +55,18 @@ namespace Xna {
 		bool rebuildAll,
 		std::vector<CompileItem> const& sourceAssets,
 		std::vector<NoneItem> const& copyAssets)
-		: logger(logger), targetPlatform(targetPlatform), targetProfile(targetProfile),
-		buildConfiguration(buildConfiguration), compressContent(compressContent),
-		rootDirectory(rootDirectory), loggerRootDirectory(loggerRootDirectory), intermediateDirectory(intermediateDirectory),
-		rebuildAll(rebuildAll), sourceAssets(sourceAssets), copyAssets(copyAssets){ 	
-		
-	}
+		: logger(std::move(logger)),
+		targetPlatform(targetPlatform),
+		targetProfile(targetProfile),
+		buildConfiguration(buildConfiguration),
+		compressContent(compressContent),
+		rootDirectory(rootDirectory),
+		loggerRootDirectory(loggerRootDirectory),
+		intermediateDirectory(intermediateDirectory),
+		outputDirectory(outputDirectory),
+		rebuildAll(rebuildAll),
+		sourceAssets(sourceAssets),
+		copyAssets(copyAssets) {}
 
 	bool BuildContent::Execute() {
 		std::vector<std::filesystem::path> outputContent;
@@ -91,7 +86,7 @@ namespace Xna {
 		settings.LoggerRootDirectory = loggerRootDirectory;
 		settings.IntermediateDirectory = intermediateDirectory;
 		settings.OutputDirectory = outputDirectory;
-		settings.RebuildAll = rebuildAll;		
+		settings.RebuildAll = rebuildAll;
 
 		auto value = RunTheBuild(settings,
 			timestampCache,
@@ -102,25 +97,23 @@ namespace Xna {
 			dependencyTimestamps,
 			warnings);
 
-		if(value)
+		if (value)
 			CopyItems(settings);
 
 		return value;
 	}
 
-	
-
 	void BuildContent::RequestBuild(BuildCoordinator& coordinator, CompileItem const& item) {
 		auto include = item.Include;
-		auto assetName = item.Include;
+		auto assetName = item.Name.empty() ? item.Include : std::filesystem::path(item.Name);
 		assetName.replace_extension();
-		
+
 		if (!include.is_absolute())
-			include = rootDirectory / include;		
+			include = rootDirectory / include;
 
 		std::string importer = item.Importer;
 		std::string processor = item.Processor;
-		BuildRequestFix::FixRequest(item, importer, processor);
+		BuildRequestProxy::FixRequest(item, importer, processor);
 
 		coordinator.RequestBuild(include, assetName, importer, processor, nullptr);
 	}
@@ -134,7 +127,7 @@ namespace Xna {
 		std::unordered_map<std::filesystem::path, TimePoint>& dependencyTimestamps,
 		std::vector<std::pair<std::filesystem::path, std::string>>& warnings) {
 
-		auto coordinator = BuildCoordinator(logger, settings, timestampCache);		
+		auto coordinator = BuildCoordinator(logger, settings, timestampCache);
 
 		for (const auto& sourceAsset : sourceAssets)
 			RequestBuild(coordinator, sourceAsset);

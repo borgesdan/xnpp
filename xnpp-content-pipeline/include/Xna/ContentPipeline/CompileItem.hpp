@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_COMPILEITEM_HPP
-#define XNA_CONTENTPIPELINE_COMPILEITEM_HPP
+#pragma once
 
 #include <filesystem>
 
@@ -39,4 +38,3 @@ namespace Xna {
 	};
 }
 
-#endif

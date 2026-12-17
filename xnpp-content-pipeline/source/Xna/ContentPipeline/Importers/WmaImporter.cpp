@@ -22,8 +22,8 @@ namespace Xna {
 			throw std::runtime_error("The file's duration could not be obtained.");
 
 		AudioContent content;
-		content.ContentItem.Identity.SourceFileName = filename;
-		content.Duration = CSharp::TimeSpan::FromMilliseconds(duration);
+		content.Identity.SourceFileName = filename;
+		content.Duration = TimeSpan::FromMilliseconds(duration);
 		content.FileType = fileType;
 
 		return content;

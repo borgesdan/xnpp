@@ -5,7 +5,7 @@
 #include "IntermediateReader.hpp"
 #include "IntermediateWriter.hpp"
 #include <Xna/CSharp/Type.hpp>
-#include <Xna/CSharp/Exception.hpp>
+#include <stdexcept>
 #include <Xna/Framework/Content/ContentSerializerAttribute.hpp>
 #include <string>
 #include <any>
@@ -17,15 +17,15 @@ namespace Xna {
 	public:
 		virtual ~ContentTypeSerializer() = default;
 
-		inline CSharp::Type TargetType() const noexcept { return targetType; }
-		inline virtual CSharp::Type BoxedTargetType() const noexcept { return targetType; }
+		inline Type TargetType() const noexcept { return targetType; }
+		inline virtual Type BoxedTargetType() const noexcept { return targetType; }
 		inline std::string XmlTypeName() const noexcept { return xmlTypeName; }
 		virtual bool CanDeserializeIntoExistingObject() const noexcept { return false; }
 		virtual bool ObjectIsEmpty(std::any const& value) const { return false; }
 
 	protected:
-		inline ContentTypeSerializer(CSharp::Type const& targetType) : ContentTypeSerializer(targetType, {}) {}
-		inline ContentTypeSerializer(CSharp::Type const& targetType, std::string const& xmlTypeName)
+		inline ContentTypeSerializer(Type const& targetType) : ContentTypeSerializer(targetType, {}) {}
+		inline ContentTypeSerializer(Type const& targetType, std::string const& xmlTypeName)
 			: xmlTypeName(xmlTypeName), targetType(targetType) {
 		}
 
@@ -38,7 +38,7 @@ namespace Xna {
 		virtual void ScanChildren(IntermediateSerializer& serializer, ChildCallback& callback, std::any const& value) {}
 
 	private:
-		Xna::CSharp::Type targetType;
+		Xna::Type targetType;
 		std::string xmlTypeName;
 	};
 
@@ -58,9 +58,9 @@ namespace Xna {
 
 	protected:
 		inline ContentTypeSerializerT() 
-			: ContentTypeSerializer(CSharp::Typeof<T>()) {}
+			: ContentTypeSerializer(Typeof<T>()) {}
 		inline ContentTypeSerializerT(std::string const& xmlTypeName)
-			: ContentTypeSerializer(CSharp::Typeof<T>(), xmlTypeName) {
+			: ContentTypeSerializer(Typeof<T>(), xmlTypeName) {
 		}
 
 		virtual void Serialize(IntermediateWriter output, T& value, ContentSerializerAttribute const& format) = 0;
@@ -94,7 +94,7 @@ namespace Xna {
 				return value1;
 			}
 			catch (std::exception& ex) {
-				throw CSharp::ArgumentException("value");
+				throw std::runtime_error("value");
 			}
 		}
 	};

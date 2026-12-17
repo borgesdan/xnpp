@@ -2,207 +2,207 @@
 //
 
 #include <Xna/Framework.hpp>
-#include <Xna/Graphics.hpp>
-#include <Xna/Media.hpp>
-#include <Xna/Audio.hpp>
-#include <Xna/Input.hpp>
-#include <Xna/CSharp/TimeSpan.hpp>
-
+#include <crtdbg.h>
+#include <array>
+#include <optional>
 
 using namespace Xna;
 
 class Game1 : public Xna::Game {
 	using base = Xna::Game;
 public:
-	Game1() : Xna::Game(Xna::GameRunMode::HostFirst) {
-		graphics = Xna::GraphicsDeviceManager(*this);
-		Content().RootDirectory("Content");
+	Game1() : Xna::Game(), graphics(this) {
+		Content()->RootDirectory("Content");
+	}
+
+	void BeginRun() override {
+		graphics.Init();
 	}
 
 	void Initialize() override {
+		graphics.PreferredBackBufferWidth(1280);
+		graphics.PreferredBackBufferHeight(720);
 		base::Initialize();
 	}
 
 	void LoadContent() override {
+		auto& device = *GraphicsDevice();
+
+		spriteBatch = Xna::SpriteBatch(device);
+		blocks = Content()->Load<Texture2D>("blocks");
+
+		basicEffect.emplace(device);
+		basicEffect->TextureEnabled(true);
+		basicEffect->Texture(blocks);
+		basicEffect->VertexColorEnabled(true); // Ativa multiplicação pela cor do vértice
+		basicEffect->EnableDefaultLighting();
+
+		// Configuração da Neblina (Fog) com a mesma cor do Clear()
+		const Color fogColor = Color::CornflowerBlue();
+		basicEffect->FogEnabled(true);
+		basicEffect->FogColor(fogColor.ToVector3());
+		basicEffect->FogStart(3.0f);  // Começa a 3 unidades da câmera
+		basicEffect->FogEnd(10.0f);   // 100% coberto por neblina a 10 unidades
+
+		const float aspectRatio = device.Viewport().AspectRatio();
+		basicEffect->View(Matrix::CreateLookAt(
+			Vector3(0.0f, 1.5f, 4.0f),
+			Vector3::Zero(),
+			Vector3::Up()
+		));
+		basicEffect->Projection(Matrix::CreatePerspectiveFieldOfView(
+			MathHelper::ToRadians(45.0f),
+			aspectRatio,
+			0.1f,
+			100.0f
+		));
+
+		CreateColoredCubeBuffers(device);
+
 		base::LoadContent();
-
-		spriteBatch = Xna::SpriteBatch(GraphicsDevice());
-		texture = Content().Load<Xna::Texture2D>("Sprites/Gem");
-		texture2 = Content().Load<Xna::Texture2D>("Sprites/Player/Idle");
-		texture3 = Content().Load<Xna::Texture2D>("Overlays/you_died");
-		font = Content().Load<Xna::SpriteFont>("Fonts/Hud");
-		sound = Content().Load<Xna::SoundEffect>("Sounds/PlayerKilled");
-
-		auto adp = Xna::GraphicsAdapter::DefaultAdapter();
-		auto display = adp.CurrentDisplayMode();
-
-		auto timeSpan = Xna::CSharp::TimeSpan(1, 00, 0);
 	}
 
 	void Update(Xna::GameTime& gameTime) override {
-		oldKState = curKState;
-		curKState = Xna::Keyboard::GetState();
+		oldState = curState;
+		curState = Keyboard::GetState();
 
-		rotation += gameTime.ElapsedGameTime().Milliseconds() * 0.001f;
-
-		if (curKState.IsKeyDown(Xna::Keys::Right) && oldKState.IsKeyUp(Xna::Keys::Right)) {
-			backColor = Xna::Color::Red();
-			//auto soundEffectInstance1 = soundEffect.CreateInstance();
-
-			one = true;
+		if (curState.IsKeyDown(Keys::Space) && oldState.IsKeyUp(Keys::Space)) {
+			Exit();
 		}
 
-		if (curKState.IsKeyDown(Xna::Keys::A) && oldKState.IsKeyUp(Xna::Keys::A)) {
-			backColor = Xna::Color::Green();
-			/*Xna::MediaPlayer::Play(song);	*/
-			texPos.X += 5;
-			two = true;
+		// Alterna recursos em tempo real para comparação visual
+		if (curState.IsKeyDown(Keys::F) && oldState.IsKeyUp(Keys::F)) {
+			basicEffect->FogEnabled(!basicEffect->FogEnabled());
+		}
+		if (curState.IsKeyDown(Keys::C) && oldState.IsKeyUp(Keys::C)) {
+			basicEffect->VertexColorEnabled(!basicEffect->VertexColorEnabled());
+		}
+		if (curState.IsKeyDown(Keys::T) && oldState.IsKeyUp(Keys::T)) {
+			basicEffect->TextureEnabled(!basicEffect->TextureEnabled());
 		}
 
-		if (curKState.IsKeyDown(Xna::Keys::Left) && oldKState.IsKeyUp(Xna::Keys::Left)) {
-			backColor = Xna::Color::Blue();
-
-			//auto soundEffectInstance2 = soundEffect.CreateInstance();
-			//soundEffectInstance2.Play();
-
-			//Xna::MediaPlayer::Stop();
-			three = true;
-		}
-
-		if (curKState.IsKeyDown(Xna::Keys::Space) && oldKState.IsKeyUp(Xna::Keys::Space)) {
-			backColor = Xna::Color::Azure();
-			sound.Play();
-			four = true;
-		}
-
-		if (curKState.IsKeyDown(Xna::Keys::PageDown) && oldKState.IsKeyUp(Xna::Keys::PageDown)) {
-			backColor = Xna::Color::Bisque();
-
-			one = false;
-		}
-
-		if (curKState.IsKeyDown(Xna::Keys::D1) && oldKState.IsKeyUp(Xna::Keys::D1)) {
-			backColor = Xna::Color::Cyan();
-
-			two = false;
-		}
-
-		if (curKState.IsKeyDown(Xna::Keys::NumPad0) && oldKState.IsKeyUp(Xna::Keys::NumPad0)) {
-			backColor = Xna::Color::DarkOrange();
-
-			three = false;
-		}
-
-		auto mouseState = Xna::Mouse::GetState();
-
-		if (mouseState.LeftButton == Xna::ButtonState::Pressed) {
-			backColor = Xna::Color::Black();
-		}
-
-		if (mouseState.RightButton == Xna::ButtonState::Pressed) {
-			backColor = Xna::Color::Orange();
-		}
-
-		if (mouseState.ScroolWheelValue > 50) {
-			backColor = Xna::Color::CornflowerBlue();
-		}
-
-		oldPState = curPState;
-		curPState = Xna::GamePad::GetState(Xna::PlayerIndex::One);
-
-		if (curPState.IsConnected() && curPState.IsButtonDown(Xna::Buttons::X) && oldPState.IsButtonUp(Xna::Buttons::X)) {
-			backColor = Xna::Color::Ivory();
-			Xna::GamePad::SetVibration(Xna::PlayerIndex::One, 0.2f, 0.2f);
-		}
-
-		if (curPState.IsConnected() && curPState.IsButtonDown(Xna::Buttons::B) && oldPState.IsButtonUp(Xna::Buttons::B)) {
-			backColor = Xna::Color::Ivory();
-			Xna::GamePad::SetVibration(Xna::PlayerIndex::One, 1, 1);
-		}
-
-		if (curPState.IsConnected() && curPState.IsButtonDown(Xna::Buttons::Y) && oldPState.IsButtonUp(Xna::Buttons::Y)) {
-			backColor = Xna::Color::Ivory();
-			Xna::GamePad::SetVibration(Xna::PlayerIndex::One, 0.5f, 0.5f);
-		}
-
-		if (curPState.IsConnected() && curPState.IsButtonDown(Xna::Buttons::A) && oldPState.IsButtonUp(Xna::Buttons::A)) {
-			backColor = Xna::Color::Ivory();
-			Xna::GamePad::SetVibration(Xna::PlayerIndex::One, 0, 0);
-		}
+		const float dt = static_cast<float>(gameTime.ElapsedGameTime.TotalSeconds());
+		totalTime += dt;
 
 		base::Update(gameTime);
 	}
 
 	void Draw(Xna::GameTime& gameTime) override {
-		graphics.GraphicsDevice()->Clear(backColor);
+		auto& device = *GraphicsDevice();
+		device.Clear(Color::CornflowerBlue());
 
-		auto viewport = graphics.GraphicsDevice()->Viewport();
+		device.BlendState(BlendState::Opaque());
+		device.DepthStencilState(DepthStencilState::Default());
+		device.RasterizerState(RasterizerState::CullCounterClockwise());
 
-		spriteBatch.Begin(Xna::SpriteSortMode::Deferred, nullptr, nullptr, nullptr, nullptr, nullptr, Xna::Matrix::Identity());
+		// Oscila o cubo no eixo Z entre +1.5 (perto/nítido) e -6.5 (longe/imerso na neblina)
+		const float zOffset = -2.5f + std::cos(totalTime * 1.2f) * 4.0f;
 
-		//if (one)
-		spriteBatch.Draw(
-			texture3,
-			Xna::Vector2(200, 300),
-			Xna::Color::White(),
-			std::nullopt,
-			0,
-			Xna::Vector2(texture3.Width() / 2, texture3.Height() / 2),
-			//Xna::Vector2(0,0),
-			Xna::Vector2(1),
-			Xna::SpriteEffects::Both,
-			0);
+		const Matrix world =
+			Matrix::CreateRotationY(totalTime) *
+			Matrix::CreateRotationX(totalTime * 0.5f) *
+			Matrix::CreateTranslation(0.0f, 0.0f, zOffset);
 
-		//if (two)
-		spriteBatch.Draw(texture2, Xna::Vector2(100, 100), Xna::Color::White());
+		basicEffect->World(world);
 
-		//if (three)
-		spriteBatch.Draw(texture, texPos, Xna::Color::AntiqueWhite());
+		device.SetVertexBuffer(vertexBuffer);
+		device.Indices(indexBuffer);
 
-		////if (four)
-		//	spriteBatch.Draw(texture, Xna::Vector2(300, 100), Xna::Color::White());
-
-		spriteBatch.DrawString(font, "Alfafa para D. Florinda", Xna::Vector2(200, 100), Xna::Color::Red());
-		spriteBatch.DrawString(font, U"Uma torta para Jaiminho.", Xna::Vector2(200, 200), Xna::Color::BlueViolet());
-
-
-
-		spriteBatch.End();
+		for (auto& pass : basicEffect->CurrentTechnique().Passes()) {
+			pass.Apply();
+			device.DrawIndexedPrimitives(PrimitiveType::TriangleList, 0, 0, 24, 0, 12);
+		}
 
 		base::Draw(gameTime);
 	}
 
 private:
-	Xna::GraphicsDeviceManager graphics = nullptr;
-	Xna::SpriteBatch spriteBatch = nullptr;
-	Xna::KeyboardState oldKState{};
-	Xna::KeyboardState curKState{};
-	Xna::GamePadState oldPState{};
-	Xna::GamePadState curPState{};
-	Xna::Color backColor = Xna::Color::CornflowerBlue();
-	Xna::SoundEffect soundEffect = nullptr;
-	Xna::Song song = nullptr;
-	std::shared_ptr<Xna::SoundEffectInstance> soundEffectInstance = nullptr;
-	Xna::Texture2D texture = nullptr;
-	Xna::Texture2D texture2 = nullptr;
-	Xna::Texture2D texture3 = nullptr;
-	Xna::Vector2 texPos{};
-	Xna::SpriteFont font = nullptr;
-	Xna::SoundEffect sound = nullptr;
-	float rotation = 0;
+	void CreateColoredCubeBuffers(Xna::GraphicsDevice& device) {
+		const std::array<VertexPositionColorNormalTexture, 24> vertices = { {
+				// Frente (+Z) - Vermelho
+				{ Vector3(-0.5f, -0.5f,  0.5f), Color::Red(),     Vector3::Backward(), Vector2(0.0f, 1.0f) },
+				{ Vector3(-0.5f,  0.5f,  0.5f), Color::Red(),     Vector3::Backward(), Vector2(0.0f, 0.0f) },
+				{ Vector3(0.5f,  0.5f,  0.5f), Color::Red(),     Vector3::Backward(), Vector2(1.0f, 0.0f) },
+				{ Vector3(0.5f, -0.5f,  0.5f), Color::Red(),     Vector3::Backward(), Vector2(1.0f, 1.0f) },
 
-	bool one = false;
-	bool two = false;
-	bool three = false;
-	bool four = false;
+				// Trás (-Z) - Verde
+				{ Vector3(0.5f, -0.5f, -0.5f), Color::Lime(),    Vector3::Forward(),  Vector2(0.0f, 1.0f) },
+				{ Vector3(0.5f,  0.5f, -0.5f), Color::Lime(),    Vector3::Forward(),  Vector2(0.0f, 0.0f) },
+				{ Vector3(-0.5f,  0.5f, -0.5f), Color::Lime(),    Vector3::Forward(),  Vector2(1.0f, 0.0f) },
+				{ Vector3(-0.5f, -0.5f, -0.5f), Color::Lime(),    Vector3::Forward(),  Vector2(1.0f, 1.0f) },
+
+				// Topo (+Y) - Azul
+				{ Vector3(-0.5f,  0.5f,  0.5f), Color::Blue(),    Vector3::Up(),       Vector2(0.0f, 1.0f) },
+				{ Vector3(-0.5f,  0.5f, -0.5f), Color::Blue(),    Vector3::Up(),       Vector2(0.0f, 0.0f) },
+				{ Vector3(0.5f,  0.5f, -0.5f), Color::Blue(),    Vector3::Up(),       Vector2(1.0f, 0.0f) },
+				{ Vector3(0.5f,  0.5f,  0.5f), Color::Blue(),    Vector3::Up(),       Vector2(1.0f, 1.0f) },
+
+				// Base (-Y) - Amarelo
+				{ Vector3(-0.5f, -0.5f, -0.5f), Color::Yellow(),  Vector3::Down(),     Vector2(0.0f, 1.0f) },
+				{ Vector3(-0.5f, -0.5f,  0.5f), Color::Yellow(),  Vector3::Down(),     Vector2(0.0f, 0.0f) },
+				{ Vector3(0.5f, -0.5f,  0.5f), Color::Yellow(),  Vector3::Down(),     Vector2(1.0f, 0.0f) },
+				{ Vector3(0.5f, -0.5f, -0.5f), Color::Yellow(),  Vector3::Down(),     Vector2(1.0f, 1.0f) },
+
+				// Esquerda (-X) - Ciano
+				{ Vector3(-0.5f, -0.5f, -0.5f), Color::Cyan(),    Vector3::Left(),     Vector2(0.0f, 1.0f) },
+				{ Vector3(-0.5f,  0.5f, -0.5f), Color::Cyan(),    Vector3::Left(),     Vector2(0.0f, 0.0f) },
+				{ Vector3(-0.5f,  0.5f,  0.5f), Color::Cyan(),    Vector3::Left(),     Vector2(1.0f, 0.0f) },
+				{ Vector3(-0.5f, -0.5f,  0.5f), Color::Cyan(),    Vector3::Left(),     Vector2(1.0f, 1.0f) },
+
+				// Direita (+X) - Magenta
+				{ Vector3(0.5f, -0.5f,  0.5f), Color::Magenta(), Vector3::Right(),    Vector2(0.0f, 1.0f) },
+				{ Vector3(0.5f,  0.5f,  0.5f), Color::Magenta(), Vector3::Right(),    Vector2(0.0f, 0.0f) },
+				{ Vector3(0.5f,  0.5f, -0.5f), Color::Magenta(), Vector3::Right(),    Vector2(1.0f, 0.0f) },
+				{ Vector3(0.5f, -0.5f, -0.5f), Color::Magenta(), Vector3::Right(),    Vector2(1.0f, 1.0f) },
+			} };
+
+		const std::array<uint16_t, 36> indices = { {
+			 0,  1,  2,   0,  2,  3,
+			 4,  5,  6,   4,  6,  7,
+			 8,  9, 10,   8, 10, 11,
+			12, 13, 14,  12, 14, 15,
+			16, 17, 18,  16, 18, 19,
+			20, 21, 22,  20, 22, 23
+		} };
+
+		vertexBuffer = VertexBuffer(
+			device,
+			VertexPositionColorNormalTexture::VertexDeclaration,
+			vertices.size(),
+			BufferUsage::WriteOnly
+		);
+		vertexBuffer.SetData<VertexPositionColorNormalTexture>(vertices);
+
+		indexBuffer = IndexBuffer(
+			device,
+			IndexElementSize::SixteenBits,
+			indices.size(),
+			BufferUsage::WriteOnly
+		);
+		indexBuffer.SetData<uint16_t>(indices);
+	}
+
+private:
+	KeyboardState oldState{};
+	KeyboardState curState{};
+
+	Xna::GraphicsDeviceManager graphics;
+	Xna::SpriteBatch spriteBatch{};
+	Texture2D blocks{ nullptr };
+
+	std::optional<BasicEffect> basicEffect{};
+	VertexBuffer vertexBuffer{ nullptr };
+	IndexBuffer indexBuffer{ nullptr };
+	float totalTime{ 0.0f };
 };
-
 
 int main()
 {
-	auto game1 = Game1();
-	game1.Run();
-	//game1 = nullptr;
+	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_CHECK_ALWAYS_DF);
+	{
+		auto game1 = Game1();
+		game1.Run();
+	}
 
 	return 0;
 }

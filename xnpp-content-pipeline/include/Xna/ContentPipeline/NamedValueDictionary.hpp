@@ -6,7 +6,7 @@
 #include <memory>
 #include <string>
 #include <cstddef>
-#include <Xna/CSharp/Exception.hpp>
+#include <stdexcept>
 #include <Xna/CSharp/Type.hpp>
 
 namespace Xna {
@@ -59,7 +59,7 @@ namespace Xna {
 	protected:
 		inline virtual void AddItem(std::string const& key, T const& value) {
 			if (key.empty())
-				throw CSharp::InvalidOperationException();
+				throw std::runtime_error("");
 
 			items->emplace(key, value);
 		}
@@ -80,12 +80,12 @@ namespace Xna {
 
 		virtual void SetItem(std::string const& key, T const& value) {
 			if (key.empty())
-				throw CSharp::InvalidOperationException();
+				throw std::runtime_error("");
 
 			items->at(key) = value;
 		}
 
-		inline virtual CSharp::Type DefaultSerializerType() const { return CSharp::Typeof<T>(); }
+		inline virtual Type DefaultSerializerType() const { return Typeof<T>(); }
 
 	private:
 		std::shared_ptr<std::unordered_map<std::string, T>> items;

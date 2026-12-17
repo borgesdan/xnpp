@@ -11,7 +11,7 @@ namespace Xna {
 			throw std::runtime_error("Unsupported format: Song processor supports MP3, WMA, OGG and WAV files.");
 
 		auto str = context.OutputFilename();
-		str.replace_extension(input.ContentItem.Identity.SourceFileName.extension());
+		str.replace_extension(input.Identity.SourceFileName.extension());
 
 		auto directoryName = str.parent_path();
 
@@ -19,7 +19,7 @@ namespace Xna {
 			if (!std::filesystem::exists(directoryName))
 				std::filesystem::create_directory(directoryName);
 
-			std::filesystem::copy_file(input.ContentItem.Identity.SourceFileName, str, std::filesystem::copy_options::overwrite_existing);
+			std::filesystem::copy_file(input.Identity.SourceFileName, str, std::filesystem::copy_options::overwrite_existing);
 		}
 		catch (std::exception const& ex) {
 			std::string error("The directory creation or file copying action failed. Ex: ");

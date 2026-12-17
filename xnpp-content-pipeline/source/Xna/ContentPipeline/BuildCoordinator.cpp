@@ -1,5 +1,5 @@
 #include "Xna/ContentPipeline/BuildCoordinator.hpp"
-#include <Xna/CSharp/IO/FileStream.hpp>
+#include <Xna/CSharp/IO.hpp>
 #include <algorithm>
 #include <format>
 #include <stdexcept>
@@ -88,14 +88,12 @@ namespace Xna {
 		return impl->contentCompiler;
 	}
 
-	void BuildCoordinator::Dispose() {
-		if (impl->buildItems == nullptr)
-			return;
+	void BuildCoordinator::Dispose() {		
 		if (impl->buildItemsChanged) {
 			impl->buildItems.DeleteStaleOutputFiles();
 			impl->buildItems.Save(impl->settings.CacheFilename());
 		}
-		impl->buildItems = nullptr;
+		impl->buildItems.Clear();
 	}
 
 	void BuildCoordinator::RequestBuild(
@@ -187,7 +185,7 @@ namespace Xna {
 
 			do {
 				auto str1_1 = str1;
-				relativePath1 = GetRelativePath(str1_1 / assetNameStub / "_" / std::to_string(num) / str2);
+				relativePath1 = GetRelativePath(str1_1 / (assetNameStub.string() + "_" + std::to_string(num) + str2.string()));
 				++num;
 			} while (impl->buildItems.Find(relativePath1) != nullptr);
 		}
@@ -208,7 +206,7 @@ namespace Xna {
 
 	void BuildCoordinator::SerializeOutputAsset(BuildItem& item, std::any const& assetData, std::filesystem::path const& outputFilename) {
 		impl->buildLogger.LogMessage(Resources::BuildLogCompiling, item.OutputFilename().string());
-		auto output = std::make_shared<CSharp::FileStream>(outputFilename, CSharp::FileMode::Create);
+		auto output = std::make_shared<FileStream>(outputFilename, FileMode::Create);
 		ContentCompiler().Compile(output, assetData, impl->settings.TargetPlatform, impl->settings.TargetProfile, impl->settings.CompressContent, impl->settings.OutputDirectory, outputFilename);
 		impl->rebuiltFiles.push_back(outputFilename);
 	}

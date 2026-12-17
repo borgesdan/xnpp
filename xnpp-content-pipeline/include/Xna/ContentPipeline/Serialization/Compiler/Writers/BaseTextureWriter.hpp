@@ -7,8 +7,8 @@
 #include <cstdint>
 #include <vector>
 #include <cstddef>
-#include <Xna/CSharp/Exception.hpp>
-#include <Xna/Framework/Graphics/Shared.hpp>
+#include <stdexcept>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 
 namespace Xna {
 	template <typename T, typename TRuntime>
@@ -22,7 +22,7 @@ namespace Xna {
 			SurfaceFormat format{SurfaceFormat::Color};
 			
 			if (!bitmapContent->TryGetFormat(format))
-				throw CSharp::InvalidOperationException("Surface format not founded.");
+				throw std::runtime_error("Surface format not founded.");
 
 			WriteTextureHeader(output, format, bitmapContent->Width, bitmapContent->Height, value->Faces().Count(), value->Faces()[0].Count());
 			WriteTextureData(output, value);
@@ -50,10 +50,10 @@ namespace Xna {
 			{
 			case TargetPlatform::Windows:
 			case TargetPlatform::Linux:			
-				output1.Write(pixelData.data(), pixelData.size());
+				output1.Write(std::span{ pixelData });
 				break;			
 			default:
-				throw CSharp::NotSupportedException();
+				throw std::runtime_error("");
 			}
 		}
 	};

@@ -1,34 +1,30 @@
-#ifndef XNA_COMPILER__CONTENTWRITER_HPP
-#define XNA_COMPILER__CONTENTWRITER_HPP
+#pragma once
 
 #include <string>
 #include <memory>
 #include <cstdint>
 #include <filesystem>
-#include <Xna/CSharp/IO/BinaryWriter.hpp>
+#include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/Type.hpp>
-#include <Xna/Framework/Content/Pipeline/Shared.hpp>
-#include <Xna/Framework/Graphics/Shared.hpp>
-#include <Xna/Framework/Vector4.hpp>
-#include <Xna/Framework/Matrix.hpp>
-#include <Xna/Framework/Quaternion.hpp>
-#include <Xna/Framework/Color.hpp>
+#include "Xna/ContentPipeline/TargetPlatform.hpp"
+#include <Xna/Framework/Graphics/Graphics.hpp>
+#include <Xna/Framework/Framework.hpp>
 
 namespace Xna {
 	class ContentCompiler;
 	class ContentTypeWriter;
 	template <typename T> class ExternalReference;
 
-	class ContentWriter : public CSharp::BinaryWriter {
+	class ContentWriter : public BinaryWriter {
 	public:
-		using Base = CSharp::BinaryWriter;
+		using Base = BinaryWriter;
 
 		//Remover
 		ContentWriter() = default;
 
 		ContentWriter(
 			ContentCompiler compiler,
-			std::shared_ptr<CSharp::Stream> output,
+			std::shared_ptr<Stream> output,
 			TargetPlatform targetPlatform,
 			GraphicsProfile targetProfile,
 			bool compressContent,
@@ -60,7 +56,7 @@ namespace Xna {
 	private:
 		void FlushOutput();
 		template <typename T> void InvokeWriter(const T* value, ContentTypeWriter& typeWriter);
-		std::shared_ptr<ContentTypeWriter> GetTypeWriter(CSharp::Type const& type, int32_t& typeIndex);
+		std::shared_ptr<ContentTypeWriter> GetTypeWriter(Type const& type, int32_t& typeIndex);
 		void WriteSharedResources();
 		void WriteHeader();
 		void WriteFinalOutput();
@@ -86,5 +82,3 @@ namespace Xna {
 		friend class ContentCompiler;
 	};
 }
-
-#endif

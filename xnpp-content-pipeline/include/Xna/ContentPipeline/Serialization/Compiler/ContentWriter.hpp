@@ -1,14 +1,13 @@
-#ifndef XNA_COMPILER_CONTENTWRITER_HPP
-#define XNA_COMPILER_CONTENTWRITER_HPP
+#pragma once
 
 #include <any>
-#include <queue>
-#include <unordered_map>
-#include "_ContentWriter.hpp"
 #include <cstddef>
-#include <Xna/CSharp/IO/MemoryStream.hpp>
-#include <Xna/CSharp/Exception.hpp>
-#include <Xna/Internal/Misc.hpp>
+#include <functional>
+#include <queue>
+#include <stdexcept>
+#include <unordered_map>
+#include <Xna/CSharp/IO.hpp>
+#include "_ContentWriter.hpp"
 #include "_ContentCompiler.hpp"
 #include "ContentTypeWriter.hpp"
 #include "Xna/ContentPipeline/ExternalReference.hpp"
@@ -17,60 +16,57 @@
 namespace Xna {
 	struct ContentWriter::Implementation {
 		ContentCompiler compiler{ nullptr };
-		std::shared_ptr<CSharp::Stream> finalOutput;
-		std::shared_ptr<CSharp::MemoryStream> headerData{ nullptr };
-		std::shared_ptr<CSharp::MemoryStream> contentData{ nullptr };
+		std::shared_ptr<Stream> finalOutput;
+		std::shared_ptr<MemoryStream> headerData{ nullptr };
+		std::shared_ptr<MemoryStream> contentData{ nullptr };
 		std::vector<std::shared_ptr<ContentTypeWriter>> typeWriters;
 		Xna::TargetPlatform targetPlatform{ TargetPlatform::Windows };
 		GraphicsProfile targetProfile{ GraphicsProfile::HiDef };
 		bool compressContent{ false };
 		std::filesystem::path rootDirectory;
 		std::filesystem::path referenceRelocationPath;
-		
-		std::unordered_map<const void *, int32_t> sharedResourceNames;
-		std::unordered_map<CSharp::Type, int32_t> typeTable;
+
+		std::unordered_map<const void*, int32_t> sharedResourceNames;
+		std::unordered_map<Type, int32_t> typeTable;
 		std::unordered_map<const void*, bool> recurseDetector;
-		std::queue<const void*> sharedResources;
+		std::queue<std::function<void(ContentWriter&)>> sharedResources;
 	};
 
 	template <typename T> void ContentWriter::WriteExternalReference(const ExternalReference<T>* reference) {
 		if (reference == nullptr || reference->Filename().empty()) {
-			BinaryWriter::Write(std::string(""));
+			BinaryWriter::Write(std::string_view(""));
 			return;
 		}
 		auto filename1 = reference->Filename();
 
-		//string filename2 = filename1.EndsWith(".xnb", StringComparison.OrdinalIgnoreCase) ? filename1.Substring(0, filename1.Length - ".xnb".Length) : throw new ArgumentException();
 		if (!filename1.has_extension() || filename1.extension() != ".xnb")
-			throw CSharp::ArgumentException("filename must end with .xnb");
+			throw std::runtime_error("filename must end with .xnb");
 
 		const auto& filename2 = filename1.replace_extension();
 
-		//if (!filename2.StartsWith(this.rootDirectory, StringComparison.OrdinalIgnoreCase)) throw new ArgumentException(string.Format((IFormatProvider)CultureInfo.CurrentCulture, Resources.WriteExternalReferenceBadPath, (object)filename2, (object)this.rootDirectory));
-		//TODO: [!] não implementato
-
-		//this.Write(PathUtils.GetRelativePath(PathUtils.GetAbsoluteUri(this.referenceRelocationPath), filename2));
-		BinaryWriter::Write(PathUtils::GetRelativePath(PathUtils::GetAbsoluteUri(impl->referenceRelocationPath), filename2).string());
-	}	
+		auto absPath = PathUtils::GetAbsoluteUri(impl->referenceRelocationPath);
+		auto relPath = PathUtils::GetRelativePath(absPath, filename2).string();
+		BinaryWriter::Write(std::string_view(relPath));
+	}
 
 	template <typename T> void ContentWriter::WriteSharedResource(const T* value) {
 		if (value == nullptr) {
 			Write7BitEncodedInt(0);
 		}
-		else
-		{			
-			size_t num{0};			
-			auto contains = impl->sharedResourceNames.contains(value);
+		else {
+			size_t num{ 0 };
+			const bool contains = impl->sharedResourceNames.contains(value);
 
-			if (!contains)
-			{
+			if (!contains) {
 				num = impl->sharedResourceNames.size() + 1;
 				impl->sharedResourceNames[value] = static_cast<int32_t>(num);
-				
-				impl->sharedResources.push(value);
-			} else {
+				impl->sharedResources.push([value](ContentWriter& writer) {
+					writer.WriteObject(value);
+					});
+			}
+			else {
 				num = impl->sharedResourceNames[value];
-			}			
+			}
 
 			Write7BitEncodedInt(static_cast<int32_t>(num));
 		}
@@ -79,12 +75,12 @@ namespace Xna {
 	template <typename T> void ContentWriter::InvokeWriter(const T* value, ContentTypeWriter& writer) {
 		auto contentTypeWriter = dynamic_cast<ContentTypeWriterT<T>*>(&writer);
 
-		if (contentTypeWriter != nullptr) 
+		if (contentTypeWriter != nullptr)
 			contentTypeWriter->WriteT(*this, value);
 		else {
 			writer.Write(*this, *value);
 		}
-;	}
+	}
 
 	template <typename T> void ContentWriter::InvokeWriter(std::any const& value, ContentTypeWriter& writer) {
 		auto contentTypeWriter = dynamic_cast<ContentTypeWriterT<T>*>(&writer);
@@ -92,29 +88,29 @@ namespace Xna {
 		if (contentTypeWriter != nullptr) {
 			auto value1 = std::any_cast<T>(value);
 			contentTypeWriter->WriteT(*this, &value1);
-		}			
+		}
 		else
 			writer.Write(*this, value);
 	}
 
 	template <typename T> void ContentWriter::WriteRawObject(const T* value, ContentTypeWriter& typeWriter) {
 		if (value == nullptr)
-			throw CSharp::ArgumentNullException("value");
+			throw std::runtime_error("value");
 
 		InvokeWriter(value, typeWriter);
 	}
 
 	template <typename T> void ContentWriter::WriteRawObject(const T* value) {
 		if (value == nullptr)
-			throw CSharp::ArgumentNullException("value");
+			throw std::runtime_error("value");
 
 		int32_t _{ 0 };
-		auto typeWriter = GetTypeWriter(CSharp::Typeof<T>(), _);
+		auto typeWriter = GetTypeWriter(Typeof<T>(), _);
 		InvokeWriter(value, *typeWriter);
 	}
 
 	template <typename T> void ContentWriter::WriteObject(const T* value, ContentTypeWriter& typeWriter) {
-		if (typeWriter.TargetIsValueType()) //TODO: [!] verificar
+		if (typeWriter.TargetIsValueType())
 			InvokeWriter(value, typeWriter);
 		else
 			WriteObject(value);
@@ -126,23 +122,23 @@ namespace Xna {
 			return;
 		}
 
-		int32_t typeIndex{0};	
+		int32_t typeIndex{ 0 };
 		std::shared_ptr<ContentTypeWriter> typeWriter;
 
 		if constexpr (std::same_as<std::remove_cvref_t<T>, std::any>) {
 			typeWriter = GetTypeWriter(value->type(), typeIndex);
 		}
 		else {
-			typeWriter = GetTypeWriter(CSharp::Typeof<T>(), typeIndex);
-		}	
+			typeWriter = GetTypeWriter(Typeof<T>(), typeIndex);
+		}
 
 		if (!typeWriter)
-			throw std::runtime_error("TypeWriter not founded.");
+			throw std::runtime_error("TypeWriter not found.");
 
-		Write7BitEncodedInt(typeIndex + 1);		
-		
+		Write7BitEncodedInt(typeIndex + 1);
+
 		if (impl->recurseDetector.contains(value))
-			throw CSharp::InvalidOperationException();
+			throw std::runtime_error("Circular reference detected during serialization.");
 
 		impl->recurseDetector[value] = true;
 		InvokeWriter(value, *typeWriter);
@@ -153,5 +149,3 @@ namespace Xna {
 		return impl->targetPlatform;
 	}
 }
-
-#endif

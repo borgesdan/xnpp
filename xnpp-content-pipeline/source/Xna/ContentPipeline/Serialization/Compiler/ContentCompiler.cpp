@@ -19,7 +19,7 @@ namespace Xna {
 	}
 
 	void ContentCompiler::Compile(
-		std::shared_ptr<CSharp::Stream> const& output,
+		std::shared_ptr<Stream> const& output,
 		std::any const& value,
 		TargetPlatform targetPlatform,
 		GraphicsProfile targetProfile,
@@ -52,7 +52,7 @@ namespace Xna {
 			throw std::runtime_error("The ContentCompiler already contains the specified instance of ContentWriter.");
 
 		impl->writerInstances[targetType] = writer;
-		impl->writerDependencies[writer] = std::vector<CSharp::Type>();
+		impl->writerDependencies[writer] = std::vector<Type>();
 	}
 
 	void ContentCompiler::InitializeTypeWriter(std::shared_ptr<ContentTypeWriter>& writer) {
@@ -62,11 +62,11 @@ namespace Xna {
 	}
 
 	bool ContentCompiler::ShouldCompressContent(TargetPlatform targetPlatform, std::any const& value) {
-		return targetPlatform != TargetPlatform::WindowsPhone &&
-			GetTypeWriterInternal(value.type())->ShouldCompressContent(targetPlatform, value);
+		return GetTypeWriterInternal(value.type())->ShouldCompressContent(targetPlatform, value);
+			
 	}
 
-	std::shared_ptr<ContentTypeWriter> ContentCompiler::GetTypeWriter(CSharp::Type type) {
+	std::shared_ptr<ContentTypeWriter> ContentCompiler::GetTypeWriter(Type type) {
 		const auto typeWriter = GetTypeWriterInternal(type);
 
 		if(typeWriter)
@@ -75,13 +75,13 @@ namespace Xna {
 		return typeWriter;
 	}
 
-	std::shared_ptr<ContentTypeWriter> ContentCompiler::GetTypeWriter(CSharp::Type const& type, std::vector<CSharp::Type>& dependencies) {
+	std::shared_ptr<ContentTypeWriter> ContentCompiler::GetTypeWriter(Type const& type, std::vector<Type>& dependencies) {
 		const auto typeWriterInternal = GetTypeWriterInternal(type);
 		dependencies = impl->writerDependencies[typeWriterInternal];
 		return typeWriterInternal;
 	}
 
-	std::shared_ptr<ContentTypeWriter> ContentCompiler::GetTypeWriterInternal(CSharp::Type const& type) {
+	std::shared_ptr<ContentTypeWriter> ContentCompiler::GetTypeWriterInternal(Type const& type) {
 		std::shared_ptr<ContentTypeWriter> writer;
 		
 		if (!impl->writerInstances.contains(type))
@@ -95,7 +95,7 @@ namespace Xna {
 		return writer;
 	}
 
-	void ContentCompiler::RecordDependency(CSharp::Type const& type) {
+	void ContentCompiler::RecordDependency(Type const& type) {
 		auto& writerDependency = impl->writerDependencies[impl->initializeContext.top()];
 		if (std::find(writerDependency.begin(), writerDependency.end(), type) != writerDependency.end())
 			return;

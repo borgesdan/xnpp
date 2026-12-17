@@ -2,7 +2,7 @@
 #define XNA_GRAPHICS_DXTBITMAPCONTENT_HPP
 
 #include "BitmapContent.hpp"
-#include <Xna/Framework/Graphics/Shared.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 #include <vector>
 #include <cstdint>
 #include <exception>
@@ -13,6 +13,8 @@ namespace Xna{
 	struct DxtBitmapContent : public BitmapContent {
 		using Base = BitmapContent;
 		~DxtBitmapContent() override = default;
+
+		constexpr bool operator==(const DxtBitmapContent& other) const noexcept = default;
 
 		inline void SetPixelData(const uint8_t* sourceData, size_t length) override {
 			if (sourceData == nullptr)
@@ -49,6 +51,8 @@ namespace Xna{
 	struct Dxt3BitmapContent : public DxtBitmapContent {
 		using base = DxtBitmapContent;
 		~Dxt3BitmapContent() override = default;
+
+		constexpr bool operator==(const Dxt3BitmapContent& other) const noexcept = default;
 
 		inline Dxt3BitmapContent() 
 			: base(BlockSize){}

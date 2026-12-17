@@ -4,7 +4,8 @@
 #include <unordered_map>
 #include <memory>
 #include <cstdint>
-#include <Xna/Internal/Macros.hpp>
+#include <Xna/Macros/Api.hpp>
+#include <Xna/Macros/Utils.hpp>
 #include <cstddef>
 
 namespace Xna {
@@ -49,7 +50,7 @@ namespace Xna {
 			return charList;
 		}
 		
-		XNPP_DECLARE_NULL_IMPL_WRAPPER(CharacterCollection, charsAdded);
+		XNPP_NULLABLE_CLASS(CharacterCollection, charsAdded);
 
 		std::unordered_map<uint32_t, bool>::iterator begin() { return charsAdded->begin(); }
 		std::unordered_map<uint32_t, bool>::iterator end() { return charsAdded->end(); }

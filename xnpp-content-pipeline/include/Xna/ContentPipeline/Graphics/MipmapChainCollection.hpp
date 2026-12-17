@@ -6,14 +6,14 @@
 #include <memory>
 #include <optional>
 #include <cstddef>
-#include <Xna/Internal/Macros.hpp>
+#include <Xna/Macros/Api.hpp>
 
 namespace Xna {
-	class MipmapChainCollection : public CSharp::Collection<MipmapChain> {
+	class MipmapChainCollection : public Collection<MipmapChain> {
     public:
         XNPP_API MipmapChainCollection(size_t initialSize, bool fixedSize);       
 
-        inline MipmapChainCollection(std::nullptr_t) : CSharp::Collection<MipmapChain>(nullptr), fixedSize{ false } { }
+        MipmapChainCollection() : Collection<MipmapChain>(), fixedSize{ false } { }
 
     protected:
         XNPP_API void ClearItems() override;

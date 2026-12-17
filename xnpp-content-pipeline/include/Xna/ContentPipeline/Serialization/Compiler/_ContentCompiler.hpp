@@ -9,15 +9,15 @@
 #include <string>
 #include <filesystem>
 #include <Xna/CSharp/Type.hpp>
-#include <Xna/CSharp/IO/Stream.hpp>
+#include <Xna/CSharp/IO.hpp>
 #include "ContentTypeWriter.hpp"
-#include <Xna/Framework/Content/Pipeline/Shared.hpp>
-#include <Xna/Framework/Graphics/Shared.hpp>
+#include "Xna/ContentPipeline/TargetPlatform.hpp"
+#include <Xna/Framework/Graphics/Graphics.hpp>
 
 namespace Xna {
 	class ContentCompiler {
 	public:		
-		std::shared_ptr<ContentTypeWriter> GetTypeWriter(CSharp::Type type);
+		std::shared_ptr<ContentTypeWriter> GetTypeWriter(Type type);
 
 		inline ContentCompiler(std::nullptr_t) { impl = nullptr; }
 		inline bool operator==(ContentCompiler const& other) const noexcept { return impl == other.impl; }
@@ -26,7 +26,7 @@ namespace Xna {
 	private:
 		ContentCompiler();
 		void Compile(
-			std::shared_ptr<CSharp::Stream> const& output,
+			std::shared_ptr<Stream> const& output,
 			std::any const& value,
 			TargetPlatform targetPlatform,
 			GraphicsProfile targetProfile,
@@ -35,11 +35,11 @@ namespace Xna {
 			std::filesystem::path const& referenceRelocationPath);
 
 		bool ShouldCompressContent(TargetPlatform targetPlatform, std::any const& value);
-		std::shared_ptr<ContentTypeWriter> GetTypeWriter(CSharp::Type const& type, std::vector<CSharp::Type>& dependencies);
-		std::shared_ptr<ContentTypeWriter> GetTypeWriterInternal(CSharp::Type const& type);
+		std::shared_ptr<ContentTypeWriter> GetTypeWriter(Type const& type, std::vector<Type>& dependencies);
+		std::shared_ptr<ContentTypeWriter> GetTypeWriterInternal(Type const& type);
 		void AddTypeWriter(std::shared_ptr<ContentTypeWriter> const& writer);
 		void InitializeTypeWriter(std::shared_ptr<ContentTypeWriter>& writer);
-		void RecordDependency(CSharp::Type const& type);
+		void RecordDependency(Type const& type);
 
 	private:
 		struct Implementation;;

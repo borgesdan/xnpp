@@ -1,5 +1,5 @@
 #include "Xna/ContentPipeline/XnaContentProcessorContext.hpp"
-#include <Xna/CSharp/Exception.hpp>
+#include <stdexcept>
 
 namespace Xna {
     XnaContentProcessorContext::XnaContentProcessorContext(
@@ -42,7 +42,7 @@ namespace Xna {
         OpaqueDataDictionary const& processorParameters,
         BuildOptions const& buildOptions) {       
         if (sourceAsset.Filename().empty())
-            throw CSharp::ArgumentNullException("sourceAsset.Filename");
+            throw std::runtime_error("sourceAsset.Filename");
 
         //TODO: [?] essa parte do código usa generics, mas a função não permite isso
         //if (!processorName.empty())

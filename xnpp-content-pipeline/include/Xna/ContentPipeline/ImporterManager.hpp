@@ -10,7 +10,7 @@
 #include "ContentImporterContext.hpp"
 #include "ContentImporter.hpp"
 #include <Xna/CSharp/Type.hpp>
-#include <Xna/Internal/Macros.hpp>
+#include <Xna/Macros/Api.hpp>
 
 namespace Xna {
 	
@@ -21,7 +21,7 @@ namespace Xna {
 
 		XNPP_API std::string GuessFromFilename(std::filesystem::path const& filename);
 		XNPP_API ContentImporterAttribute GetImporterAttribute(std::string& importerName);
-		XNPP_API std::shared_ptr<IContentImporter> GetInstance(std::string const& importerName);
+		XNPP_API IContentImporter* GetInstance(std::string const& importerName);
 
 		inline ImporterManager(std::nullptr_t) { impl = nullptr; }
 		inline bool operator==(ImporterManager const& other) const noexcept { return impl == other.impl; }
@@ -31,9 +31,9 @@ namespace Xna {
 	private:
 		struct Implementation {
 			//TODO: [!] remover tudo isso e implementar um cache
-			std::unordered_map<std::string, CSharp::Type> importerTypes;
+			std::unordered_map<std::string, Type> importerTypes;
 			std::unordered_map<std::string, ContentImporterAttribute> importerAttributes;
-			std::unordered_map<std::string, CSharp::Type> importerOutputTypes;
+			std::unordered_map<std::string, Type> importerOutputTypes;
 		};
 
 		std::shared_ptr<Implementation> impl;

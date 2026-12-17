@@ -3,8 +3,8 @@
 
 #include "Xna/ContentPipeline/Audio/SongContent.hpp"
 #include "Xna/ContentPipeline/Serialization/Compiler/BuiltinTypeWriter.hpp"
-#include <Xna/CSharp/Exception.hpp>
-#include <Xna/Internal/Macros.hpp>
+#include <stdexcept>
+#include <Xna/Macros/Api.hpp>
 
 namespace Xna {
 	struct SongWriter : public BuiltinTypeWriter<SongContent> {

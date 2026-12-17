@@ -15,7 +15,7 @@
 #include <memory>
 #include <tuple>
 #include <vector>
-#include <Xna/Internal/Macros.hpp>
+#include <Xna/Macros/Api.hpp>
 
 namespace Xna {
 	class BuildCoordinator final {
@@ -91,7 +91,7 @@ namespace Xna {
 			std::vector<BuildItem> incrementalRecurseDetector;
 			Xna::ImporterManager importerManager{nullptr};
 			Xna::ProcessorManager processorManager{nullptr};
-			BuildItemCollection buildItems{ nullptr };
+			BuildItemCollection buildItems{ };
 			bool buildItemsChanged{ false };
 		};
 

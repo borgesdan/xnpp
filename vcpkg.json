@@ -1,13 +1,13 @@
 {
-  "dependencies": [    
+  "dependencies": [
+    "spdlog",
     "nlohmann-json",
-    "stb",
     "pugixml",
     "freetype",
-    "ffmpeg",
     "sdl3",
     "libogg",
     "libvorbis",
-    "bgfx"
+    "bgfx",
+    "assimp"
   ]
 }

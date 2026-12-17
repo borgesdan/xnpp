@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <functional>
 #include "NamedValueDictionary.hpp"
-#include <Xna/Internal/Macros.hpp>
+#include <Xna/Macros/Api.hpp>
 
 namespace Xna {
 	class OpaqueDataDictionary : public NamedValueDictionary<std::any> {
@@ -38,8 +38,8 @@ namespace Xna {
 		XNPP_API void ClearItems() override;
 		XNPP_API bool RemoveItem(std::string const& key) override;
 		XNPP_API void SetItem(std::string const& key, std::any const& value) override;
-		inline CSharp::Type DefaultSerializerType() const override {
-			return CSharp::Typeof<std::string>();
+		inline Type DefaultSerializerType() const override {
+			return Typeof<std::string>();
 		}
 
 	private:
@@ -59,7 +59,7 @@ namespace std
 	{
 		size_t operator()(const Xna::OpaqueDataDictionary& d) const noexcept
 		{
-			// Hash baseado na identidade da implementação
+			// Hash baseado na identidade da implementaÃ§Ã£o
 			return std::hash<const void*>{}(d ? d.impl.get() : nullptr);
 		}
 	};

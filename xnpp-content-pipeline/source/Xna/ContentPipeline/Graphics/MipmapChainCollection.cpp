@@ -2,7 +2,7 @@
 #include <stdexcept>
 
 namespace Xna {
-	using Base = CSharp::Collection<MipmapChain>;
+	using Base = Collection<MipmapChain>;
 
 	MipmapChainCollection::MipmapChainCollection(size_t initialSize, bool fixedSize) {
 		for (size_t index = 0; index < initialSize; ++index)
