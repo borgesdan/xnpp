@@ -34,7 +34,7 @@ namespace Xna {
 
 	template <typename T> void ContentWriter::WriteExternalReference(const ExternalReference<T>* reference) {
 		if (reference == nullptr || reference->Filename().empty()) {
-			BinaryWriter::Write(std::string(""));
+			BinaryWriter::Write(std::string_view(""));
 			return;
 		}
 		auto filename1 = reference->Filename();
@@ -44,7 +44,9 @@ namespace Xna {
 
 		const auto& filename2 = filename1.replace_extension();
 
-		BinaryWriter::Write(PathUtils::GetRelativePath(PathUtils::GetAbsoluteUri(impl->referenceRelocationPath), filename2).string());
+		auto absPath = PathUtils::GetAbsoluteUri(impl->referenceRelocationPath);
+		auto relPath = PathUtils::GetRelativePath(absPath, filename2).string();
+		BinaryWriter::Write(std::string_view(relPath));
 	}
 
 	template <typename T> void ContentWriter::WriteSharedResource(const T* value) {

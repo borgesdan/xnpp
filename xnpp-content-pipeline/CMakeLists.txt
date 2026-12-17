@@ -42,7 +42,7 @@ add_library(xnpp-content-pipeline
     source/Xna/ContentPipeline/Serialization/Compiler/SoundEffectWriter.cpp
     source/Xna/ContentPipeline/Serialization/Compiler/SongWriter.cpp
     source/Xna/ContentPipeline/Serialization/Compiler/ContentTypeWriter.cpp
-  "source/Xna/ContentPipeline/ConsoleColor.cpp")
+  "source/Xna/ContentPipeline/ConsoleColor.cpp" "source/Xna/ContentPipeline/Importers/ModelImporter.cpp" "source/Xna/ContentPipeline/Processors/ModelProcessor.cpp" "source/Xna/ContentPipeline/Serialization/Compiler/ModelWriter.cpp")
 
 target_compile_features(xnpp-content-pipeline PRIVATE cxx_std_20)
 
@@ -68,6 +68,8 @@ endif()
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
 find_package(Freetype REQUIRED)
+find_package(Freetype REQUIRED)
+find_package(assimp CONFIG REQUIRED)
 
 target_include_directories(xnpp-content-pipeline
     PUBLIC
@@ -84,7 +86,7 @@ target_link_libraries(xnpp-content-pipeline
         nlohmann_json::nlohmann_json
         pugixml::pugixml
         Freetype::Freetype
-        ${FFMPEG_LIBRARIES}
+        assimp::assimp
 )
 
 # =========================
