@@ -17,7 +17,7 @@ namespace Xna {
 	ContentManager::ContentManager(GameServiceContainer* serviceProvider, std::filesystem::path const& rootDirectory) {
 		RootDirectory(rootDirectory);
 		this->serviceProvider = serviceProvider;
-		this->readerManager = std::make_unique<ContentTypeReaderManager>();
+		this->readerManager = std::make_shared<ContentTypeReaderManager>();
 	}
 
 	GameServiceContainer* ContentManager::ServiceProvider() const {

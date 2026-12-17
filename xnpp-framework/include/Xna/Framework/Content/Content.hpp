@@ -54,6 +54,8 @@ namespace Xna {
 
 	class XNPP_API ContentManager {
 	public:
+		ContentManager() = default;
+
 		ContentManager(GameServiceContainer* serviceProvider, std::filesystem::path const& rootDirectory = "");
 		virtual ~ContentManager() = default;
 
@@ -94,7 +96,7 @@ namespace Xna {
 			return asset;
 		}
 
-		[[nodiscard]] ContentTypeReaderManager* GetTypeReaderManager() const noexcept { return readerManager.get(); }
+		[[nodiscard]] ContentTypeReaderManager* GetTypeReaderManager() noexcept { return readerManager.get(); }
 
 	protected:
 		template <typename T>
@@ -108,7 +110,7 @@ namespace Xna {
 		bool isRootDirectoryAbsolute{ false };
 		GameServiceContainer* serviceProvider{ nullptr };
 		std::vector<uint8_t> byteBuffer;
-		std::unique_ptr<ContentTypeReaderManager> readerManager;
+		std::shared_ptr<ContentTypeReaderManager> readerManager;
 
 	private:
 		std::unordered_map<std::filesystem::path, std::shared_ptr<void>> loadedAssets;
