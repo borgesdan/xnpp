@@ -173,7 +173,7 @@ namespace Xna {
 				auto str3 = request.SourceFilename.parent_path();
 				auto relativePath2 = GetRelativePath(impl->settings.IntermediateDirectory);
 
-				if (!str3.empty() && str3.native().starts_with(relativePath2.native())) //TODO: [!] StringComparison.OrdinalIgnoreCase
+				if (!str3.empty() && str3.native().starts_with(relativePath2.native()))
 					str3 = str3.native().substr(relativePath2.native().size());
 
 				if (!str3.empty())
@@ -185,13 +185,12 @@ namespace Xna {
 
 			do {
 				auto str1_1 = str1;
-				relativePath1 = GetRelativePath(str1_1 / (assetNameStub.string() + "_" + std::to_string(num) + str2.string()));
+				relativePath1 = GetRelativePath(str1 / (assetNameStub.string() + "_" + std::to_string(num) + str2.string()));
 				++num;
 			} while (impl->buildItems.Find(relativePath1) != nullptr);
 		}
 		else {
-			auto str1_2 = str1;
-			relativePath1 = GetRelativePath(str1_2 / request.AssetName.replace_extension(str2));
+			relativePath1 = GetRelativePath(str1 / request.AssetName.replace_extension(str2));
 			auto buildItem = impl->buildItems.Find(relativePath1);
 
 			if (buildItem != nullptr) {

@@ -62,7 +62,8 @@ namespace Xna {
 	}
 
 	bool ContentCompiler::ShouldCompressContent(TargetPlatform targetPlatform, std::any const& value) {
-		return GetTypeWriterInternal(value.type())->ShouldCompressContent(targetPlatform, value);
+		auto type = Type(value.type());
+		return GetTypeWriterInternal(type)->ShouldCompressContent(targetPlatform, value);
 			
 	}
 

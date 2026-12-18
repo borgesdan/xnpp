@@ -140,30 +140,35 @@ int main(int argc, char* argv[]) {
 
     std::cout << "Starting BuildContent for " << compileItems.size() << " items...\n";
 
-    // 7. Configure and Execute BuildContent
-    BuildContent buildContent(
-        logger,                     // logger
-        platform,                   // targetPlatform
-        profile,                    // targetProfile
-        "",                         // buildConfiguration 
-        compress,                   // compressContent
-        rootDirectory,              // rootDirectory
-        loggerDir,                  // loggerRootDirectory
-        intermediateDir,            // intermediateDirectory
-        outputDir,                  // outputDirectory
-        rebuild,                    // rebuildAll
-        compileItems,               // sourceAssets
-        noneItems                   // copyAssets
-    );
+    try {
+        // 7. Configure and Execute BuildContent
+        BuildContent buildContent(
+            logger,                     // logger
+            platform,                   // targetPlatform
+            profile,                    // targetProfile
+            "",                         // buildConfiguration 
+            compress,                   // compressContent
+            rootDirectory,              // rootDirectory
+            loggerDir,                  // loggerRootDirectory
+            intermediateDir,            // intermediateDirectory
+            outputDir,                  // outputDirectory
+            rebuild,                    // rebuildAll
+            compileItems,               // sourceAssets
+            noneItems                   // copyAssets
+        );
 
-    bool success = buildContent.Execute();
+        bool success = buildContent.Execute();
 
-    if (success) {
-        std::cout << "\nBuild completed successfully!\n";
-        return 0;
+        if (success) {
+            std::cout << "\nBuild completed successfully!\n";
+            return 0;
+        }
+        else {
+            std::cerr << "\nErrors occurred during the build.\n";
+            return 1;
+        }
     }
-    else {
-        std::cerr << "\nErrors occurred during the build.\n";
-        return 1;
+    catch (std::exception& ex) {
+        std::cerr << "Exception:" << ex.what() << std::endl;
     }
 }

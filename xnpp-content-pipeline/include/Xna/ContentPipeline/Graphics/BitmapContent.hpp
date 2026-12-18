@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_GRAPHICS_BITMAPCONTENT_HPP
-#define XNA_CONTENTPIPELINE_GRAPHICS_BITMAPCONTENT_HPP
+#pragma once
 
 #include "Xna/ContentPipeline/ContentItem.hpp"
 #include <Xna/Framework/Graphics/Graphics.hpp>
@@ -26,4 +25,3 @@ namespace Xna {
 	};
 }
 
-#endif

@@ -4,9 +4,12 @@
 namespace Xna {
 	using Base = Collection<MipmapChain>;
 
-	MipmapChainCollection::MipmapChainCollection(size_t initialSize, bool fixedSize) {
+	MipmapChainCollection::MipmapChainCollection(size_t initialSize, bool fixedSize) : Base() {
 		for (size_t index = 0; index < initialSize; ++index)
-			Add(MipmapChain());
+		{
+			auto mip = MipmapChain();			
+			Add(mip);
+		}
 
 		 this->fixedSize = fixedSize;
 	}

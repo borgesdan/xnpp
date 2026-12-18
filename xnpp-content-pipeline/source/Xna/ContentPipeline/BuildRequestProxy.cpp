@@ -1,20 +1,21 @@
 #include <Xna/ContentPipeline/BuildRequestProxy.hpp>
 #include <stdexcept>
 #include <span>
+#include <format>
 
 namespace Xna {
 	static constexpr std::array<std::string_view, 28> kFileExtensions = {
-			//0-21 texturas 2D
-			".bmp", ".dds", ".dib", ".hdr", ".jpg", ".jpeg",
-			".pfm", ".png", ".ppm", ".tga", ".gif",			
-			".BMP", ".DDS", ".DIB", ".HDR", ".JPG", ".JPEG",
-			".PFM", ".PNG", ".PPM", ".TGA", ".GIF",
-			//22-23 Efeitos de som
-			".wav", ".WAV",
-			//24-25 Sons
-			".ogg", ".OGG",
-			//26-27 Fontes
-			".spritefont", ".SPRITEFONT"
+		//0-21 texturas 2D
+		".bmp", ".dds", ".dib", ".hdr", ".jpg", ".jpeg",
+		".pfm", ".png", ".ppm", ".tga", ".gif",
+		".BMP", ".DDS", ".DIB", ".HDR", ".JPG", ".JPEG",
+		".PFM", ".PNG", ".PPM", ".TGA", ".GIF",
+		//22-23 Efeitos de som
+		".wav", ".WAV",
+		//24-25 Sons
+		".ogg", ".OGG",
+		//26-27 Fontes
+		".spritefont", ".SPRITEFONT"
 	};
 
 	static bool FixTexture2D(CompileItem const& item, std::string& importer, std::string& processor) {
@@ -84,15 +85,17 @@ namespace Xna {
 			if (FixSoundEffect(item, importer, processor)) return;
 			if (FixSongs(item, importer, processor)) return;
 			if (FixFonts(item, importer, processor)) return;
+
+			auto file = item.Include.string();
+			throw std::runtime_error(std::format("Extensão de arquivo não suportada: {0}, em", file));
 		}
 
 		if (importer == "TextureImporter") {
 			if (FixTexture2D(item, importer, processor))
-				return;			
-		}		
+				return;
 
-		throw std::runtime_error("Extensão de arquivo não suportada.");
+			auto file = item.Include.string();
+			throw std::runtime_error(std::format("Extensão de arquivo não suportada: {0}, em", file));
+		}
 	}
-
-	
 }

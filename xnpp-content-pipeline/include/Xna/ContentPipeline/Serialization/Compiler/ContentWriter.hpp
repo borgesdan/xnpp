@@ -126,7 +126,8 @@ namespace Xna {
 		std::shared_ptr<ContentTypeWriter> typeWriter;
 
 		if constexpr (std::same_as<std::remove_cvref_t<T>, std::any>) {
-			typeWriter = GetTypeWriter(value->type(), typeIndex);
+			auto type = Type(value->type());
+			typeWriter = GetTypeWriter(type, typeIndex);
 		}
 		else {
 			typeWriter = GetTypeWriter(Typeof<T>(), typeIndex);
