@@ -104,3 +104,30 @@ namespace Xna {
 		bool isLoaded = false;
 	};
 }
+
+//////////////////////////////////////////////////////////////////
+// WAV FILE														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct MaWavFileImpl final : public WavFile::Impl {
+		void Load(Stream* source) override;
+
+	private:
+		void ExtractLoopChunks(Stream* source);
+		void ParseLoopRegion();
+		void ParseWsmpChunk();
+		void ParseSmplChunk();
+
+		struct RiffChunk {
+			int32_t id{};
+			std::vector<uint8_t> data;
+
+			RiffChunk() = default;
+			RiffChunk(int32_t id, std::vector<uint8_t>&& data) noexcept
+				: id(id), data(std::move(data)) {}
+		};
+
+		std::optional<RiffChunk> smplChunk;
+		std::optional<RiffChunk> wsmpChunk;
+	};
+}

@@ -140,11 +140,11 @@ namespace Xna {
 		using ElementTypeFn = Type(*)();
 
 		Type() noexcept : info_(&typeid(void)) {}
-		Type(const std::type_info& info) noexcept : info_(&info) {}
+		explicit Type(const std::type_info& info) noexcept : info_(&info) {}
 
 		// Compara a identidade do tipo (ignora optionalName_ propositalmente)
 		bool operator==(const Type& other) const noexcept {
-			return flags == other.flags && (*info_ == *other.info_);
+			return (*info_ == *other.info_);
 		}
 
 		constexpr bool HasElementType() const noexcept {
@@ -232,7 +232,7 @@ namespace Xna {
 			}
 		}
 
-		Type type = typeid(CleanT);
+		auto type = Type(typeid(CleanT));
 		type.flags = flags;
 
 		using InnerT = element_type_t<CleanT>;

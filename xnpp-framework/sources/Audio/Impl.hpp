@@ -106,3 +106,23 @@ namespace Xna {
 		virtual void IsLooped(bool value) { m_looped = value; }
 	};
 }
+
+namespace Xna {
+	struct WavFile::Impl {
+		std::optional<AudioFormat> format;
+		std::optional<std::vector<uint8_t>> buffer;
+		LoopRegion loop{};
+		TimeSpan duration{};
+
+		virtual ~Impl() = default;
+
+		int32_t SampleLength() const noexcept {
+			if (!buffer || !format || format->BlockAlign == 0) {
+				return 0;
+			}
+			return static_cast<int32_t>(buffer->size() / format->BlockAlign);
+		}
+
+		virtual void Load(Stream* source) = 0;
+	};
+}

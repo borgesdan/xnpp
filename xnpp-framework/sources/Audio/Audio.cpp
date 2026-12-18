@@ -109,239 +109,42 @@ namespace Xna {
 // WAV FILE														//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	static int32_t BitConverterToInt32(std::span<const uint8_t> value, size_t startIndex = 0) {
-		XNPP_CORE_ASSERT(!value.empty(), "value is empty.");
-		XNPP_CORE_ASSERT(startIndex < value.size(), "Out of range: startIndex >= value.size()");
-		XNPP_CORE_ASSERT(startIndex <= (value.size() - 4), "Out of range: startIndex > value.size() - 4");
+	WavFile::WavFile()
+		: m_impl(std::make_shared<MaWavFileImpl>()) {}
 
-		const uint8_t* ptr = value.data() + startIndex;
-
-		if ((startIndex & 0x3) == 0) {
-			int32_t result{};
-			std::memcpy(&result, ptr, sizeof(int32_t));
-			return result;
-		}
-
-		if constexpr (std::endian::native == std::endian::little) {
-			return static_cast<int32_t>(
-				static_cast<uint32_t>(ptr[0]) |
-				(static_cast<uint32_t>(ptr[1]) << 8) |
-				(static_cast<uint32_t>(ptr[2]) << 16) |
-				(static_cast<uint32_t>(ptr[3]) << 24)
-				);
-		}
-
-		return static_cast<int32_t>(
-			(static_cast<uint32_t>(ptr[0]) << 24) |
-			(static_cast<uint32_t>(ptr[1]) << 16) |
-			(static_cast<uint32_t>(ptr[2]) << 8) |
-			static_cast<uint32_t>(ptr[3])
-			);
+	WavFile::WavFile(Stream* source)
+		: m_impl(std::make_shared<MaWavFileImpl>()) {
+		m_impl->Load(source);
 	}
 
-	namespace {
-		constexpr int32_t MakeFourCC(char a, char b, char c, char d) noexcept {
-			return (static_cast<int32_t>(static_cast<uint8_t>(a)) << 24) |
-				(static_cast<int32_t>(static_cast<uint8_t>(b)) << 16) |
-				(static_cast<int32_t>(static_cast<uint8_t>(c)) << 8) |
-				static_cast<int32_t>(static_cast<uint8_t>(d));
-		}
-
-		constexpr int32_t wave_riffId = MakeFourCC('R', 'I', 'F', 'F');
-		constexpr int32_t wave_wavId = MakeFourCC('W', 'A', 'V', 'E');
-		constexpr int32_t wave_fmtId = MakeFourCC('f', 'm', 't', ' ');
-		constexpr int32_t wave_dataId = MakeFourCC('d', 'a', 't', 'a');
-		constexpr int32_t wave_smplId = MakeFourCC('s', 'm', 'p', 'l');
-		constexpr int32_t wave_wsmpId = MakeFourCC('w', 's', 'm', 'p');
+	const std::optional<AudioFormat>& WavFile::Format() const& noexcept {
+		static const std::optional<AudioFormat> empty{};
+		return m_impl ? m_impl->format : empty;
 	}
 
-	WavFile::WavFile(Stream* source) {
-		XNPP_CORE_ASSERT(source != nullptr && source->Length() > 0, "A stream informada é nula ou está vazia.");
-
-		BinaryReader reader;
-		reader.BaseStream(source);
-
-		ParseWavHeader(reader);
-
-		const auto length = reader.BaseStream()->Length();
-		while (reader.BaseStream()->Position() < length) {
-			ReadChunk(reader);
-		}
-
-		reader.Close();
-
-		XNPP_CORE_ASSERT(format.has_value() && buffer.has_value(), "Ocorreu erro no parse do wav file.");
-		if (!format || !buffer) {
-			return;
-		}
-
-		ParseLoopRegion();
-		duration = format->DurationFromSize(buffer->size());
+	const std::optional<std::vector<uint8_t>>& WavFile::Data() const& noexcept {
+		static const std::optional<std::vector<uint8_t>> empty{};
+		return m_impl ? m_impl->buffer : empty;
 	}
 
-	void WavFile::ParseWavHeader(BinaryReader& reader) {
-		const auto riffId = AudioHelper::Byteswap(reader.ReadInt32());
-		const auto fileSize = reader.ReadInt32();
-		const auto wavId = AudioHelper::Byteswap(reader.ReadInt32());
-		const auto expectedSize = reader.BaseStream()->Length() - 8L;
-
-		XNPP_CORE_ASSERT(
-			riffId == wave_riffId && expectedSize == fileSize && wavId == wave_wavId,
-			"Ocorreu erro no parse do cabeçalho."
-		);
+	std::optional<std::vector<uint8_t>> WavFile::Data() && noexcept {
+		return m_impl ? std::move(m_impl->buffer) : std::nullopt;
 	}
 
-	void WavFile::ReadChunk(BinaryReader& reader) {
-		XNPP_CORE_ASSERT((reader.BaseStream()->Position() % 2L) == 0L, "Ocorreu erro de alinhamento no parse do chunk.");
-
-		const auto id = AudioHelper::Byteswap(reader.ReadInt32());
-
-		if (id == wave_fmtId) {
-			ParseFormat(reader);
-		}
-		else if (id == wave_dataId) {
-			ParseData(reader);
-		}
-		else if (id == wave_smplId) {
-			const auto size = reader.ReadInt32();
-			smplChunk = RiffChunk(id, reader.ReadBytes(size));
-		}
-		else if (id == wave_wsmpId) {
-			const auto size = reader.ReadInt32();
-			wsmpChunk = RiffChunk(id, reader.ReadBytes(size));
-		}
-		else {
-			const auto skipBytes = reader.ReadInt32();
-			reader.BaseStream()->Seek(skipBytes, SeekOrigin::Current);
-		}
-
-		// Chunks RIFF têm alinhamento par (2 bytes); pula o byte de padding se houver
-		if ((reader.BaseStream()->Position() % 2L) != 0L) {
-			reader.ReadByte();
-		}
+	int32_t WavFile::LoopStart() const noexcept {
+		return m_impl ? m_impl->loop.Start : 0;
 	}
 
-	void WavFile::ParseFormat(BinaryReader& reader) {
-		const auto count = reader.ReadInt32();
-		XNPP_CORE_ASSERT(count >= 16, "Ocorreu erro no parse do formato.");
-
-		format = AudioFormat(reader.ReadBytes(count));
-
-		const bool tagOk = format->FormatTag == 1;
-		const bool channelsOk = format->Channels == 1 || format->Channels == 2;
-		const bool sampleRateOk = format->SampleRate >= 8000 && format->SampleRate <= 48000;
-		const bool bitsPerSampleOk = format->BitsPerSample == 8 || format->BitsPerSample == 16;
-		const bool blockAlignOk = format->BlockAlign == (format->Channels * format->BitsPerSample / 8);
-
-		XNPP_CORE_ASSERT(
-			tagOk && channelsOk && sampleRateOk && bitsPerSampleOk && blockAlignOk,
-			"Erro no parse do formato."
-		);
+	int32_t WavFile::LoopLength() const noexcept {
+		return m_impl ? m_impl->loop.Length : 0;
 	}
 
-	void WavFile::ParseData(BinaryReader& reader) {
-		XNPP_CORE_ASSERT(format.has_value(), "Chunk 'data' encontrado antes do chunk 'fmt '.");
-
-		const auto numBytes = reader.ReadInt32();
-		XNPP_CORE_ASSERT(numBytes >= format->BlockAlign, "Erro no parse do chunk de dados.");
-
-		const auto remainder = numBytes % format->BlockAlign;
-		buffer = reader.ReadBytes(numBytes - remainder);
-
-		// Descarta bytes excedentes fora do alinhamento de bloco, se existirem
-		if (remainder > 0) {
-			reader.BaseStream()->Seek(remainder, SeekOrigin::Current);
-		}
-
-		XNPP_CORE_ASSERT(
-			(buffer->size() + static_cast<size_t>(remainder)) == static_cast<size_t>(numBytes),
-			"Erro no parse do buffer de áudio."
-		);
-
-		// Converte endianness em sistemas Big-Endian de forma segura (sem violar strict aliasing)
-		if constexpr (std::endian::native == std::endian::big) {
-			if (format->BitsPerSample == 16) {
-				auto* rawPtr = buffer->data();
-				const size_t length = buffer->size();
-
-				for (size_t i = 0; i + 1 < length; i += 2) {
-					int16_t sample{};
-					std::memcpy(&sample, rawPtr + i, sizeof(int16_t));
-					sample = AudioHelper::Byteswap(sample);
-					std::memcpy(rawPtr + i, &sample, sizeof(int16_t));
-				}
-			}
-		}
+	TimeSpan WavFile::Duration() const noexcept {
+		return m_impl ? m_impl->duration : TimeSpan{};
 	}
 
-	void WavFile::ParseLoopRegion() {
-		loop.Start = 0;
-		loop.Length = SampleLength();
-
-		if (wsmpChunk.has_value()) {
-			ParseWsmpChunk();
-		}
-		else if (smplChunk.has_value()) {
-			ParseSmplChunk();
-		}
-	}
-
-	void WavFile::ParseWsmpChunk() {
-		const auto& data = wsmpChunk->data;
-		if (data.size() < 20) {
-			return;
-		}
-
-		const int32_t totalSamples = SampleLength();
-		const int32_t loopCount = BitConverterToInt32(data, 16);
-		size_t offset = 20;
-
-		for (int32_t i = 0; i < loopCount && (offset + 16) <= data.size(); ++i) {
-			const int32_t loopType = BitConverterToInt32(data, offset + 4);
-
-			if (loopType == 0 || loopType == 1) {
-				const int32_t start = BitConverterToInt32(data, offset + 8);
-				const int32_t length = BitConverterToInt32(data, offset + 12);
-
-				if (start >= 0 && (start + length) <= totalSamples) {
-					loop.Start = start;
-					loop.Length = length;
-					return;
-				}
-			}
-
-			offset += 16;
-		}
-	}
-
-	void WavFile::ParseSmplChunk() {
-		const auto& data = smplChunk->data;
-		if (data.size() < 36) {
-			return;
-		}
-
-		const int32_t totalSamples = SampleLength();
-		const int32_t loopCount = BitConverterToInt32(data, 28);
-		size_t offset = 36;
-
-		for (int32_t i = 0; i < loopCount && (offset + 24) <= data.size(); ++i) {
-			const int32_t loopType = BitConverterToInt32(data, offset + 4);
-
-			if (loopType == 0) {
-				const int32_t start = BitConverterToInt32(data, offset + 8);
-				const int32_t end = BitConverterToInt32(data, offset + 12);
-
-				if (start < 0 || start >= totalSamples || start >= end || end > totalSamples) {
-					break;
-				}
-
-				loop.Start = start;
-				loop.Length = end - start + 1;
-				return;
-			}
-
-			offset += 24;
-		}
+	int32_t WavFile::SampleLength() const noexcept {
+		return m_impl ? m_impl->SampleLength() : 0;
 	}
 }
 

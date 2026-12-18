@@ -104,10 +104,13 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 // WAV FILE														//
 //////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////
+// WAV FILE														//
+//////////////////////////////////////////////////////////////////
 namespace Xna {
 	class XNPP_API WavFile final {
 	public:
-		WavFile() = default;
+		WavFile();
 		explicit WavFile(Stream* source);
 
 		// Desabilita cópia
@@ -119,45 +122,21 @@ namespace Xna {
 		WavFile& operator=(WavFile&&) noexcept = default;
 
 		// Getters sem cópia (lvalue) e com transferência de posse (rvalue)
-		const std::optional<AudioFormat>& Format() const& noexcept { return format; }
-		const std::optional<std::vector<uint8_t>>& Data() const& noexcept { return buffer; }
-		std::optional<std::vector<uint8_t>> Data() && noexcept { return std::move(buffer); }
+		const std::optional<AudioFormat>& Format() const& noexcept;
+		const std::optional<std::vector<uint8_t>>& Data() const& noexcept;
+		std::optional<std::vector<uint8_t>> Data() && noexcept;
 
-		constexpr int32_t LoopStart() const noexcept { return loop.Start; }
-		constexpr int32_t LoopLength() const noexcept { return loop.Length; }
-		constexpr TimeSpan Duration() const noexcept { return duration; }
+		int32_t LoopStart() const noexcept;
+		int32_t LoopLength() const noexcept;
+		TimeSpan Duration() const noexcept;
+		int32_t SampleLength() const noexcept;
 
-		int32_t SampleLength() const noexcept {
-			if (!buffer || !format || format->BlockAlign == 0) {
-				return 0;
-			}
-			return static_cast<int32_t>(buffer->size() / format->BlockAlign);
-		}
+	public:
+		struct Impl;
+		Impl* GetImpl() const noexcept { return m_impl.get(); }
 
 	private:
-		void ParseWavHeader(BinaryReader& reader);
-		void ReadChunk(BinaryReader& reader);
-		void ParseFormat(BinaryReader& reader);
-		void ParseData(BinaryReader& reader);
-		void ParseLoopRegion();
-		void ParseWsmpChunk();
-		void ParseSmplChunk();
-
-		struct RiffChunk {
-			int32_t id{};
-			std::vector<uint8_t> data;
-
-			RiffChunk() = default;
-			RiffChunk(int32_t id, std::vector<uint8_t>&& data) noexcept
-				: id(id), data(std::move(data)) {}
-		};
-
-		std::optional<AudioFormat> format;
-		std::optional<std::vector<uint8_t>> buffer;
-		std::optional<RiffChunk> smplChunk;
-		std::optional<RiffChunk> wsmpChunk;
-		LoopRegion loop{};
-		TimeSpan duration{};
+		std::shared_ptr<Impl> m_impl;
 	};
 }
 
