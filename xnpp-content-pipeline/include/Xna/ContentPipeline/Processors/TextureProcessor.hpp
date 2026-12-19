@@ -1,8 +1,6 @@
-#ifndef XNA_CONTENTPIPELINE_PROCESSORS_TEXTUREPROCESSOR_HPP
-#define XNA_CONTENTPIPELINE_PROCESSORS_TEXTUREPROCESSOR_HPP
+#pragma once
 
 #include "../ContentProcessor.hpp"
-#include "../Graphics/Texture2DContent.hpp"
 #include "../Graphics/TextureContent.hpp"
 #include "Shared.hpp"
 #include "Xna/ContentPipeline/Graphics/PixelBitmapContent.hpp"
@@ -39,9 +37,6 @@ namespace Xna {
 
         template <typename TTextureContent>
         void ProcessContent(TTextureContent& input, ContentProcessorContext& context) {
-            if (input == nullptr)
-                throw std::runtime_error("input");
-
             const auto colorKeyEnabled = ColorKeyEnabled();
             const auto premultiplyAlpha = PremultiplyAlpha();
 
@@ -75,6 +70,3 @@ namespace Xna {
         XNPP_API Texture2DContent ProcessT(Texture2DContent& input, ContentProcessorContext& context) override;
     };
 }
-
-
-#endif

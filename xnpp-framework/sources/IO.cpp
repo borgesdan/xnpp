@@ -1,11 +1,10 @@
 #include <Xna/CSharp/IO.hpp>
 #include "pch.hpp"
 
+//////////////////////////////////////////////////////////////////
+// STREAM														//
+//////////////////////////////////////////////////////////////////
 namespace Xna {
-	//////////////////////////////////////////////////////////////////
-	// STREAM														//
-	//////////////////////////////////////////////////////////////////
-
 	int64_t Stream::ReadByte() {
 		uint8_t oneByteArray = 0;
 		auto span = std::span{ &oneByteArray, 1 };
@@ -27,11 +26,12 @@ namespace Xna {
 
 		return totalRead;
 	}
+}
 
-	//////////////////////////////////////////////////////////////////
-	// MEMORY STREAM												//
-	//////////////////////////////////////////////////////////////////
-
+//////////////////////////////////////////////////////////////////
+// MEMORY STREAM												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
 	static constexpr int64_t MemStreamMaxLength = std::numeric_limits<int64_t>::max();
 
 	bool MemoryStream::EnsureCapacity(int64_t value) {
@@ -123,42 +123,40 @@ namespace Xna {
 	}
 
 	void MemoryStream::SetLength(int64_t value) noexcept {
-		XNPP_CORE_ASSERT(value >= 0 || value <= MemStreamMaxLength || value <= (MemStreamMaxLength - _origin), "Stream length must be non-negative and less than 2^31 - 1 - origin.");
-
 		_buffer.resize(value);
+		_length = value;
 
-		if (_position > static_cast<int64_t>(_buffer.size()))
-			_position = static_cast<int64_t>(_buffer.size());
+		if (_position > _length)
+			_position = _length;
 	}
 
 	void MemoryStream::Write(std::span<const uint8_t> buffer, int64_t offset, int64_t count) {
 		XNPP_CORE_ASSERT(_isOpen, "Stream is closed.");
+		if (!_isOpen || buffer.empty() || count <= 0) return;
 
-		if (!_isOpen) return;
-
-		if (buffer.empty())
-			return;
-
-		size_t space_needed = _position + buffer.size();
+		size_t space_needed = static_cast<size_t>(_position) + static_cast<size_t>(count);
 
 		if (space_needed > _buffer.size())
 			_buffer.resize(space_needed);
 
-		std::copy_n(buffer.begin(), buffer.size(), _buffer.begin() + _position);
+		std::copy_n(buffer.begin() + offset, count, _buffer.begin() + _position);
 
-		_position += buffer.size();
+		_position += count;
+		if (_position > _length)
+			_length = _position;
 	}
 
 	void MemoryStream::WriteByte(uint8_t value) {
 		XNPP_CORE_ASSERT(_isOpen, "Stream is closed.");
-
 		if (!_isOpen) return;
 
 		if (static_cast<size_t>(_position) >= _buffer.size())
-			_buffer.resize(size_t(_position) + 1);
+			_buffer.resize(static_cast<size_t>(_position) + 1);
 
-		_buffer[_position] = value;
+		_buffer[static_cast<size_t>(_position)] = value;
 		_position++;
+		if (_position > _length)
+			_length = _position;
 	}
 
 	std::vector<uint8_t> MemoryStream::CloseAndMove() {
@@ -167,10 +165,11 @@ namespace Xna {
 		return std::move(buffer);
 	}
 
+}
 	//////////////////////////////////////////////////////////////////
 	// FILE STREAM													//
 	//////////////////////////////////////////////////////////////////
-
+namespace Xna {
 	FileStream::FileStream(std::filesystem::path const& path, FileMode mode) {
 		// 1. Iniciamos apenas como binário. Os modos in/out serão adicionados sob demanda.
 		auto flags = std::fstream::binary;
@@ -364,10 +363,12 @@ namespace Xna {
 		return static_cast<int32_t>(byteLido);
 	}
 
-	//////////////////////////////////////////////////////////////////
-	// BINARY READER												//
-	//////////////////////////////////////////////////////////////////			
+}
 
+//////////////////////////////////////////////////////////////////
+// BINARY READER												//
+//////////////////////////////////////////////////////////////////			
+namespace Xna {
 	void BinaryReader::Close() {
 		// Se o usuário chamar Close explicitamente, nós fechamos o stream subjacente. 
 		if (_stream) {
@@ -656,21 +657,14 @@ namespace Xna {
 			(static_cast<uint32_t>(_auxBuffer[1]) << 8)
 			);
 	}
+}
 
-	//////////////////////////////////////////////////////////////////
-	// BINARY WRITER												//
-	//////////////////////////////////////////////////////////////////		
-
+//////////////////////////////////////////////////////////////////
+// BINARY WRITER												//
+//////////////////////////////////////////////////////////////////		
+namespace Xna {
 	BinaryWriter::~BinaryWriter() {
-		if (_ownedStream) {
-			_ownedStream->Close();
-		}
-		else if (_outStream) {
-			_outStream->Close();
-		}
-
-		_outStream = nullptr;
-		_ownedStream = nullptr;
+		Close();
 	}
 
 	void BinaryWriter::Close() {
@@ -678,6 +672,9 @@ namespace Xna {
 			_outStream->Flush();
 			_outStream->Close();
 		}
+
+		_outStream = nullptr;
+		_ownedStream = nullptr;
 	}
 
 	void BinaryWriter::Write(std::span<const uint8_t> buffer)

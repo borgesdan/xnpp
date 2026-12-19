@@ -2,7 +2,6 @@
 
 #include "Xna/ContentPipeline/ContentImporter.hpp"
 #include "../Graphics/TextureContent.hpp"
-#include "../Graphics/Texture2DContent.hpp"
 #include <memory>
 #include <Xna/Macros/Api.hpp>
 

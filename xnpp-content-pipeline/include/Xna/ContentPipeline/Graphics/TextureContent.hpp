@@ -1,30 +1,36 @@
 #pragma once
 
-#include "MipmapChainCollection.hpp"
+#include "MipmapChain.hpp"
 #include <memory>
 
+//---------------------------------------------------//
+//TEXTURE CONTENT
+//---------------------------------------------------//
 namespace Xna {
-	struct TextureContent {
+	class TextureContent {
+	public:
 		virtual ~TextureContent() = default;
-
-		MipmapChainCollection& Faces() const { return impl->faces; }
-
-		TextureContent(std::nullptr_t) { impl = nullptr; }
-		bool operator==(TextureContent const& other) const noexcept { return impl == other.impl; }
-		bool operator==(std::nullptr_t) const noexcept { return impl == nullptr; }
-		explicit operator bool() const noexcept { return impl != nullptr; }
+		MipmapChainCollection& Faces() { return faces; }
+		const MipmapChainCollection& Faces() const { return faces; }
 
 	protected:
-		TextureContent(MipmapChainCollection const& faces) {
-			impl = std::make_shared<Implementation>();
-			impl->faces = faces;
-		}
-	
+		TextureContent(MipmapChainCollection faces) : faces(std::move(faces)){}
+
 	private:
-		struct Implementation {
-			MipmapChainCollection faces{ };
-		};
-		
-		std::shared_ptr<Implementation> impl;
+		MipmapChainCollection faces{};
+	};
+}
+
+//---------------------------------------------------//
+//TEXTURE 2D CONTENT
+//---------------------------------------------------//
+namespace Xna {
+	struct Texture2DContent : public TextureContent {
+		~Texture2DContent() override = default;
+
+		Texture2DContent() : TextureContent(MipmapChainCollection(1, true)) {}
+
+		MipmapChain& Mipmaps() { return Faces()[0]; }
+		void Mipmaps(MipmapChain const& value) { Faces()[0] = value; }
 	};
 }

@@ -17,14 +17,22 @@ namespace Xna {
 
 	protected:
 		void WriteT(ContentWriter& output, const T* value) override {
-			//value.Validate(new GraphicsProfile ? (output.TargetProfile));
-			auto bitmapContent = value->Faces()[0][0];
+			auto faces = value->Faces();
+			auto mipMap = faces[0];
+			auto bitmapContent = mipMap[0];
+
 			SurfaceFormat format{SurfaceFormat::Color};
 			
 			if (!bitmapContent->TryGetFormat(format))
-				throw std::runtime_error("Surface format not founded.");
+				throw std::runtime_error("Surface format não suportado.");
 
-			WriteTextureHeader(output, format, bitmapContent->Width, bitmapContent->Height, value->Faces().Count(), value->Faces()[0].Count());
+			WriteTextureHeader(output,
+				format, 
+				bitmapContent->Width,
+				bitmapContent->Height,
+				faces.Count(),
+				mipMap.Count());
+
 			WriteTextureData(output, value);
 		}
 
@@ -34,7 +42,7 @@ namespace Xna {
 		virtual void WriteTextureData(ContentWriter& output, const T* texture) {
 			for(const auto& face : texture->Faces()) {
 				for(const auto& bitmap : face) {
-					const auto pixelData = bitmap->GetPixelData();
+					auto pixelData = bitmap->GetPixelData();
 					ContentWriter::Base& output1 = output;
 
 					output1.Write(static_cast<int32_t>(pixelData.size()));
@@ -43,17 +51,17 @@ namespace Xna {
 			}
 		}
 
-		static void WriteBits(ContentWriter& output, BitmapContent const& bitmap, std::vector<uint8_t> const& pixelData) {
+		static void WriteBits(ContentWriter& output, BitmapContent const& bitmap, std::span<const uint8_t> pixelData) {
 			ContentWriter::Base& output1 = output;
 
 			switch (output.TargetPlatform())
 			{
 			case TargetPlatform::Windows:
 			case TargetPlatform::Linux:			
-				output1.Write(std::span{ pixelData });
+				output1.Write(pixelData);
 				break;			
 			default:
-				throw std::runtime_error("");
+				throw std::runtime_error("Plataforma não suportada");
 			}
 		}
 	};

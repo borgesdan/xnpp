@@ -28,6 +28,8 @@ public:
 	void LoadContent() override {
 		auto& device = *GraphicsDevice();
 
+		spriteFont = Content()->Load<SpriteFont>("Hud");
+
 		spriteBatch = Xna::SpriteBatch(device);
 		blocks = Content()->Load<Texture2D>("blocks");
 
@@ -113,6 +115,11 @@ public:
 			device.DrawIndexedPrimitives(PrimitiveType::TriangleList, 0, 0, 24, 0, 12);
 		}
 
+		spriteBatch.Begin();
+		spriteBatch.DrawString(spriteFont, "Teste de DrawString", Vector2::Zero(), Color::White());
+		spriteBatch.Draw(blocks, Vector2(0, 50), Color::White(), nullptr, 0, 0, 0.5f, SpriteEffects::None, 0);
+		spriteBatch.End();
+
 		base::Draw(gameTime);
 	}
 
@@ -194,6 +201,8 @@ private:
 	VertexBuffer vertexBuffer{ nullptr };
 	IndexBuffer indexBuffer{ nullptr };
 	float totalTime{ 0.0f };
+
+	SpriteFont spriteFont{};
 };
 
 int main()

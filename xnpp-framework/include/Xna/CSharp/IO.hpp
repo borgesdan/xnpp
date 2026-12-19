@@ -69,7 +69,7 @@ namespace Xna {
 		MemoryStream(int64_t capacity) noexcept : _capacity(capacity), _isOpen(true) {}
 
 		MemoryStream(std::vector<uint8_t> buffer) noexcept
-			: _buffer(std::move(buffer)), _isOpen(true), _length(static_cast<int64_t>(buffer.size())), _capacity(static_cast<int64_t>(buffer.size())) {}
+			: _buffer(std::move(buffer)), _isOpen(true), _length(static_cast<int64_t>(_buffer.size())), _capacity(static_cast<int64_t>(_buffer.size())) {}
 
 		constexpr void Flush() noexcept override {}
 

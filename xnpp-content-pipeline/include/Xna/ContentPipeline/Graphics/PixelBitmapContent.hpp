@@ -1,205 +1,146 @@
-#ifndef XNA_CONTENTPIPELINE_GRAPHICS_PIXELBITMAPCONTENT_HPP
-#define XNA_CONTENTPIPELINE_GRAPHICS_PIXELBITMAPCONTENT_HPP
+#pragma once
 
 #include "BitmapContent.hpp"
 #include <vector>
 #include <cstddef>
 #include <cstring>
-#include <Xna/Framework/Framework.hpp>
+#include <span>
+#include <stdexcept>
+#include <concepts>
 #include <Xna/Framework/Framework.hpp>
 
 namespace Xna {
-	template <class T>
-	struct PixelBitmapContent : public BitmapContent {
-		~PixelBitmapContent() override = default;			
+    template <class T>
+    struct PixelBitmapContent : public BitmapContent {
+        static_assert(std::is_trivially_copyable_v<T>,
+            "PixelBitmapContent<T> requires T to be trivially copyable");
 
-		constexpr bool operator==(const PixelBitmapContent& other) const noexcept = default;
+        PixelBitmapContent() = default;
 
-		inline PixelBitmapContent() = default;
-		inline PixelBitmapContent(size_t width, size_t height) : BitmapContent(width, height) {
-			auto size = (static_cast<size_t>(width) * height);
-			pixelData.resize(size);
-		}
+        PixelBitmapContent(size_t width, size_t height) : BitmapContent(width, height) {
+            pixelData.resize(width * height * sizeof(T));
+        }
 
-		void SetPixelData(const uint8_t* sourceData, size_t length) override {
-			const auto data = reinterpret_cast<const T*>(sourceData);
-			pixelData.assign(data, data + length);
-		}
+        ~PixelBitmapContent() override = default;
 
-		bool TryGetFormat(SurfaceFormat& format) override {
-			if constexpr (std::same_as<std::remove_cvref_t<T>, Color>) {
-				format = SurfaceFormat::Color;
-				return true;
-			}
-			if constexpr (std::same_as<std::remove_cvref_t<T>, float>) {
-				format = SurfaceFormat::Single;
-				return true;
-			}
-			if constexpr (std::same_as<std::remove_cvref_t<T>, Vector2>) {
-				format = SurfaceFormat::Vector2;
-				return true;
-			}			
-			if constexpr (std::same_as<std::remove_cvref_t<T>, Vector4>) {
-				format = SurfaceFormat::Vector4;
-				return true;
-			}
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, HalfSingle>)
-			//	format = SurfaceFormat::HalfSingle;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, HalfVector2>)
-			//	format = SurfaceFormat::HalfVector2;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, HalfVector4>)
-			//	format = SurfaceFormat::HalfVector4;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, Bgra5551>)
-			//	format = SurfaceFormat::Bgra5551;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, Bgr565>)
-			//	format = SurfaceFormat::Bgr565;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, Bgra4444>)
-			//	format = SurfaceFormat::Bgra4444;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, Rg32>)
-			//	format = SurfaceFormat::Rg32;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, Rgba64>)
-			//	format = SurfaceFormat::Rgba64;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, Rgba1010102>)
-			//	format = SurfaceFormat::Rgba1010102;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, Alpha8>)
-			//	format = SurfaceFormat::Alpha8;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, NormalizedByte2>)
-			//	format = SurfaceFormat::NormalizedByte2;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, NormalizedByte4>)
-			//	format = SurfaceFormat::NormalizedByte4;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, NormalizedShort2>)
-			//	format = SurfaceFormat::NormalizedShort2;
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, NormalizedShort4>)
-			//	format = SurfaceFormat::NormalizedShort4; //?
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, Byte4>)
-			//	format = SurfaceFormat::NormalizedShort4; //?
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, Short4>)
-			//	format = SurfaceFormat::NormalizedShort4; //?
-			//if constexpr (std::same_as<std::remove_cvref_t<T>, Short2>)
-			//	format = SurfaceFormat::NormalizedShort4; //?		
-			return false;
-		}
+        constexpr bool operator==(const PixelBitmapContent& other) const noexcept = default;
 
-		std::vector<uint8_t> GetPixelData() const override {
-			if constexpr (std::same_as<std::remove_cvref_t<T>, Vector4>) {
-				constexpr size_t pixelSize = sizeof(Vector4); //sizeof(float) * 4
+        // ---- GetPixelData / SetPixelData no novo padrão ----
 
-				const size_t rowSize = pixelSize * Width;
-				std::vector<uint8_t> buffer(rowSize * Height);
+        std::span<const uint8_t> GetPixelData() const override {
+            return { pixelData.data(), pixelData.size() };
+        }
 
-				for (size_t y = 0; y < Height; ++y) {
-					const Vector4* row = &pixelData[y * Width];
-					std::memcpy(
-						buffer.data() + y * rowSize,
-						row,
-						rowSize
-					);
-				}
+        void SetPixelData(std::span<const uint8_t> sourceData) override {
+            if (sourceData.empty())
+                throw std::invalid_argument("sourceData");
+            if (sourceData.size() != pixelData.size())
+                throw std::invalid_argument("sourceData");
 
-				return buffer;
-			}				
-			else {
-				//Color pixelSize = 4
-				constexpr size_t pixelSize = sizeof(T); // Color = RGBA32
+            std::memcpy(pixelData.data(), sourceData.data(), sourceData.size());
+        }
 
-				const auto rowSize = pixelSize * Width;
-				std::vector<uint8_t> buffer(rowSize * Height);
+        bool TryGetFormat(SurfaceFormat& format) override {
+            if constexpr (std::same_as<std::remove_cvref_t<T>, Color>) {
+                format = SurfaceFormat::Color;
+                return true;
+            }
+            if constexpr (std::same_as<std::remove_cvref_t<T>, float>) {
+                format = SurfaceFormat::Single;
+                return true;
+            }
+            if constexpr (std::same_as<std::remove_cvref_t<T>, Vector2>) {
+                format = SurfaceFormat::Vector2;
+                return true;
+            }
+            if constexpr (std::same_as<std::remove_cvref_t<T>, Vector4>) {
+                format = SurfaceFormat::Vector4;
+                return true;
+            }
+            return false;
+        }
 
-				for (size_t y = 0; y < Height; ++y) {
-					const T* row = &pixelData[y * Width];
-					uint8_t* dst = buffer.data() + y * rowSize;
+        // ---- Acesso a pixel ----
 
-					for (size_t x = 0; x < Width; ++x) {
-						const uint32_t packed = row[x].PackedValue();
+        void SetPixel(size_t x, size_t y, T value) {
+            if (x >= Width)  throw std::runtime_error("x >= Width");
+            if (y >= Height) throw std::runtime_error("y >= Height");
+            At(x, y) = value;
+        }
 
-						dst[x * pixelSize + 0] = static_cast<uint8_t>(packed & 0xFF);
-						dst[x * pixelSize + 1] = static_cast<uint8_t>((packed >> 8) & 0xFF);
-						dst[x * pixelSize + 2] = static_cast<uint8_t>((packed >> 16) & 0xFF);
-						dst[x * pixelSize + 3] = static_cast<uint8_t>((packed >> 24) & 0xFF);
-					}
-				}
+        T GetPixel(size_t x, size_t y) const {
+            if (x >= Width)  throw std::runtime_error("x >= Width");
+            if (y >= Height) throw std::runtime_error("y >= Height");
+            return At(x, y);
+        }
 
-				return buffer;
-			}			
-		}
+        inline T& At(size_t x, size_t y) {
+            return reinterpret_cast<T*>(pixelData.data())[y * Width + x];
+        }
 
-		void SetPixel(size_t x, size_t y, T value)
-		{
-			if (x >= Width)
-				throw std::runtime_error("x >= Width");
-			if (y >= Height)
-				throw std::runtime_error("y >= Height");
-			At(x,y) = value;
-		}
+        inline const T& At(size_t x, size_t y) const {
+            return reinterpret_cast<const T*>(pixelData.data())[y * Width + x];
+        }
 
-		T GetPixel(size_t x, size_t y) const {
-			if (x >= Width)
-				throw std::runtime_error("x >= Width");
-			if (y >= Height)
-				throw std::runtime_error("y >= Height");
+        // ---- Blit ----
 
-			return At(x, y);
-		}
+        void Blit(PixelBitmapContent<T> const& source, size_t destX, size_t destY) {
+            for (size_t y = 0; y < source.Height; ++y) {
+                const auto destRowStart = (destY + y) * Width + destX;
+                const auto srcRowStart = y * source.Width;
+                for (size_t x = 0; x < source.Width; ++x) {
+                    pixelData[destRowStart + x] = source.pixelData[srcRowStart + x];
+                }
+            }
+        }
 
-		// Fun��o Blit para copiar um bitmap para dentro deste
-		void Blit(PixelBitmapContent<T> const& source, size_t destX, size_t destY) {
-			for (size_t y = 0; y < source.Height; ++y) {
-				// Calcula o in�cio da linha no destino e na origem
-				const auto destRowStart = (destY + y) * Width + destX;
-				const auto srcRowStart = y * source.Width;
+        void BlitFast(const PixelBitmapContent& source, int destX, int destY) {
+            if (destX + static_cast<int>(source.Width) > static_cast<int>(this->Width) ||
+                destY + static_cast<int>(source.Height) > static_cast<int>(this->Height)) {
+                return;
+            }
 
-				for (size_t x = 0; x < source.Width; ++x) {
-					// Copia o pixel
-					pixelData[destRowStart + x] = source.pixelData[srcRowStart + x];
-				}
-			}
-		}
+            const size_t rowBytes = source.Width * sizeof(T);
+            for (int y = 0; y < static_cast<int>(source.Height); ++y) {
+                T* destPtr = reinterpret_cast<T*>(pixelData.data())
+                    + (destY + y) * Width + destX;
+                const T* srcPtr = reinterpret_cast<const T*>(source.pixelData.data())
+                    + y * source.Width;
+                std::memcpy(destPtr, srcPtr, rowBytes);
+            }
+        }
 
-		void BlitFast(const PixelBitmapContent& source, int destX, int destY) {
-			// Valida��o b�sica para evitar escrita fora da mem�ria
-			if (destX + source.Width > this->Width || destY + source.Height > this->Height) {
-				return;
-			}
+        // ---- Utilidades ----        
 
-			for (int y = 0; y < source.Height; ++y) {
-				// Ponteiro para o in�cio da linha no destino
-				T* destPtr = &this->pixelData[(destY + y) * this->Width + destX];
+        std::span<T> Pixels() {
+            return { reinterpret_cast<T*>(pixelData.data()),
+                     pixelData.size() / sizeof(T) };
+        }
+        std::span<const T> Pixels() const {
+            return { reinterpret_cast<const T*>(pixelData.data()),
+                     pixelData.size() / sizeof(T) };
+        }
 
-				// Ponteiro para o in�cio da linha na origem
-				const T* srcPtr = &source.pixelData[y * source.Width];
+        void ReplaceColor(T const& originalColor, T const& newColor) {
+            auto* data = reinterpret_cast<T*>(pixelData.data());
+            const size_t count = pixelData.size() / sizeof(T);
+            for (size_t i = 0; i < count; ++i) {
+                if (data[i] == originalColor)
+                    data[i] = newColor;
+            }
+        }
 
-				// Copia a linha inteira de pixels
-				std::memcpy(destPtr, srcPtr, source.Width * sizeof(T));
-			}
-		}
+        T* GetRow(size_t y) {
+            return reinterpret_cast<T*>(pixelData.data()) + y * Width;
+        }
 
-		// Acesso equivalente a pixelData[y][x]
-		inline T& At(size_t x, size_t y) {
-			return pixelData[y * Width + x]; 
-		}
-		
-		inline const T& At(size_t x, size_t y) const	{ 
-			return pixelData[y * Width + x]; 
-		}
+        const T* GetRow(size_t y) const {
+            return reinterpret_cast<const T*>(pixelData.data()) + y * Width;
+        }
 
-		std::vector<T>& Source() { return pixelData; }
+        size_t RowPitch() const { return Width * sizeof(T); }
 
-		void ReplaceColor(T const& originalColor, T const& newColor) {
-			for(auto& objArray : pixelData)	{
-				if (objArray == originalColor)
-					objArray = newColor;
-			}
-		}
-
-		T* GetRow(size_t y) {
-			return &pixelData[y * Width];
-		}
-
-		size_t RowPitch() const { return Width * sizeof(T); }
-
-	private:
-		std::vector<T> pixelData;
-	};
+    private:
+        std::vector<uint8_t> pixelData;
+    };
 }
-
-#endif

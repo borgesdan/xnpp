@@ -1,12 +1,11 @@
 #include "Xna/ContentPipeline/Importers/TextureImporter.hpp"
-#include "Xna/ContentPipeline/Graphics/Texture2DContent.hpp"
+#include "Xna/ContentPipeline/Graphics/TextureContent.hpp"
 #include "Xna/ContentPipeline/Graphics/PixelBitmapContent.hpp"
 #include <stdexcept>
 #include <Xna/Framework/Framework.hpp>
 #include <cstdint>
 #include <memory>
 
-#define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 
 namespace fs = std::filesystem;
@@ -29,7 +28,7 @@ namespace Xna {
 
         auto bitmapContent = std::make_shared<PixelBitmapContent<Color>>(width, height);
         const auto pixelCount = static_cast<size_t>(width) * height;
-        auto& source = bitmapContent->Source();        
+        auto source = bitmapContent->Pixels();        
 
         for (size_t i = 0; i < pixelCount; ++i) {
             const uint8_t r = pixels[i * 4 + 0];
@@ -44,7 +43,7 @@ namespace Xna {
 
         auto texture2Dcontent = Texture2DContent();
         auto& mipmaps = texture2Dcontent.Mipmaps();
-        mipmaps.Add(bitmapContent);        
+        mipmaps.Items().push_back(bitmapContent);        
 
         return texture2Dcontent;
     }

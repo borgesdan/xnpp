@@ -1,11 +1,10 @@
-#ifndef XNA_WRITERS_TEXTURE2DWRITER_HPP
-#define XNA_WRITERS_TEXTURE2DWRITER_HPP
+#pragma once
 
 #include "BaseTextureWriter.hpp"
 #include <Xna/Framework/Graphics/Graphics.hpp>
 #include <memory>
 #include <cstddef>
-#include "Xna/ContentPipeline/Graphics/Texture2DContent.hpp"
+#include "Xna/ContentPipeline/Graphics/TextureContent.hpp"
 
 namespace Xna {
 	struct Texture2DWriter : public BaseTextureWriter<Texture2DContent, Texture2D> {
@@ -23,5 +22,3 @@ namespace Xna {
 		}
 	};
 }
-
-#endif

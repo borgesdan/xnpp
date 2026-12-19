@@ -28,7 +28,7 @@ add_library(xnpp-content-pipeline
      source/Xna/ContentPipeline/Importers/ModelImporter.cpp
 
     # Graphics
-    source/Xna/ContentPipeline/Graphics/MipmapChainCollection.cpp
+    
     source/Xna/ContentPipeline/Graphics/FontDescription.cpp
 
     # Processors

@@ -197,6 +197,35 @@ namespace Xna {
 			return levels;
 		}
 
+		static bool IsCompressedFormat(SurfaceFormat format) noexcept {
+			return format == SurfaceFormat::Dxt1 ||
+				format == SurfaceFormat::Dxt3 ||
+				format == SurfaceFormat::Dxt5;
+		}
+
+		static size_t GetBlockSize(SurfaceFormat format) noexcept {
+			return (format == SurfaceFormat::Dxt1) ? 8 : 16;
+		}
+
+		static size_t GetRowPitch(SurfaceFormat format, size_t width) {
+			if (IsCompressedFormat(format)) {
+				const size_t blocksWide = (width + 3) / 4;
+				return blocksWide * GetBlockSize(format);
+			}
+			return width * GetFormatBytesPerPixel(format);
+		}
+
+		static size_t GetRowCount(SurfaceFormat format, size_t height) noexcept {
+			if (IsCompressedFormat(format)) {
+				return (height + 3) / 4;
+			}
+			return height;
+		}
+
+		static size_t GetTextureDataSize(SurfaceFormat format, size_t width, size_t height) {
+			return GetRowPitch(format, width) * GetRowCount(format, height);
+		}
+
 		size_t m_width{ 0 };
 		size_t m_height{ 0 };
 		bool m_mipMap{ false };

@@ -42,7 +42,7 @@ namespace Xna {
                 auto pixelBitmapContent1 = reinterpret_pointer_cast<PixelBitmapContent<Color>>(bitmapContent);
 
                 if (pixelBitmapContent1) {                   
-                    auto& source = pixelBitmapContent1->Source();
+                    auto source = pixelBitmapContent1->Pixels();
                     for (auto& color : source) {
                         color = Color::FromNonPremultiplied(
                             static_cast<int32_t>(color.R()),
@@ -56,7 +56,7 @@ namespace Xna {
                 auto pixelBitmapContent2 = reinterpret_pointer_cast<PixelBitmapContent<Vector4>>(bitmapContent);
 
                 if (pixelBitmapContent2) {
-                    auto& source = pixelBitmapContent2->Source();
+                    auto source = pixelBitmapContent2->Pixels();
                     for (auto& vector4 : source) {
                         if (vector4.W < 1.0F) {
                             vector4.X *= vector4.W;

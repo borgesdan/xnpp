@@ -663,18 +663,15 @@ namespace Xna {
 
 	void BgfxTexture2DImpl::Init() {
 		m_levelCount = m_mipMap ? CalculateMipLevels(m_width, m_height) : 1;
-		const size_t texelSize = GetFormatBytesPerPixel(m_format);
 
-		// Aloca os buffers de CPU para cada nivel de mipmap
 		// Só aloca cópia espelho na RAM se o usuário habilitar leitura via BufferUsage::None
 		if (m_usage == BufferUsage::None) {
-			const size_t texelSize = GetFormatBytesPerPixel(m_format);
 			m_mipBuffers.resize(m_levelCount);
 
 			for (int32_t level = 0; level < m_levelCount; ++level) {
 				const size_t w = std::max<size_t>(1, m_width >> level);
 				const size_t h = std::max<size_t>(1, m_height >> level);
-				m_mipBuffers[level].resize(w * h * texelSize, 0);
+				m_mipBuffers[level].resize(GetTextureDataSize(m_format, w, h), 0);
 			}
 		}
 
@@ -709,32 +706,59 @@ namespace Xna {
 
 		const size_t mipWidth = std::max<size_t>(1, m_width >> level);
 		const size_t mipHeight = std::max<size_t>(1, m_height >> level);
-		const size_t texelSize = GetFormatBytesPerPixel(m_format);
 		const size_t copyBytes = elementCount * dataElementSize;
 
-		const Rectangle targetRect = rect ? *rect : Rectangle{ 0, 0, static_cast<int32_t>(mipWidth), static_cast<int32_t>(mipHeight) };
+		const Rectangle targetRect = rect
+			? *rect
+			: Rectangle{ 0, 0, static_cast<int32_t>(mipWidth), static_cast<int32_t>(mipHeight) };
+
+		const bool isCompressed = IsCompressedFormat(m_format);
+		const size_t expectedBytes = GetTextureDataSize(
+			m_format,
+			static_cast<size_t>(targetRect.Width),
+			static_cast<size_t>(targetRect.Height)
+		);
 
 		XNPP_CORE_ASSERT(targetRect.X >= 0 && targetRect.Y >= 0, "Rectangle fora dos limites.");
 		XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.X + targetRect.Width) <= mipWidth, "Rectangle excede largura.");
 		XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.Y + targetRect.Height) <= mipHeight, "Rectangle excede altura.");
-		XNPP_CORE_ASSERT(static_cast<size_t>(targetRect.Width * targetRect.Height) * texelSize == copyBytes, "Tamanho dos dados incompativel com o Rectangle.");
+		XNPP_CORE_ASSERT(expectedBytes == copyBytes, "Tamanho dos dados incompativel com o Rectangle.");
+
+		if (isCompressed && rect) {
+			XNPP_CORE_ASSERT(
+				(targetRect.X % 4) == 0 && (targetRect.Y % 4) == 0,
+				"Atualizacao parcial de textura DXT exige X e Y multiplos de 4."
+			);
+		}
 
 		const uint8_t* srcPtr = static_cast<const uint8_t*>(data) + (startIndex * dataElementSize);
-		const size_t rowBytes = static_cast<size_t>(targetRect.Width) * texelSize;
+		const size_t rowBytes = GetRowPitch(m_format, static_cast<size_t>(targetRect.Width));
+		const size_t rowCount = GetRowCount(m_format, static_cast<size_t>(targetRect.Height));
 
 		// 1. Atualiza a cópia espelho apenas se BufferUsage::None estiver ativo
 		if (m_usage == BufferUsage::None) {
 			auto& dstMip = m_mipBuffers[level];
-			if (!rect || (targetRect.X == 0 && targetRect.Y == 0 &&
+			const bool isFullMip = !rect || (
+				targetRect.X == 0 && targetRect.Y == 0 &&
 				static_cast<size_t>(targetRect.Width) == mipWidth &&
-				static_cast<size_t>(targetRect.Height) == mipHeight)) {
+				static_cast<size_t>(targetRect.Height) == mipHeight
+				);
+
+			if (isFullMip) {
 				std::memcpy(dstMip.data(), srcPtr, copyBytes);
 			}
 			else {
-				const size_t dstPitch = mipWidth * texelSize;
-				for (int32_t y = 0; y < targetRect.Height; ++y) {
-					const size_t dstOffset = ((targetRect.Y + y) * dstPitch) + (targetRect.X * texelSize);
-					const size_t srcOffset = y * rowBytes;
+				const size_t dstPitch = GetRowPitch(m_format, mipWidth);
+				const size_t dstRowStart = isCompressed
+					? static_cast<size_t>(targetRect.Y / 4)
+					: static_cast<size_t>(targetRect.Y);
+				const size_t dstXByteOffset = isCompressed
+					? static_cast<size_t>(targetRect.X / 4) * GetBlockSize(m_format)
+					: static_cast<size_t>(targetRect.X) * GetFormatBytesPerPixel(m_format);
+
+				for (size_t row = 0; row < rowCount; ++row) {
+					const size_t dstOffset = ((dstRowStart + row) * dstPitch) + dstXByteOffset;
+					const size_t srcOffset = row * rowBytes;
 					std::memcpy(dstMip.data() + dstOffset, srcPtr + srcOffset, rowBytes);
 				}
 			}

@@ -62,7 +62,7 @@ namespace Xna {
 		Write7BitEncodedInt(static_cast<int32_t>(impl->typeWriters.size()));
 
 		for (auto& typeWriter : impl->typeWriters) {
-			BinaryWriter::Write(typeWriter->GetRuntimeReader(impl->targetPlatform).c_str());
+			BinaryWriter::Write(std::string_view(typeWriter->GetRuntimeReader(impl->targetPlatform)));
 			BinaryWriter::Write(typeWriter->TypeVersion());
 		}
 

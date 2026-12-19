@@ -1,8 +1,6 @@
-#ifndef XNA_GRAPHICS_SPRITEFONTCONTENT_HPP
-#define XNA_GRAPHICS_SPRITEFONTCONTENT_HPP
+#pragma once
 
-#include "Texture2DContent.hpp"
-#include <Xna/Framework/Framework.hpp>
+#include "TextureContent.hpp"
 #include <Xna/Framework/Framework.hpp>
 #include <cstdint>
 #include <vector>
@@ -20,5 +18,3 @@ namespace Xna {
 		std::optional<uint32_t> DefaultCharacter;
 	};
 }
-
-#endif

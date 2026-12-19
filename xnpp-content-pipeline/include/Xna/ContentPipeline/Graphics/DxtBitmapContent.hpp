@@ -1,5 +1,4 @@
-#ifndef XNA_GRAPHICS_DXTBITMAPCONTENT_HPP
-#define XNA_GRAPHICS_DXTBITMAPCONTENT_HPP
+#pragma once
 
 #include "BitmapContent.hpp"
 #include <Xna/Framework/Graphics/Graphics.hpp>
@@ -7,35 +6,41 @@
 #include <cstdint>
 #include <exception>
 #include <cstddef>
+#include <span>
 
-
-namespace Xna{
+//---------------------------------------------------//
+//DX BITMAP CONTENT
+//---------------------------------------------------//
+namespace Xna {
 	struct DxtBitmapContent : public BitmapContent {
-		using Base = BitmapContent;
+		using base = BitmapContent;
+
+		DxtBitmapContent(size_t blockSize) 
+			: blockSize(blockSize) {}
+
+		DxtBitmapContent(size_t blockSize, size_t width, size_t height) 
+			: blockSize(blockSize), base(width, height) 
+		{
+			auto pxSize = PixelDataSize(blockSize, width, height);
+			pixelData.resize(pxSize);
+		}
+
 		~DxtBitmapContent() override = default;
 
 		constexpr bool operator==(const DxtBitmapContent& other) const noexcept = default;
 
-		inline void SetPixelData(const uint8_t* sourceData, size_t length) override {
-			if (sourceData == nullptr)
+		void SetPixelData(std::span<const uint8_t> sourceData) override {
+			if (sourceData.empty())
 				throw std::invalid_argument("sourceData");
-			if (length != pixelData.size())
-				throw std::invalid_argument("length");
+			if (sourceData.size() != pixelData.size())
+				throw std::invalid_argument("sourceData");
 
-			pixelData.assign(sourceData, sourceData + length);
-		}		
-
-		inline std::vector<uint8_t> GetPixelData() const override {
-			return pixelData;
+			std::copy(sourceData.begin(), sourceData.end(), pixelData.begin());
 		}
 
-	protected:
-		inline DxtBitmapContent(size_t blockSize) 
-			: blockSize(blockSize){}
-		inline DxtBitmapContent(size_t blockSize, size_t width, size_t height)
-			: blockSize(blockSize), Base(width, height){
-			pixelData.resize(PixelDataSize(blockSize, width, height));
-		}	
+		std::span<const uint8_t> GetPixelData() const override {
+			return pixelData;
+		}
 
 	private:
 		static constexpr size_t PixelDataSize(size_t blockSize, size_t width, size_t height) {
@@ -45,22 +50,27 @@ namespace Xna{
 		}
 
 		std::vector<uint8_t> pixelData;
-		size_t blockSize{0};
+		size_t blockSize{ 0 };
 	};
 
+}
+
+//---------------------------------------------------//
+//DXT3 BITMAP CONTENT
+//---------------------------------------------------//
+namespace Xna {
 	struct Dxt3BitmapContent : public DxtBitmapContent {
 		using base = DxtBitmapContent;
+
+		Dxt3BitmapContent() : base(BlockSize) {}
+
+		Dxt3BitmapContent(size_t width, size_t height) : base(BlockSize, width, height) {}
+
 		~Dxt3BitmapContent() override = default;
 
-		constexpr bool operator==(const Dxt3BitmapContent& other) const noexcept = default;
+		constexpr bool operator==(const Dxt3BitmapContent& other) const noexcept = default;		
 
-		inline Dxt3BitmapContent() 
-			: base(BlockSize){}
-
-		inline Dxt3BitmapContent(size_t width, size_t height) 
-			: base(BlockSize, width, height){}
-		
-		inline bool TryGetFormat(SurfaceFormat& format) override {
+		bool TryGetFormat(SurfaceFormat& format) override {
 			format = GpuFormat;
 			return true;
 		}
@@ -70,5 +80,3 @@ namespace Xna{
 		static constexpr SurfaceFormat GpuFormat = SurfaceFormat::Dxt3;
 	};
 }
-
-#endif
