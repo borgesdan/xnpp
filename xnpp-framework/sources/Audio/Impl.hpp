@@ -11,6 +11,7 @@ namespace Xna {
 		std::vector<std::unique_ptr<SoundEffectInstance>> instancePool;
 		// Limite de sons simultâneos do mesmo efeito
 		size_t maxPoolSize{ 16 };
+		SoundEffect* owner{nullptr};
 
 		virtual ~Impl() = default;
 
@@ -24,42 +25,7 @@ namespace Xna {
 
 		void SetMaxPoolSize(size_t value) {
 			maxPoolSize = value;
-		}
-
-		std::unique_ptr<SoundEffectInstance> CreateInstance() {
-			return std::make_unique<SoundEffectInstance>();
-		}
-
-		virtual bool Play(float volume, float pitch, float pan) {
-			SoundEffectInstance* availableInstance = nullptr;
-
-			// 1. Procura uma instância livre (Stopped) no pool
-			for (auto& instance : instancePool) {
-				if (instance->State() == SoundState::Stopped) {
-					availableInstance = instance.get();
-					break;
-				}
-			}
-
-			// 2. Se não encontrou nenhuma livre, cria uma nova se houver espaço no pool
-			if (!availableInstance) {
-				if (instancePool.size() >= maxPoolSize) {
-					return false; // Limite atingido, ignora o som (comportamento padrão do XNA)
-				}
-
-				auto newInstance = CreateInstance();
-				availableInstance = newInstance.get();
-				instancePool.push_back(std::move(newInstance));
-			}
-
-			// 3. Configura os parâmetros e dispara o áudio
-			availableInstance->Volume(volume);
-			availableInstance->Pitch(pitch);
-			availableInstance->Pan(pan);
-			availableInstance->Play();
-
-			return true;
-		}
+		}			
 
 		virtual void StopAllPooled() {
 			for (auto& instance : instancePool) {

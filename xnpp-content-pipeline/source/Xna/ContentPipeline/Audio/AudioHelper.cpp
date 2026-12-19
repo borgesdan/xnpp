@@ -8,10 +8,8 @@
 #include <Xna/Framework/Audio/Audio.hpp>
 #include <Xna/CSharp/IO.hpp>
 
-// Defina MINIAUDIO_IMPLEMENTATION em apenas UM arquivo .cpp do projeto.
-// Caso já esteja definido em outro arquivo, remova a linha abaixo.
-#define MINIAUDIO_IMPLEMENTATION
-#include "miniaudio.h"
+#include <miniaudio.h>
+#include <miniaudio_libvorbis.h>
 
 namespace Xna {
 #pragma pack(push, 1)
@@ -119,6 +117,13 @@ namespace Xna {
 
 		// Mantém o formato, canais e sample rate originais do arquivo
 		ma_decoder_config config = ma_decoder_config_init_default();
+
+		static ma_decoding_backend_vtable* pCustomBackendVTables[] = {
+			ma_decoding_backend_libvorbis
+		};
+		config.pCustomBackendUserData = nullptr;
+		config.ppCustomBackendVTables = pCustomBackendVTables;
+		config.customBackendCount = sizeof(pCustomBackendVTables) / sizeof(pCustomBackendVTables[0]);
 
 #ifdef _WIN32
 		ma_result result = ma_decoder_init_file_w(filename.wstring().c_str(), &config, &impl->decoder);

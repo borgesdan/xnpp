@@ -8,11 +8,13 @@ namespace Xna {
             throw std::runtime_error("Currently, song processor only supports WAV.");
         }
 
-        return SoundEffectContent(
+        auto content = SoundEffectContent(
             input.Format->NativeWaveFormat(),
             input.Data,
             input.LoopStart,
             input.LoopLength,
             static_cast<int32_t>(input.Duration.TotalMilliseconds()));
+
+        return content;
     }
 }

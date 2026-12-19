@@ -85,12 +85,11 @@ namespace Xna {
 	}
 
 	AudioFormat::AudioFormat(std::vector<uint8_t> const& buffer) {
-		auto _buffer = std::vector<uint8_t>(buffer);
 		//Aqui vamos mover o buffer!
 		//TODO:avaliar código
-		auto stream = std::unique_ptr<Stream>(new MemoryStream(_buffer));
+		auto stream = MemoryStream(buffer);
 
-		auto binaryReader = BinaryReader(std::move(stream));
+		auto binaryReader = BinaryReader(static_cast<Stream*>(&stream));
 		FormatTag = binaryReader.ReadInt16();
 		Channels = binaryReader.ReadInt16();
 		SampleRate = binaryReader.ReadInt32();
@@ -99,9 +98,9 @@ namespace Xna {
 		BitsPerSample = binaryReader.ReadInt16();
 		binaryReader.Close();
 
-		_buffer = dynamic_cast<MemoryStream*>(stream.get())->CloseAndMove(); //Retorna o buffer
+		//auto outbuffer = stream.CloseAndMove(); //Retorna o buffer
 
-		RawBuffer = AudioHelper::LocalizeFormat(std::move(_buffer));
+		RawBuffer = buffer;
 	}
 }
 
@@ -163,6 +162,7 @@ namespace Xna {
 
 	SoundEffect::SoundEffect(Stream* stream) {
 		m_impl = std::make_shared<MaSoundEffectImpl>();
+		m_impl->owner = this;
 
 		const auto wavFile = WavFile(stream);
 		Create(wavFile.Format()->RawBuffer, *wavFile.Data(), 0, wavFile.Data()->size(), wavFile.LoopStart(), wavFile.LoopLength(), wavFile.Duration());
@@ -170,26 +170,29 @@ namespace Xna {
 
 	SoundEffect::SoundEffect(std::vector<uint8_t>buffer, int32_t sampleRate, AudioChannels channels) {
 		m_impl = std::make_shared<MaSoundEffectImpl>();
+		m_impl->owner = this;
 
 		FromBuffer(buffer, 0, buffer.size(), sampleRate, channels, 0, 0);
 	}
 
 	SoundEffect::SoundEffect(
 		std::vector<uint8_t> buffer,
-		int32_t offset,	int32_t count,
-		int32_t sampleRate,	AudioChannels channels,
-		int32_t loopStart, int32_t loopLength) 
+		int32_t offset, int32_t count,
+		int32_t sampleRate, AudioChannels channels,
+		int32_t loopStart, int32_t loopLength)
 	{
 		m_impl = std::make_shared<MaSoundEffectImpl>();
+		m_impl->owner = this;
 		FromBuffer(buffer, offset, count, sampleRate, channels, loopStart, loopLength);
 	}
 
 	SoundEffect::SoundEffect(
 		std::vector<uint8_t> format,
 		std::vector<uint8_t> data,
-		int32_t loopStart, int32_t loopLength, TimeSpan duration) 
+		int32_t loopStart, int32_t loopLength, TimeSpan duration)
 	{
 		m_impl = std::make_shared<MaSoundEffectImpl>();
+		m_impl->owner = this;
 
 		m_impl->loopInfo.Start = loopStart;
 		m_impl->loopInfo.Length = loopLength;
@@ -254,14 +257,41 @@ namespace Xna {
 	}
 
 	bool SoundEffect::Play(float volume, float pitch, float pan) {
-		return m_impl->Play(volume, pitch, pan);
+		//return m_impl->Play(volume, pitch, pan);
+		SoundEffectInstance* availableInstance = nullptr;
+
+		// 1. Procura uma instância livre (Stopped) no pool
+		for (auto& instance : m_impl->instancePool) {
+			if (instance->State() == SoundState::Stopped) {
+				availableInstance = instance.get();
+				break;
+			}
+		}
+
+		// 2. Se não encontrou nenhuma livre, cria uma nova se houver espaço no pool
+		if (!availableInstance) {
+			if (m_impl->instancePool.size() >= m_impl->maxPoolSize) {
+				return false; // Limite atingido, ignora o som (comportamento padrão do XNA)
+			}
+
+			auto newInstance = CreateInstance();
+			availableInstance = newInstance.get();
+			m_impl->instancePool.push_back(std::move(newInstance));
+		}
+
+		// 3. Configura os parâmetros e dispara o áudio
+		availableInstance->Volume(volume);
+		availableInstance->Pitch(pitch);
+		availableInstance->Pan(pan);
+		availableInstance->Play();
+
+		return true;
 	}
 
 	std::unique_ptr<SoundEffectInstance> SoundEffect::CreateInstance() {
-		auto ins = m_impl->CreateInstance();
-		ins->SoundEffect(this);
-
-		return ins;
+		auto instance = std::make_unique<SoundEffectInstance>(this);
+		instance->AllocateVoice();
+		return instance;
 	}
 
 	void SoundEffect::StopAllPooled() {
@@ -310,7 +340,7 @@ namespace Xna {
 		size_t count,
 		size_t loopStart,
 		size_t loopLength,
-		TimeSpan duration) 
+		TimeSpan duration)
 	{
 		m_impl->Create(std::move(format), std::move(data), offset, count, loopStart, loopLength, duration);
 	}
@@ -328,55 +358,55 @@ namespace Xna {
 	void SoundEffectInstance::AllocateVoice() {
 		m_impl->AllocateVoice();
 	}
-	
+
 	void SoundEffectInstance::Play() {
 		m_impl->Play();
 	}
-	
+
 	void SoundEffectInstance::Stop() {
 		m_impl->Stop();
 	}
-	
+
 	void SoundEffectInstance::Pause() {
 		m_impl->Pause();
 	}
-	
+
 	void SoundEffectInstance::Resume() {
 		m_impl->Resume();
 	}
-	
+
 	void SoundEffectInstance::Volume(float value) {
 		m_impl->Volume(value);
 	}
-	
+
 	void SoundEffectInstance::Pitch(float value) {
 		m_impl->Pitch(value);
 	}
-	
+
 	void SoundEffectInstance::Pan(float value) {
 		m_impl->Pan(value);
 	}
-	
+
 	void SoundEffectInstance::IsLooped(bool value) {
 		m_impl->IsLooped(value);
 	}
-	
+
 	SoundState SoundEffectInstance::State() const {
 		return m_impl->State();
 	}
-	
+
 	float SoundEffectInstance::Volume() const {
 		return m_impl->m_volume;
 	}
-	
+
 	float SoundEffectInstance::Pan() const {
 		return m_impl->m_pan;
 	}
-	
+
 	float SoundEffectInstance::Pitch() const {
 		return m_impl->m_pitch;
 	}
-	
+
 	bool SoundEffectInstance::IsLooped() const {
 		return m_impl->m_looped;
 	}

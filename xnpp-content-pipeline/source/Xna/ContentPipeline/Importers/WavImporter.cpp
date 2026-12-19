@@ -137,6 +137,11 @@ namespace Xna {
         //Ler metadados de loop(se existirem)
         WavLoopInfo loopInfo = ReadWavLoopInfo(filename);
 
+        if (loopInfo.loopLength == 0 && framesRead > 0) {
+            loopInfo.loopStart = 0;
+            loopInfo.loopLength = static_cast<int32_t>(framesRead);
+        }
+
         AudioContent audioContent;
         audioContent.Format = InternalAudioFormat(wf);
         audioContent.Duration = TimeSpan::FromSeconds(durationSeconds);

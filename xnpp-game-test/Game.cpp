@@ -29,6 +29,8 @@ public:
 		auto& device = *GraphicsDevice();
 
 		spriteFont = Content()->Load<SpriteFont>("Hud");
+		song = Content()->Load<Song>("Music");
+		soundEffect = Content()->Load<SoundEffect>("GemCollected");
 
 		spriteBatch = Xna::SpriteBatch(device);
 		blocks = Content()->Load<Texture2D>("blocks");
@@ -61,6 +63,8 @@ public:
 
 		CreateColoredCubeBuffers(device);
 
+		MediaPlayer::Play(song);
+
 		base::LoadContent();
 	}
 
@@ -69,7 +73,8 @@ public:
 		curState = Keyboard::GetState();
 
 		if (curState.IsKeyDown(Keys::Space) && oldState.IsKeyUp(Keys::Space)) {
-			Exit();
+			//Exit();
+ 			soundEffect.Play();
 		}
 
 		// Alterna recursos em tempo real para comparação visual
@@ -203,6 +208,8 @@ private:
 	float totalTime{ 0.0f };
 
 	SpriteFont spriteFont{};
+	Song song{};
+	SoundEffect soundEffect{};
 };
 
 int main()

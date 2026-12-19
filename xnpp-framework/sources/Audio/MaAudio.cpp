@@ -76,15 +76,7 @@ namespace Xna {
 	SoundState MaSoundEffectInstanceImpl::State() const {
 		auto isPlaying = ma_sound_is_playing(&sound);
 
-		if (isPlaying)
-			return SoundState::Playing;
-
-		auto time = ma_sound_get_time_in_pcm_frames(&sound);
-
-		if (time == 0)
-			return SoundState::Stopped;
-
-		return SoundState::Paused;
+		return isPlaying ? SoundState::Playing : SoundState::Stopped;
 	}
 
 	void MaSoundEffectInstanceImpl::AllocateVoice() {
@@ -103,7 +95,8 @@ namespace Xna {
 			nullptr
 		);
 
-		ma_audio_buffer_init(&bufferConfig, &buffer);
+		auto result = ma_audio_buffer_init(&bufferConfig, &buffer);
+		XNPP_CORE_ASSERT(result == MA_SUCCESS, "MA_FAIL");
 
 		ma_sound_config config = ma_sound_config_init();
 		config.pDataSource = &buffer;
@@ -111,13 +104,15 @@ namespace Xna {
 		auto audioEngine = MaAudioEngine::GetInstance();
 		auto& native = audioEngine->GetNative();
 
-		ma_sound_init_ex(&native, &config, &sound);
+		result = ma_sound_init_ex(&native, &config, &sound);
+		XNPP_CORE_ASSERT(result == MA_SUCCESS, "MA_FAIL");
 
-		ma_data_source_set_loop_point_in_pcm_frames(
+		result = ma_data_source_set_loop_point_in_pcm_frames(
 			&buffer,
 			se->loopStartFrames,
 			se->loopEndFrames
 		);
+		XNPP_CORE_ASSERT(result == MA_SUCCESS, "MA_FAIL");
 
 		isLoaded = true;
 	}
@@ -175,7 +170,10 @@ namespace Xna {
 
 		ma_result StreamReadCallback(ma_decoder* pDecoder, void* pBufferOut, size_t bytesToRead, size_t* pBytesRead) {
 			auto* stream = static_cast<Stream*>(pDecoder->pUserData);
-			if (!stream) return MA_ERROR;
+			if (!stream) {
+				XNPP_CORE_ASSERT(false, "MA_ERROR");
+				return MA_ERROR;
+			}
 
 			const int64_t remaining = stream->Length() - stream->Position();
 			if (remaining <= 0) {
@@ -195,7 +193,10 @@ namespace Xna {
 
 		ma_result StreamSeekCallback(ma_decoder* pDecoder, ma_int64 byteOffset, ma_seek_origin origin) {
 			auto* stream = static_cast<Stream*>(pDecoder->pUserData);
-			if (!stream) return MA_ERROR;
+			if (!stream) {
+				XNPP_CORE_ASSERT(false, "MA_ERROR");
+				return MA_ERROR;
+			}
 
 			SeekOrigin xnaOrigin = SeekOrigin::Begin;
 			if (origin == ma_seek_origin_current) xnaOrigin = SeekOrigin::Current;
@@ -213,7 +214,7 @@ namespace Xna {
 
 		ma_decoder decoder{};
 		// ma_format_unknown preserva o formato nativo; use ma_format_s16 se quiser forçar 16-bit PCM.
-		ma_decoder_config config = ma_decoder_config_init(ma_format_unknown, 0, 0);
+		ma_decoder_config config = ma_decoder_config_init(ma_format_s16, 0, 0);
 
 		ma_result result = ma_decoder_init(
 			StreamReadCallback,

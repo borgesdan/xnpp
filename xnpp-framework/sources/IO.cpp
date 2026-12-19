@@ -18,8 +18,8 @@ namespace Xna {
 		int32_t totalRead = 0;
 		while (totalRead < minimumBytes)
 		{
-			const auto read = Read(buffer);
-			XNPP_CORE_ASSERT(read == 0, "Unable to read beyond the end of the stream.");
+			const auto read = Read(buffer, 0, minimumBytes);
+			XNPP_CORE_ASSERT(read > 0, "Unable to read beyond the end of the stream.");
 
 			totalRead += read;
 		}
@@ -524,7 +524,7 @@ namespace Xna {
 		if (count <= 0) return {};
 
 		auto result = std::vector<uint8_t>(count);
-		const auto numRead = GetStream()->ReadAtLeast(std::span{ result }.subspan(0, count), false);
+		const auto numRead = GetStream()->ReadAtLeast(std::span{ result }, count);
 
 		if (numRead != result.size()) {
 			result.resize(numRead);

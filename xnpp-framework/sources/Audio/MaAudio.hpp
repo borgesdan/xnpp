@@ -61,7 +61,8 @@ namespace Xna {
 		void AllocateVoice() override;
 		
 		void Play() override {
-			ma_sound_start(&sound);
+			auto result = ma_sound_start(&sound);
+			XNPP_CORE_ASSERT(result == MA_SUCCESS, "MA_ERROR");
 		}
 		
 		void Stop() override {

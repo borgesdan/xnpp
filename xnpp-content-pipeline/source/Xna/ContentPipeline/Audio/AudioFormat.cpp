@@ -26,7 +26,9 @@ namespace Xna {
 		sampleRate = wf.SampleRate;
 		avgBytesPerSec = wf.AvgBytesPerSec;
 		blockAlign = wf.BlockAlign;
-		bitsPerSample = wf.BitsPerSample;
+		bitsPerSample = wf.BitsPerSample;	
+		const auto* bytes = reinterpret_cast<const uint8_t*>(&wf);
+		rawFormatBuffer = std::vector<uint8_t>(bytes, bytes + sizeof(Xna::WaveFormatEx));
 	}
 
 	void InternalAudioFormat::Convert(AudioFormat const& af) {
