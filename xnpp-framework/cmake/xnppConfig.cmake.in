@@ -2,6 +2,10 @@
 
 include(CMakeFindDependencyMacro)
 
+# Salva o caminho da pasta engine antes que outros find_package()
+# sobrescrevam PACKAGE_PREFIX_DIR.
+set(XNPP_ENGINE_DIR "${PACKAGE_PREFIX_DIR}/share/xnpp/engine")
+
 # Resolve Ogg no diretório principal do vcpkg,
 # evitando a configuração incompleta de Debug.
 set(Ogg_DIR "${PACKAGE_PREFIX_DIR}/share/ogg")
@@ -15,7 +19,34 @@ include("${CMAKE_CURRENT_LIST_DIR}/xnppTargets.cmake")
 
 check_required_components(xnpp)
 
+# Função para copiar pasta engine/shaders
+function(xnpp_copy_engine_files TARGET_NAME)
+    # Permite passar um subdiretório de destino opcional como 2º argumento (ex: "assets/engine")
+    if(ARGC GREATER 1)
+        set(DEST_SUBDIR "${ARGV1}")
+    else()
+        set(DEST_SUBDIR "engine")
+    endif()
+
+    if(NOT EXISTS "${XNPP_ENGINE_DIR}")
+        message(FATAL_ERROR "XNPP: Engine folder not found at '${XNPP_ENGINE_DIR}'. Make sure 'files/engine' was installed with the xnpp package.")
+    endif()
+
+    add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${TARGET_NAME}>/${DEST_SUBDIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${XNPP_ENGINE_DIR}"
+            "$<TARGET_FILE_DIR:${TARGET_NAME}>/${DEST_SUBDIR}"
+        COMMENT "XNPP: Copying engine files (shaders) to ${TARGET_NAME} output directory..."
+        VERBATIM
+    )
+endfunction()
+
+# Função para build do content pipeline
 function(xnpp_build_content TARGET_NAME)
+    # 0. Garante a cópia dos arquivos da engine mesmo sem pasta Content
+    xnpp_copy_engine_files(${TARGET_NAME})
+
     # 1. Path resolution
     if(ARGC GREATER 1)
         set(PIPELINE_CONFIG_FILE "${ARGV1}")
