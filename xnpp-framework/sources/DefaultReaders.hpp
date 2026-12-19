@@ -225,99 +225,30 @@ namespace Xna {
 		Vector4 Read(ContentReader& input, Vector4& existingInstance) override {
 			return input.ReadVector4();
 		}
-	};
-
-	template <typename T>
-	struct ArrayReader : public ContentTypeReaderT<std::vector<T>> {
-	protected:
-		void Initialize(ContentTypeReaderManager& manager) override {
-			elementReader = manager.GetTypeReader(Typeof<T>());
-		}
-
-		std::vector<T> Read(ContentReader& input, std::vector<T>& existingInstance) override {
-			const auto length = input.ReadInt32();
-			std::vector<T> objArray(static_cast<size_t>(length));
-
-			for (size_t index = 0; index < length; ++index)
-				objArray[index] = input.ReadObject<T>(*elementReader);
-
-			return objArray;
-		}
-
-	private:
-		ContentTypeReader* elementReader;
-	};
-
-	template <typename Key, typename Value>
-	struct DictionaryReader : public ContentTypeReaderT<std::unordered_map<Key, Value>> {
-	protected:
-		void Initialize(ContentTypeReaderManager& manager) override {
-			keyReader = manager.GetTypeReader(Typeof<Key>());
-			valueReader = manager.GetTypeReader(Typeof<Value>());
-		}
-
-		inline std::unordered_map<Key, Value> Read(ContentReader& input, std::unordered_map<Key, Value>& existingInstance) override {
-			auto capacity = input.ReadInt32();
-			auto& dictionary = existingInstance;
-
-			while (capacity-- > 0)
-			{
-				const auto key = input.ReadObject<Key>(*keyReader);
-				const auto obj = input.ReadObject<Value>(*valueReader);
-				dictionary.emplace(key, obj);
-			}
-			return dictionary;
-		}
-
-	private:
-		ContentTypeReader* keyReader;
-		ContentTypeReader* valueReader;
-	};
-
-	template <typename T>
-	struct ListReader : public ContentTypeReaderT<std::vector<T>> {
-	protected:
-		void Initialize(ContentTypeReaderManager& manager) override {
-			elementReader = manager.GetTypeReader(Typeof<T>());
-		}
-
-		std::vector<T> Read(ContentReader& input, std::vector<T>& existingInstance) override {
-			auto num = input.ReadInt32();
-			auto& objList = existingInstance;
-
-			while (num-- > 0)
-				objList.push_back(input.ReadObject<T>(*elementReader));
-
-			return objList;
-		}
-
-	private:
-		ContentTypeReader* elementReader;
-
-	public:
-		bool CanDeserializeIntoExistingObject() const override { return true; }
-	};
-
-	template <typename T>
-	struct NullableReader : public ContentTypeReaderT<std::optional<T>> {
-	protected:
-		void Initialize(ContentTypeReaderManager& manager) override {
-			underlyingTypeReader = manager.GetTypeReader(Typeof<T>());
-		}
-
-		std::optional<T> Read(ContentReader& input, std::optional<T>& existingInstance) override {
-			if (!input.ReadBoolean())
-				return std::nullopt;
-
-			return input.ReadRawObject<T>(*underlyingTypeReader);
-		}
-
-	private:
-		ContentTypeReader* underlyingTypeReader;
 	};	
 
 	class ModelReader final : public ContentTypeReaderT<Model> {
 	protected:
 		Model Read(ContentReader& input, Model& /*existingInstance*/) override;
+	};
+
+	class VertexDeclarationReader final : public ContentTypeReaderT<VertexDeclaration> {
+	protected:
+		VertexDeclaration Read(ContentReader& input, VertexDeclaration& /*existingInstance*/) override;
+	};
+
+	class VertexBufferReader final : public ContentTypeReaderT<VertexBuffer> {
+	protected:
+		VertexBuffer Read(ContentReader& input, VertexBuffer& /*existingInstance*/) override;
+	};
+
+	class IndexBufferReader final : public ContentTypeReaderT<IndexBuffer> {
+	protected:
+		IndexBuffer Read(ContentReader& input, IndexBuffer& /*existingInstance*/) override;
+	};
+
+	class BasicEffectReader final : public ContentTypeReaderT<Effect> {
+	protected:
+		Effect Read(ContentReader& input, Effect& /*existingInstance*/) override;
 	};
 }

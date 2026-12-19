@@ -84,6 +84,11 @@ namespace Xna {
 		activator.Add(SoundEffectReader(), "SoundEffectReader");
 		activator.Add(SongReader(), "SongReader");
 		activator.Add(SpriteFontReader(), "SpriteFontReader");
+		activator.Add(ModelReader(), "ModelReader");
+		activator.Add(VertexDeclarationReader(), "VertexDeclarationReader");
+		activator.Add(VertexBufferReader(), "VertexBufferReader");
+		activator.Add(IndexBufferReader(), "IndexBufferReader");
+		activator.Add(BasicEffectReader(), "BasicEffectReader");
 		activator.Add(ListReader<bool>(), "ListReader<bool>");
 		activator.Add(ListReader<char>(), "ListReader<char>");
 		activator.Add(ListReader<float>(), "ListReader<float>");

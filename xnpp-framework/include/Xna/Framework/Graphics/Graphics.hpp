@@ -2649,6 +2649,8 @@ namespace Xna {
 		float m_fogStart{ 0.0f };
 		float m_fogEnd{ 1.0f };
 		Vector3 m_fogColor{ Vector3::Zero() };
+
+		friend class BasicEffectReader;
 	};
 }
 

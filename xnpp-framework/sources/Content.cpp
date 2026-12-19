@@ -652,4 +652,103 @@ namespace Xna {
 
 		return Model(std::move(modelImpl));
 	}
+
+	VertexDeclaration VertexDeclarationReader::Read(ContentReader& input, VertexDeclaration& /*existingInstance*/) {
+		const uint32_t vertexStride = input.ReadUInt32();
+		const uint32_t elementCount = input.ReadUInt32();
+
+		std::vector<VertexElement> elements;
+		elements.reserve(elementCount);
+
+		for (uint32_t i = 0; i < elementCount; ++i) {
+			const int32_t offset = input.ReadInt32();
+			const auto format = static_cast<VertexElementFormat>(input.ReadInt32());
+			const auto usage = static_cast<VertexElementUsage>(input.ReadInt32());
+			const int32_t usageIndex = input.ReadInt32();
+
+			elements.emplace_back(offset, format, usage, usageIndex);
+		}
+
+		// Se o seu construtor calcular o stride automaticamente, use VertexDeclaration(std::move(elements))
+		return VertexDeclaration(vertexStride, std::move(elements));
+	}
+
+	VertexBuffer VertexBufferReader::Read(ContentReader& input, VertexBuffer& /*existingInstance*/) {
+		auto device = GetGraphicsDeviceFromService(input);
+
+		const auto declaration = input.ReadRawObject<VertexDeclaration>();
+		const uint32_t vertexCount = input.ReadUInt32();
+		const size_t stride = declaration.VertexStride();
+		const size_t byteSize = static_cast<size_t>(vertexCount) * stride;
+
+		const auto& bytes = input.ReadByteBuffer(byteSize);
+
+		VertexBuffer vb(*device, declaration, vertexCount, BufferUsage::WriteOnly);
+
+		// Importante: BgfxVertexBufferImpl::SetData calcula byteLength = elementCount * vertexStride,
+		// portanto passamos vertexCount (e não byteSize) como elementCount.
+		vb.SetData<uint8_t>(0, std::span<const uint8_t>(bytes.data(), byteSize), 0, vertexCount, stride);
+
+		return vb;
+	}
+
+	IndexBuffer IndexBufferReader::Read(ContentReader& input, IndexBuffer& /*existingInstance*/) {
+		auto device = GetGraphicsDeviceFromService(input);
+
+		const bool is16Bit = input.ReadBoolean();
+		const uint32_t dataSize = input.ReadUInt32();
+
+		const IndexElementSize elementSize = is16Bit
+			? IndexElementSize::SixteenBits
+			: IndexElementSize::ThirtyTwoBits;
+
+		const size_t bytesPerIndex = is16Bit ? sizeof(uint16_t) : sizeof(uint32_t);
+		const size_t indexCount = static_cast<size_t>(dataSize) / bytesPerIndex;
+
+		const auto& bytes = input.ReadByteBuffer(dataSize);
+
+		IndexBuffer ib(*device, elementSize, indexCount, BufferUsage::WriteOnly);
+
+		// Como T = uint8_t (sizeof(T) == 1), elementCount = dataSize copia exatamente dataSize bytes.
+		ib.SetData<uint8_t>(0, std::span<const uint8_t>(bytes.data(), dataSize), 0, dataSize);
+
+		return ib;
+	}
+
+	Effect BasicEffectReader::Read(ContentReader& input, Effect& /*existingInstance*/) {
+		auto device = GetGraphicsDeviceFromService(input);
+
+		// Ordem oficial de serialização do BasicEffectReader no XNA 4.0:
+		Texture2D texture = input.ReadExternalReference<Texture2D>();
+		const Vector3 diffuseColor = input.ReadVector3();
+		const Vector3 emissiveColor = input.ReadVector3();
+		const Vector3 specularColor = input.ReadVector3();
+		const float specularPower = input.ReadSingle();
+		const float alpha = input.ReadSingle();
+		const bool vertexColorEnabled = input.ReadBoolean();
+
+		auto effectHolder = std::make_shared<BasicEffect>(*device);
+
+		if (!texture.IsDisposed()) {
+			effectHolder->TextureEnabled(true);
+			effectHolder->Texture(texture);
+		}
+
+		effectHolder->DiffuseColor(diffuseColor);
+		effectHolder->EmissiveColor(emissiveColor);
+		effectHolder->SpecularColor(specularColor);
+		effectHolder->SpecularPower(specularPower);
+		effectHolder->Alpha(alpha);
+		effectHolder->VertexColorEnabled(vertexColorEnabled);
+
+		// Mantém o objeto BasicEffect vivo enquanto o EffectImpl existir,
+		// garantindo que OnApply() continue válido quando armazenado como Effect.
+		if (auto impl = effectHolder->GetImpl()) {
+			impl->m_onApply = [effectHolder]() {
+				effectHolder->OnApply();
+				};
+		}
+
+		return *effectHolder;
+	}
 }

@@ -23,7 +23,7 @@
 namespace Xna {
 	class ContentReader;
 	class ContentTypeReader;
-	class ContentTypeReaderManager;	
+	class ContentTypeReaderManager;
 
 	// Define se o asset deve ser retornado como std::shared_ptr<T> e armazenado em cache.
 	// Por padrão, classes abstratas (ex: SoundEffect) viram std::shared_ptr<T>.
@@ -47,11 +47,12 @@ namespace Xna {
 		else if constexpr (std::is_constructible_v<T, std::nullptr_t>)
 			return T(nullptr);
 	}
+}
 
-	//////////////////////////////////////////////////////////////////
-	// CONTENT MANAGER                                              //
-	//////////////////////////////////////////////////////////////////
-
+//////////////////////////////////////////////////////////////////
+// CONTENT MANAGER                                              //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
 	class XNPP_API ContentManager {
 	public:
 		ContentManager() = default;
@@ -189,7 +190,7 @@ namespace Xna {
 			return std::bit_cast<double>(int64);
 		}
 
-		const std::vector<uint8_t>& ReadByteBuffer(size_t size);		
+		const std::vector<uint8_t>& ReadByteBuffer(size_t size);
 
 		[[nodiscard]] static ContentReader Create(Xna::ContentManager* contentManager, std::unique_ptr<Stream> input, std::filesystem::path const& assetName);
 
@@ -251,14 +252,16 @@ namespace Xna {
 		std::vector<std::any> sharedResources;
 	};
 
-	//////////////////////////////////////////////////////////////////
-	// CONTENT TYPE READER                                          //
-	//////////////////////////////////////////////////////////////////
+}
+//////////////////////////////////////////////////////////////////
+// CONTENT TYPE READER                                          //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
 
 	class ContentTypeReader {
 	public:
 		virtual ~ContentTypeReader() = default;
-		
+
 		const Type& TargetType() const noexcept { return targetType; }
 
 		virtual int32_t TypeVersion() const { return 0; }
@@ -316,11 +319,12 @@ namespace Xna {
 		friend class ContentReader;
 		friend class ContentTypeReaderManager;
 	};
+}
 
-	//////////////////////////////////////////////////////////////////
-	// CONTENT TYPE READER MANAGER                                  //
-	//////////////////////////////////////////////////////////////////
-
+//////////////////////////////////////////////////////////////////
+// CONTENT TYPE READER MANAGER                                  //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
 	struct CacheData {
 		Type targetType;
 		Type readerType;
@@ -368,11 +372,12 @@ namespace Xna {
 		std::vector<CacheData> typeReadersCache;
 		ContentReader* _contentReader{ nullptr };
 	};
+}
 
-	//////////////////////////////////////////////////////////////////
-	// TEMPLATE IMPLEMENTATIONS                                     //
-	//////////////////////////////////////////////////////////////////
-
+//////////////////////////////////////////////////////////////////
+// TEMPLATE IMPLEMENTATIONS                                     //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
 	template <typename T>
 	T ContentManager::ReadAsset(std::filesystem::path const& assetName) {
 		auto input = OpenStream(assetName);
@@ -438,4 +443,98 @@ namespace Xna {
 		auto* typeReader = readerManager->GetTypeReader(Typeof<T>());
 		return InvokeReader<AssetReturn_t<T>>(*typeReader, &existingInstance);
 	}
+}
+
+//////////////////////////////////////////////////////////////////
+// TEMPLATE READERS			                                     //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	template <typename T>
+	struct ArrayReader : public ContentTypeReaderT<std::vector<T>> {
+	protected:
+		void Initialize(ContentTypeReaderManager& manager) override {
+			elementReader = manager.GetTypeReader(Typeof<T>());
+		}
+
+		std::vector<T> Read(ContentReader& input, std::vector<T>& existingInstance) override {
+			const auto length = input.ReadInt32();
+			std::vector<T> objArray(static_cast<size_t>(length));
+
+			for (size_t index = 0; index < length; ++index)
+				objArray[index] = input.ReadObject<T>(*elementReader);
+
+			return objArray;
+		}
+
+	private:
+		ContentTypeReader* elementReader;
+	};
+
+	template <typename Key, typename Value>
+	struct DictionaryReader : public ContentTypeReaderT<std::unordered_map<Key, Value>> {
+	protected:
+		void Initialize(ContentTypeReaderManager& manager) override {
+			keyReader = manager.GetTypeReader(Typeof<Key>());
+			valueReader = manager.GetTypeReader(Typeof<Value>());
+		}
+
+		inline std::unordered_map<Key, Value> Read(ContentReader& input, std::unordered_map<Key, Value>& existingInstance) override {
+			auto capacity = input.ReadInt32();
+			auto& dictionary = existingInstance;
+
+			while (capacity-- > 0)
+			{
+				const auto key = input.ReadObject<Key>(*keyReader);
+				const auto obj = input.ReadObject<Value>(*valueReader);
+				dictionary.emplace(key, obj);
+			}
+			return dictionary;
+		}
+
+	private:
+		ContentTypeReader* keyReader;
+		ContentTypeReader* valueReader;
+	};
+
+	template <typename T>
+	struct ListReader : public ContentTypeReaderT<std::vector<T>> {
+	protected:
+		void Initialize(ContentTypeReaderManager& manager) override {
+			elementReader = manager.GetTypeReader(Typeof<T>());
+		}
+
+		std::vector<T> Read(ContentReader& input, std::vector<T>& existingInstance) override {
+			auto num = input.ReadInt32();
+			auto& objList = existingInstance;
+
+			while (num-- > 0)
+				objList.push_back(input.ReadObject<T>(*elementReader));
+
+			return objList;
+		}
+
+	private:
+		ContentTypeReader* elementReader;
+
+	public:
+		bool CanDeserializeIntoExistingObject() const override { return true; }
+	};
+
+	template <typename T>
+	struct NullableReader : public ContentTypeReaderT<std::optional<T>> {
+	protected:
+		void Initialize(ContentTypeReaderManager& manager) override {
+			underlyingTypeReader = manager.GetTypeReader(Typeof<T>());
+		}
+
+		std::optional<T> Read(ContentReader& input, std::optional<T>& existingInstance) override {
+			if (!input.ReadBoolean())
+				return std::nullopt;
+
+			return input.ReadRawObject<T>(*underlyingTypeReader);
+		}
+
+	private:
+		ContentTypeReader* underlyingTypeReader;
+	};
 }
