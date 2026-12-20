@@ -311,6 +311,9 @@ namespace Xna {
 				case SDL_EVENT_QUIT:
 					running = false;
 					break;
+				case SDL_EVENT_WINDOW_DESTROYED:
+					running = false;
+					break;
 
 				case SDL_EVENT_WINDOW_FOCUS_GAINED:
 					break;

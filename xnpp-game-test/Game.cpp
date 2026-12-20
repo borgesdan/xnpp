@@ -72,7 +72,15 @@ public:
 
 		if (curState.IsKeyDown(Keys::Space) && oldState.IsKeyUp(Keys::Space)) {
 			//Exit();
- 			soundEffect.Play();
+			soundEffect.Play();
+		}
+
+		if (curState.IsKeyDown(Keys::Escape) && oldState.IsKeyUp(Keys::Escape)) {
+			Exit();
+		}
+
+		if (curState.IsKeyDown(Keys::D) && oldState.IsKeyUp(Keys::D)) {
+			graphics.ToggleFullScreen();
 		}
 
 		// Alterna recursos em tempo real para comparação visual
