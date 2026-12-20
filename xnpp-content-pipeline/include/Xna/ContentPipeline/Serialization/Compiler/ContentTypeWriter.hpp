@@ -13,7 +13,8 @@
 #include <Xna/Internal/TypeRegistry.hpp>
 
 namespace Xna {
-	struct ContentTypeWriter {
+	class ContentTypeWriter {
+	public:
 		virtual ~ContentTypeWriter() = default;
 
 		virtual std::string GetRuntimeReader(TargetPlatform targetPlatform) = 0;
@@ -80,7 +81,7 @@ namespace Xna {
 				const auto value1 = std::any_cast<T>(value);
 				return value1;
 			}
-			catch (std::exception& ex) {
+			catch (...) {
 				throw std::runtime_error("value");
 			}
 		}

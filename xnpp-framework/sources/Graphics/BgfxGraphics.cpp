@@ -1288,7 +1288,7 @@ namespace Xna {
 		if (m_type == EffectParameterType::Texture2D) {
 			if (!m_texture2D.IsDisposed()) {
 				const uint8_t stage = textureStageCounter++;
-				bgfx::TextureHandle tex{ m_texture2D.GetImpl()->GetNativeHandle() };
+				bgfx::TextureHandle tex{ static_cast<uint16_t>(m_texture2D.GetImpl()->GetNativeHandle()) };
 				bgfx::setTexture(stage, m_uniformHandle, tex);
 			}
 			return;

@@ -35,7 +35,8 @@ namespace Xna {
 	};
 
 	template <typename T>
-	struct ExternalReference : public ExternalReferenceBase {
+	class ExternalReference : public ExternalReferenceBase {
+	public:
 		inline ExternalReference() : ExternalReferenceBase() {}
 		inline ExternalReference(std::filesystem::path const& filename) : ExternalReferenceBase(filename) {}		
 		inline ExternalReference(std::filesystem::path const& filename, ContentIdentity const& relativeToContent) : ExternalReferenceBase(filename, relativeToContent){}		

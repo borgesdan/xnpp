@@ -3764,7 +3764,7 @@ namespace Xna {
 
 		[[nodiscard]] constexpr bool operator==(BoundingFrustum const& other) const noexcept = default;
 
-		[[nodiscard]] constexpr Vector3 operator[](int index) const noexcept {
+		[[nodiscard]] constexpr Vector3 operator[](size_t index) const noexcept {
 			if (index < 0)
 				index = 0;
 			else if (index >= CornerCount)

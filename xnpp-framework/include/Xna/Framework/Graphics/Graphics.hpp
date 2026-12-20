@@ -914,13 +914,13 @@ namespace Xna {
 		//Initializes a new instance of the VertexDeclaration class.
 		constexpr VertexDeclaration(size_t vertexStride, std::vector<VertexElement> elements)
 			: elements(std::move(elements)), vertexStride(vertexStride) {
-			VertexElementValidator::Validate(vertexStride, this->elements);
+			VertexElementValidator::Validate(static_cast<uint32_t>(vertexStride), this->elements);
 		}
 
 		//Initializes a new instance of the VertexDeclaration class.
 		constexpr VertexDeclaration(std::vector<VertexElement> elements)
 			: elements(std::move(elements)), vertexStride(VertexElementValidator::GetVertexStride(this->elements)) {
-			VertexElementValidator::Validate(vertexStride, this->elements);
+			VertexElementValidator::Validate(static_cast<uint32_t>(vertexStride), this->elements);
 		}
 
 		//The number of bytes from one vertex to the next.

@@ -215,13 +215,13 @@ namespace Xna {
 
 		std::optional<AudioFormat> audioFormat;
 
-		audioFormat = AudioFormat::Create(sampleRate, channels, 16);
+		audioFormat = AudioFormat::Create(static_cast<int32_t>(sampleRate), channels, 16);
 
-		XNPP_CORE_ASSERT(!(buffer.empty() || buffer.size() == 0 || !audioFormat->IsAligned(buffer.size())), "");
+		XNPP_CORE_ASSERT(!(buffer.empty() || buffer.size() == 0 || !audioFormat->IsAligned(static_cast<int32_t>(buffer.size()))), "Invalid from buffer");
 
 		if (offset >= 0 && offset < buffer.size())
 		{
-			if (audioFormat->IsAligned(offset))
+			if (audioFormat->IsAligned(static_cast<int32_t>(offset)))
 			{
 				size_t num1;
 
@@ -230,7 +230,7 @@ namespace Xna {
 
 				if (num1 <= buffer.size() && count > 0)
 				{
-					if (audioFormat->IsAligned(count))
+					if (audioFormat->IsAligned(static_cast<int32_t>(count)))
 					{
 						size_t num2;
 						safe = safe_addition(loopStart, loopLength, num2);
@@ -246,7 +246,7 @@ namespace Xna {
 							loopLength = num3;
 						}
 
-						Create(audioFormat->RawBuffer, buffer, offset, count, loopStart, loopLength, audioFormat->DurationFromSize(count));
+						Create(audioFormat->RawBuffer, buffer, offset, count, loopStart, loopLength, audioFormat->DurationFromSize(static_cast<int32_t>(count)));
 						return;
 					}
 				}
