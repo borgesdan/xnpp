@@ -2,7 +2,6 @@
 //
 
 #include <Xna/Framework.hpp>
-#include <crtdbg.h>
 #include <array>
 #include <optional>
 
@@ -220,11 +219,8 @@ private:
 
 int main()
 {
-	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_CHECK_ALWAYS_DF);
-	{
-		auto game1 = Game1();
-		game1.Run();
-	}
+	auto game1 = Game1();
+	game1.Run();
 
 	return 0;
 }
