@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
-#include <stdexcept>
 
 namespace Xna {
 	// Trait auxiliar: passa por valor (T) se for ponteiro ou tipo primitivo/trivial pequeno;

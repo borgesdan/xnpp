@@ -25,7 +25,6 @@
 #include <set>
 #include <span>
 #include <sstream>
-#include <stdexcept>
 #include <cstdio>
 #include <string>
 #include <string_view>

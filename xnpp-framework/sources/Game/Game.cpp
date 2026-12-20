@@ -6,6 +6,7 @@
 #include <Xna/Framework/Graphics/Graphics.hpp>
 #include <Xna/Internal/App.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
+#include <chrono>
 
 //////////////////////////////////////////////////////////////////
 // GAME WINDOW													//
@@ -412,32 +413,24 @@ namespace Xna {
 	void Game::OnExiting(void* sender, EventArgs args) { impl->Exiting.Invoke(this, args); }
 
 	void Game::Run() {
-		try {
-			XNPP_ENGINE_INFO("Run game.");
+		XNPP_ENGINE_INFO("Run game.");
 
-			App::InitSubSystems();
-			App::RegisterContentTypeReaders();
+		App::InitSubSystems();
+		App::RegisterContentTypeReaders();
 
-			BeginRun();
-			EnsureHost();
+		BeginRun();
+		EnsureHost();
 
-			impl->gameComponents.ComponentAdded().Add([this](void* sender, GameComponentCollectionEventArgs const& e) {
-				GameComponentAdded(sender, e);
-				});
+		impl->gameComponents.ComponentAdded().Add([this](void* sender, GameComponentCollectionEventArgs const& e) {
+			GameComponentAdded(sender, e);
+			});
 
-			impl->gameComponents.ComponentRemoved().Add([this](void* sender, GameComponentCollectionEventArgs const& e) {
-				GameComponentRemoved(sender, e);
-				});
+		impl->gameComponents.ComponentRemoved().Add([this](void* sender, GameComponentCollectionEventArgs const& e) {
+			GameComponentRemoved(sender, e);
+			});
 
-			XNPP_ENGINE_INFO("Running game.");
-			RunGame();
-		}
-		catch (std::exception& ex) {
-			std::string message = "Game::Run() - Unhandled exception: ";
-			message += ex.what();
-
-			XNPP_ENGINE_CRITICAL(message);
-		}
+		XNPP_ENGINE_INFO("Running game.");
+		RunGame();
 	}
 
 	void Game::InternalRunGame() {
@@ -536,19 +529,13 @@ namespace Xna {
 			while (num > 0L && !ShouldExit())
 			{
 				--num;
-				try
-				{
-					impl->gameTime.ElapsedGameTime = targetElapsedTime;
-					impl->gameTime.TotalGameTime = impl->totalGameTime;
-					impl->gameTime.IsRunningSlowly = impl->drawRunningSlowly;
-					Update(impl->gameTime);
+				impl->gameTime.ElapsedGameTime = targetElapsedTime;
+				impl->gameTime.TotalGameTime = impl->totalGameTime;
+				impl->gameTime.IsRunningSlowly = impl->drawRunningSlowly;
+				Update(impl->gameTime);
 
-					flag &= impl->suppressDraw;
-					impl->suppressDraw = false;
-				}
-				catch (std::exception& ex) {
-					//TODO: fazer alguma coisa aqui?
-				}
+				flag &= impl->suppressDraw;
+				impl->suppressDraw = false;
 
 				impl->lastFrameElapsedGameTime = impl->lastFrameElapsedGameTime.Add(targetElapsedTime);
 				impl->totalGameTime = impl->totalGameTime.Add(targetElapsedTime);
@@ -563,20 +550,13 @@ namespace Xna {
 
 			if (!ShouldExit())
 			{
-				try
-				{
-					impl->lastFrameElapsedGameTime = timeSpan2;
-					impl->gameTime.ElapsedGameTime = impl->lastFrameElapsedGameTime;
-					impl->gameTime.TotalGameTime = impl->totalGameTime;
-					impl->gameTime.IsRunningSlowly = false;
-					Update(impl->gameTime);
-					flag &= impl->suppressDraw;
-					impl->suppressDraw = false;
-				}
-				catch (std::exception& ex)
-				{
-
-				}
+				impl->lastFrameElapsedGameTime = timeSpan2;
+				impl->gameTime.ElapsedGameTime = impl->lastFrameElapsedGameTime;
+				impl->gameTime.TotalGameTime = impl->totalGameTime;
+				impl->gameTime.IsRunningSlowly = false;
+				Update(impl->gameTime);
+				flag &= impl->suppressDraw;
+				impl->suppressDraw = false;
 
 				impl->totalGameTime.Add(timeSpan2);
 			}
@@ -667,22 +647,16 @@ namespace Xna {
 	}
 
 	void Game::DrawFrame() {
-		try
-		{
-			if (ShouldExit() || !impl->doneFirstUpdate || (Window()->IsMinimized)() || !BeginDraw())
-				return;
+		if (ShouldExit() || !impl->doneFirstUpdate || (Window()->IsMinimized)() || !BeginDraw())
+			return;
 
-			impl->gameTime.TotalGameTime = impl->totalGameTime;
-			impl->gameTime.ElapsedGameTime = impl->lastFrameElapsedGameTime;
-			impl->gameTime.IsRunningSlowly = impl->drawRunningSlowly;
-			Draw(impl->gameTime);
-			EndDraw();
-			impl->doneFirstDraw = true;
-		}
-		catch (std::exception& e)
-		{
+		impl->gameTime.TotalGameTime = impl->totalGameTime;
+		impl->gameTime.ElapsedGameTime = impl->lastFrameElapsedGameTime;
+		impl->gameTime.IsRunningSlowly = impl->drawRunningSlowly;
+		Draw(impl->gameTime);
+		EndDraw();
+		impl->doneFirstDraw = true;
 
-		}
 		impl->lastFrameElapsedGameTime = TimeSpan::Zero();
 	}
 

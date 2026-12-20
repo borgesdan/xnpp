@@ -12,7 +12,6 @@
 #include <type_traits>
 #include <unordered_map>
 #include <vector>
-#include <stdexcept>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/Type.hpp>
 #include <Xna/Framework/Framework.hpp>
