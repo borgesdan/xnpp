@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_BUILDCOORDINATORSETTINGS_HPP
-#define XNA_CONTENTPIPELINE_BUILDCOORDINATORSETTINGS_HPP
+#pragma once
 
 #include <filesystem>
 #include <string>
@@ -8,9 +7,11 @@
 #include <Xna/Macros/Api.hpp>
 
 namespace Xna {
-	struct BuildCoordinatorSettings final {
-	public:
-		static inline const std::string CacheFilenameWithoutDirectory = "ContentPipeline.xml";
+    struct BuildCoordinatorSettings final {
+    public:
+        static inline const std::string CacheFilenameWithoutDirectory = "ContentPipeline.xml";
+        static inline const std::string IncrementalCacheFilenameWithoutDirectory = "content-cache.json";
+
         Xna::TargetPlatform TargetPlatform;
         GraphicsProfile TargetProfile;
         std::string BuildConfiguration;
@@ -19,47 +20,47 @@ namespace Xna {
         std::filesystem::path LoggerRootDirectory;
         std::filesystem::path IntermediateDirectory;
         std::filesystem::path OutputDirectory;
-        //[ContentSerializerIgnore]
-        bool RebuildAll{false};
+        bool RebuildAll{ false };
 
         XNPP_API void InitializePaths();
 
         std::filesystem::path CacheFilename() const {
-            auto dir = IntermediateDirectory;
-            return  dir / "ContentPipeline.xml";
+            return IntermediateDirectory / CacheFilenameWithoutDirectory;
+        }
+
+        std::filesystem::path IncrementalCacheFilename() const {
+            return IntermediateDirectory / IncrementalCacheFilenameWithoutDirectory;
         }
 
         XNPP_API std::filesystem::path GetAbsolutePath(std::filesystem::path const& path) const;
         XNPP_API std::filesystem::path GetRelativePath(std::filesystem::path const& path) const;
+
         inline bool MatchesPreviousSettings(BuildCoordinatorSettings const other) const {
             return TargetPlatform == other.TargetPlatform
                 && TargetProfile == other.TargetProfile
                 && CompressContent == other.CompressContent
                 && BuildConfiguration == other.BuildConfiguration
-                && RootDirectory == other.RootDirectory //StringComparison.OrdinalIgnoreCase
-                && IntermediateDirectory == other.IntermediateDirectory //StringComparison.OrdinalIgnoreCase
-                && OutputDirectory == other.OutputDirectory; //StringComparison.OrdinalIgnoreCase
+                && RootDirectory == other.RootDirectory
+                && IntermediateDirectory == other.IntermediateDirectory
+                && OutputDirectory == other.OutputDirectory;
         }
 
         constexpr bool operator==(const BuildCoordinatorSettings& other) const noexcept {
-            return 
-                TargetPlatform == other.TargetPlatform 
-                && TargetProfile == other.TargetProfile 
-                && BuildConfiguration == other.BuildConfiguration 
-                && CompressContent == other.CompressContent 
-                && RootDirectory == other.RootDirectory 
-                && LoggerRootDirectory == other.LoggerRootDirectory 
-                && IntermediateDirectory == other.IntermediateDirectory 
-                && OutputDirectory == other.OutputDirectory 
+            return TargetPlatform == other.TargetPlatform
+                && TargetProfile == other.TargetProfile
+                && BuildConfiguration == other.BuildConfiguration
+                && CompressContent == other.CompressContent
+                && RootDirectory == other.RootDirectory
+                && LoggerRootDirectory == other.LoggerRootDirectory
+                && IntermediateDirectory == other.IntermediateDirectory
+                && OutputDirectory == other.OutputDirectory
                 && RebuildAll == other.RebuildAll;
         }
 
-	private:
+    private:
         XNPP_API std::filesystem::path PrepareOutputDirectory(std::filesystem::path directory, std::filesystem::path defaultValue);
-        
+
         static inline const std::filesystem::path defaultIntermediateDirectory = "obj";
-		static inline const std::filesystem::path defaultOutputDirectory = "bin";
+        static inline const std::filesystem::path defaultOutputDirectory = "bin";
     };
 }
-
-#endif
