@@ -11,17 +11,15 @@ using namespace Xna;
 class Game1 : public Xna::Game {
 	using base = Xna::Game;
 public:
-	Game1() : Xna::Game(), graphics(this) {
+	Game1() : Xna::Game(), graphics(this, Window(), Services()) {
 		Content()->RootDirectory("Content");
-	}
-
-	void BeginRun() override {
-		graphics.Init();
 	}
 
 	void Initialize() override {
 		graphics.PreferredBackBufferWidth(1280);
 		graphics.PreferredBackBufferHeight(720);
+		graphics.IsFullScreen(true);
+		graphics.ApplyChanges();
 		base::Initialize();
 	}
 
@@ -63,7 +61,7 @@ public:
 
 		CreateColoredCubeBuffers(device);
 
-		MediaPlayer::Play(song);
+		//MediaPlayer::Play(song);
 
 		base::LoadContent();
 	}
