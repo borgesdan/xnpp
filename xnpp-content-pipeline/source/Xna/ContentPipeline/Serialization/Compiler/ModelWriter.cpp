@@ -54,7 +54,7 @@ namespace Xna {
 		for (const auto& mesh : value->Meshes) {
 			output.WriteObject(&mesh.Name);
 			WriteBoneReference(output, mesh.ParentBone, boneCount);
-
+			
 			output.Write(mesh.BoundingSphere.Center);
 			bin.Write(mesh.BoundingSphere.Radius);
 

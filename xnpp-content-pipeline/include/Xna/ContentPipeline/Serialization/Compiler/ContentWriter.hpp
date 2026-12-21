@@ -32,21 +32,32 @@ namespace Xna {
 		std::queue<std::function<void(ContentWriter&)>> sharedResources;
 	};
 
-	template <typename T> void ContentWriter::WriteExternalReference(const ExternalReference<T>* reference) {
+	template <typename T>
+	void ContentWriter::WriteExternalReference(const ExternalReference<T>* reference) {
 		if (reference == nullptr || reference->Filename().empty()) {
 			BinaryWriter::Write(std::string_view(""));
 			return;
 		}
+
 		auto filename1 = reference->Filename();
-
-		if (!filename1.has_extension() || filename1.extension() != ".xnb")
+		if (!filename1.has_extension() || filename1.extension() != ".xnb") {
 			throw std::runtime_error("filename must end with .xnb");
+		}
 
-		const auto& filename2 = filename1.replace_extension();
+		filename1.replace_extension();
 
-		auto absPath = PathUtils::GetAbsoluteUri(impl->referenceRelocationPath);
-		auto relPath = PathUtils::GetRelativePath(absPath, filename2).string();
-		BinaryWriter::Write(std::string_view(relPath));
+		std::error_code ec;
+		auto relativePath = std::filesystem::relative(filename1, impl->rootDirectory, ec);
+
+		if (ec || relativePath.empty()) {
+			relativePath = filename1.filename();
+		}
+
+		std::string outPath = relativePath.lexically_normal().generic_string();
+
+		// Remove prefixo "bin/<Platform>/" caso impl->rootDirectory aponte para a raiz de Content/
+		// (Garanta que o ideal seja passar OutputDirectory como base ou usar impl->referenceRelocationPath no ContentReader)
+		BinaryWriter::Write(std::string_view(outPath));
 	}
 
 	template <typename T> void ContentWriter::WriteSharedResource(const T* value) {

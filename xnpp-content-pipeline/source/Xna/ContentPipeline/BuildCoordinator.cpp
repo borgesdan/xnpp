@@ -163,7 +163,7 @@ namespace Xna {
 	}
 
 	std::filesystem::path BuildCoordinator::ChooseOutputFilename(BuildRequest& request) {
-		std::filesystem::path str1 = impl->settings.OutputDirectory;;
+		std::filesystem::path str1 = impl->settings.OutputDirectory;
 		std::filesystem::path str2 = ".xnb";
 
 		if (((int)request.BuildOptions & (int)BuildOptions::IntermediateFile) != (int)BuildOptions::None) {
@@ -179,26 +179,32 @@ namespace Xna {
 				auto str3 = request.SourceFilename.parent_path();
 				auto relativePath2 = GetRelativePath(impl->settings.IntermediateDirectory);
 
-				if (!str3.empty() && str3.native().starts_with(relativePath2.native()))
+				if (!str3.empty() && !relativePath2.empty() && str3.native().starts_with(relativePath2.native())) {
 					str3 = str3.native().substr(relativePath2.native().size());
+					// Remove barra inicial caso sobre após o substr, senão "str1 / str3" substitui str1
+					if (!str3.empty() && (str3.native().front() == '/' || str3.native().front() == '\\'))
+						str3 = str3.native().substr(1);
+				}
 
 				if (!str3.empty())
-					str1 = str1 / str3;
+					str1 /= str3;
 			}
 
-			auto assetNameStub = GetAssetNameStub(request.SourceFilename);
+			// Garante apenas o nome base (sem subdiretório) para não duplicar str3
+			const auto assetNameStub = GetAssetNameStub(request.SourceFilename).stem();
 			size_t num = 0;
 
 			do {
-				auto str1_1 = str1;
 				relativePath1 = GetRelativePath(str1 / (assetNameStub.string() + "_" + std::to_string(num) + str2.string()));
 				++num;
 			} while (impl->buildItems.Find(relativePath1) != nullptr);
 		}
 		else {
-			relativePath1 = GetRelativePath(str1 / request.AssetName.replace_extension(str2));
-			auto buildItem = impl->buildItems.Find(relativePath1);
+			auto assetPath = request.AssetName;
+			assetPath.replace_extension(str2);
+			relativePath1 = GetRelativePath(str1 / assetPath);
 
+			auto buildItem = impl->buildItems.Find(relativePath1);
 			if (buildItem != nullptr) {
 				if (buildItem.IsWanted())
 					throw std::runtime_error(std::format(Resources::CompiledAssetFilenameConflict, relativePath1.string()));
@@ -232,7 +238,8 @@ namespace Xna {
 	}
 
 	std::filesystem::path BuildCoordinator::GetAssetNameStub(std::filesystem::path sourceFilename) {
-		auto assetNameStub = RemoveNonAnsiCharacters(sourceFilename.replace_extension());
+		// .stem() extrai apenas o nome do arquivo sem diretório e sem extensão
+		auto assetNameStub = RemoveNonAnsiCharacters(sourceFilename.stem());
 		if (assetNameStub.native().size() > 32)
 			assetNameStub = assetNameStub.native().substr(0, 32);
 
