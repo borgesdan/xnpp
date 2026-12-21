@@ -2706,6 +2706,8 @@ namespace Xna {
 		[[nodiscard]] bool IsValid() const noexcept { return m_impl != nullptr; }
 		[[nodiscard]] std::shared_ptr<Impl> GetImpl() const noexcept { return m_impl; }
 
+		explicit operator bool() const noexcept { return m_impl != nullptr; }
+
 	private:
 		std::shared_ptr<Impl> m_impl;
 	};
