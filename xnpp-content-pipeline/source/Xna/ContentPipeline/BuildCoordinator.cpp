@@ -88,7 +88,7 @@ namespace Xna {
 		return impl->contentCompiler;
 	}
 
-	void BuildCoordinator::Dispose() {		
+	void BuildCoordinator::Dispose() {
 		if (impl->buildItemsChanged) {
 			impl->buildItems.DeleteStaleOutputFiles();
 			impl->buildItems.Save(impl->settings.CacheFilename());
@@ -122,7 +122,7 @@ namespace Xna {
 	}
 
 
-	BuildItem BuildCoordinator::RequestBuild(BuildRequest& request) {		
+	BuildItem BuildCoordinator::RequestBuild(BuildRequest& request) {
 		if (request.SourceFilename.empty())
 			throw std::invalid_argument("Source filename in BuildRequest is empty.");
 		if (!impl->timestampCache.FileExists(request.SourceFilename))
@@ -134,8 +134,14 @@ namespace Xna {
 			if (request.AssetName.has_root_path() || request1.find("..") != std::string::npos)
 				throw std::runtime_error(std::format(Resources::InvalidAssetName, request.AssetName.string()));
 		}
-		if (request.ImporterName.empty())
+
+		if (request.ImporterName.empty() || request.ProcessorName.empty())
 			request.ImporterName = ImporterManager().GuessFromFilename(request.SourceFilename);
+
+		if (request.ProcessorName.empty()) {
+			auto attrib = ImporterManager().GetImporterAttribute(request.ImporterName);
+			request.ProcessorName = attrib.DefaultProcessor();
+		}			
 
 		auto buildItem = impl->buildItems.Find(request);
 
@@ -277,7 +283,7 @@ namespace Xna {
 		catch (std::exception& ex) {
 			item.SourceTimestamp() = TimePoint::min();
 			impl->buildItemsChanged = true;
-			std::cout << ex.what() << std::endl;
+			impl->buildLogger.LogWarning("", {}, ex.what());
 		}
 
 		return {};
@@ -316,7 +322,7 @@ namespace Xna {
 			//Em C# aqui tinha algo como if (!instance->InputType().IsAssignableFrom(obj.GetType())) throw...			
 
 			auto context = XnaContentProcessorContext(*this, item, impl->buildLogger, impl->settings.TargetPlatform, impl->settings.TargetProfile, impl->settings.BuildConfiguration);
-			
+
 			const auto obj1 = instance->Process(obj, context);
 			obj.reset();
 			obj = obj1;

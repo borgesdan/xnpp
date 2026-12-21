@@ -1,5 +1,4 @@
-#ifndef XNA_IMPORTERS_WAVIMPORTERS_HPP
-#define XNA_IMPORTERS_WAVIMPORTERS_HPP
+#pragma once
 
 #include "Xna/ContentPipeline/ContentImporter.hpp"
 #include "Xna/ContentPipeline/Audio/AudioContent.hpp"
@@ -7,8 +6,14 @@
 
 namespace Xna {
 	struct WavImporter : public ContentImporter<AudioContent> {
+		std::optional<ContentImporterAttribute> GetAttribute() const override {
+			ContentImporterAttribute attr({ ".wav" });
+			attr.DisplayName("Wav Importer");			
+			attr.DefaultProcessor("SoundEffectProcessor");
+			attr.CacheImportedData(false);
+			return attr;
+		}
+
 		XNPP_API AudioContent ImportT(std::filesystem::path const& filename, ContentImporterContext& context) override;
 	};
 }
-
-#endif

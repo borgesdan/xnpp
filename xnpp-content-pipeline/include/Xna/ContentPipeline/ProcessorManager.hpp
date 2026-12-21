@@ -12,9 +12,9 @@
 namespace Xna {
 	class ProcessorManager {
 	public:
-		inline ProcessorManager() { impl = std::make_shared<Implementation>(); }
+		ProcessorManager() { impl = std::make_shared<Implementation>(); }
 
-		XNPP_API IContentProcessor* GetInstance(std::string& processorName, OpaqueDataDictionary const& parameters, ContentIdentity const& contentIdentity, ContentBuildLogger& buildLogger);
+		XNPP_API IContentProcessor* GetInstance(std::string& processorName, OpaqueDataDictionary const& parameters, ContentIdentity const& contentIdentity, ContentBuildLogger& buildLogger);		
 
 		inline ProcessorManager(std::nullptr_t) { impl = nullptr; }
 		inline bool operator==(ProcessorManager const& other) const noexcept { return impl == other.impl; }

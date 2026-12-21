@@ -41,7 +41,7 @@ namespace Xna {
 
 		auto contentWriter = ContentWriter(*this, output, targetPlatform, targetProfile, compressContent, rootDirectory, referenceRelocationPath);		
 		
-		contentWriter.WriteObject<std::any>(&value); //TODO: [!] verificar
+		contentWriter.WriteObject<std::any>(&value);
 		contentWriter.FlushOutput();
 	}
 
@@ -58,7 +58,7 @@ namespace Xna {
 	void ContentCompiler::InitializeTypeWriter(std::shared_ptr<ContentTypeWriter>& writer) {
 		impl->initializeContext.push(writer);
 		writer->DoInitialize(*this);
-		impl->initializeContext.pop(); //TODO: [?] push e pop?
+		impl->initializeContext.pop();
 	}
 
 	bool ContentCompiler::ShouldCompressContent(TargetPlatform targetPlatform, std::any const& value) {

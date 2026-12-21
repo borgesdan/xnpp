@@ -1,5 +1,4 @@
-#ifndef XNA_COMPILER_BUILTINTYPEWRITER_HPP
-#define XNA_COMPILER_BUILTINTYPEWRITER_HPP
+#pragma once
 
 #include "ContentTypeWriter.hpp"
 #include <vector>
@@ -14,5 +13,3 @@ namespace Xna {
 		virtual std::string GetRuntimeReader(TargetPlatform targetPlatform) = 0;
 	};
 }
-
-#endif

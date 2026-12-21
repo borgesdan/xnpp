@@ -1,5 +1,4 @@
-#ifndef XNA_PROCESSORS_SOUNDEFFECTPROCESSOR_HPP
-#define XNA_PROCESSORS_SOUNDEFFECTPROCESSOR_HPP
+#pragma once
 
 #include "Xna/ContentPipeline/ContentProcessor.hpp"
 #include "Xna/ContentPipeline/Audio/AudioContent.hpp"
@@ -14,5 +13,3 @@ namespace Xna {
         ConversionQuality Quality{ ConversionQuality::Best };
 	};
 }
-
-#endif

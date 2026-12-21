@@ -1,6 +1,5 @@
 #include "Xna/ContentPipeline/BuildContent.hpp"
 #include "Xna/ContentPipeline/CompileItem.hpp"
-#include "Xna/ContentPipeline/BuildRequestProxy.hpp"
 
 #include <nlohmann/json.hpp>
 #include <fstream>
@@ -271,7 +270,7 @@ namespace Xna {
 
 			std::string importer = item.Importer;
 			std::string processor = item.Processor;
-			BuildRequestProxy::FixRequest(item, importer, processor);
+			//BuildRequestProxy::FixRequest(item, importer, processor);
 
 			const CachedBuildEntry* cachedEntry = nullptr;
 			if (auto it = cache.items.find(key); it != cache.items.end()) {
@@ -333,7 +332,7 @@ namespace Xna {
 
 					std::string importer = item.Importer;
 					std::string processor = item.Processor;
-					BuildRequestProxy::FixRequest(item, importer, processor);
+					//BuildRequestProxy::FixRequest(item, importer, processor);
 
 					CachedBuildEntry entry;
 					entry.sourceTimestamp = GetFileTimestampTicks(sourcePath);
@@ -369,7 +368,7 @@ namespace Xna {
 
 		std::string importer = item.Importer;
 		std::string processor = item.Processor;
-		BuildRequestProxy::FixRequest(item, importer, processor);
+		//BuildRequestProxy::FixRequest(item, importer, processor);
 
 		coordinator.RequestBuild(include, assetName, importer, processor, nullptr);
 	}

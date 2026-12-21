@@ -35,8 +35,7 @@ namespace Xna {
 		App::GetImporterRegistry().Add(OggImporter(), "OggImporter");
 		App::GetImporterRegistry().Add(ModelImporter(), "ModelImporter");
 	}
-	void App::RegisterProcessors() {
-		App::GetProcessorRegistry().Add(TextureProcessor(), "TextureProcessor");
+	void App::RegisterProcessors() {		
 		App::GetProcessorRegistry().Add(Texture2DProcessor(), "Texture2DProcessor");
 		App::GetProcessorRegistry().Add(FontDescriptionProcessor(), "FontDescriptionProcessor");
 		App::GetProcessorRegistry().Add(SoundEffectProcessor(), "SoundEffectProcessor");

@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_CONTENTIMPORTER_HPP
-#define XNA_CONTENTPIPELINE_CONTENTIMPORTER_HPP
+#pragma once
 
 #include <filesystem>
 #include <any>
@@ -30,5 +29,3 @@ namespace Xna {
 		}
 	};
 }
-
-#endif

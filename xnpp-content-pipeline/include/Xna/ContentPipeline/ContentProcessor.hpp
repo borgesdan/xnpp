@@ -35,7 +35,12 @@ namespace Xna {
 			}
 		}
 
-		Type InputType() const override { return Typeof<TInput>(); }
-		Type OutputType() const override { return Typeof<TOutput>(); }
+		Type InputType() const override { 
+			return Typeof<TInput>(); 
+		}
+
+		Type OutputType() const override { 
+			return Typeof<TOutput>();
+		}
 	};
 }

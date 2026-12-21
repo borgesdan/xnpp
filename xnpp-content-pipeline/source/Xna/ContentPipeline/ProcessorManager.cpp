@@ -8,6 +8,7 @@
 namespace Xna {
 	struct Resources {
 		static constexpr std::string_view CantFindProcessor = "Cannot find content processor '{0}'.";
+		static constexpr std::string_view CantDeduceProcessorNoneAvailable = "Cannot autodetect which processor to use for '{0}'.There are no importers which handle this file type.Specify the importer that handles this file type in your project.";
 	};
 
 	IContentProcessor* ProcessorManager::GetInstance(std::string& processorName, OpaqueDataDictionary const& parameters, ContentIdentity const& contentIdentity, ContentBuildLogger& buildLogger) {
@@ -52,5 +53,5 @@ namespace Xna {
 		if (processor != nullptr && parameters != nullptr && parameters.Count() > 0) {
 			processor->ApplyParameters(parameters);
 		}
-	}
+	}	
 }

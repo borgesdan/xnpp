@@ -1,5 +1,4 @@
-#ifndef XNA_IMPORTERS_FONTDESCRIPTIONIMPORTER_HPP
-#define XNA_IMPORTERS_FONTDESCRIPTIONIMPORTER_HPP
+#pragma once
 
 #include "../ContentImporter.hpp"
 #include "../Graphics/FontDescription.hpp"
@@ -7,8 +6,14 @@
 
 namespace Xna {
 	struct FontDescriptionImporter : public ContentImporter<FontDescription> {
+		std::optional<ContentImporterAttribute> GetAttribute() const override {
+			ContentImporterAttribute attr({ ".spritefont" });
+			attr.DisplayName("FontDescription Importer");
+			attr.DefaultProcessor("FontDescriptionProcessor");
+			attr.CacheImportedData(false);
+			return attr;
+		}
+
 		XNPP_API FontDescription ImportT(std::filesystem::path const& filename, ContentImporterContext& context) override;
 	};
 }
-
-#endif

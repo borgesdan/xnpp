@@ -1,5 +1,4 @@
-#ifndef XNA_IMPORTERS_OGGIMPORTER_HPP
-#define XNA_IMPORTERS_OGGIMPORTER_HPP
+#pragma once
 
 #include "Xna/ContentPipeline/ContentImporter.hpp"
 #include "Xna/ContentPipeline/Audio/AudioContent.hpp"
@@ -7,8 +6,14 @@
 
 namespace Xna {
 	struct OggImporter : public ContentImporter<AudioContent> {
+		std::optional<ContentImporterAttribute> GetAttribute() const override {
+			ContentImporterAttribute attr({ ".ogg" });
+			attr.DisplayName("Ogg Importer");
+			attr.DefaultProcessor("SongProcessor");
+			attr.CacheImportedData(false);
+			return attr;
+		}
+
 		XNPP_API AudioContent ImportT(std::filesystem::path const& filename, ContentImporterContext& context) override;
 	};
 }
-
-#endif

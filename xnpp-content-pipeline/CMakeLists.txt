@@ -17,7 +17,7 @@ add_library(xnpp-content-pipeline
     source/Xna/ContentPipeline/BuildTask.cpp
     source/Xna/ContentPipeline/App.cpp
     source/Xna/ContentPipeline/ConsoleColor.cpp
-    source/Xna/ContentPipeline/BuildRequestProxy.cpp
+    
 
     # Importers
     source/Xna/ContentPipeline/Importers/TextureImporter.cpp
