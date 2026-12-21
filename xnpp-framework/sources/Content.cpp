@@ -216,7 +216,7 @@ namespace Xna {
 
 	BoundingSphere ContentReader::ReadBoundingSphere() {
 		BoundingSphere sphere;
-		sphere.Center = ReadSingle();
+		sphere.Center = ReadVector3();
 		sphere.Radius = ReadSingle();
 
 		return sphere;
