@@ -1,0 +1,18 @@
+{
+  "version": "0.2.1",
+  "defaults": {},
+  "configurations": [
+    {
+      "type": "default",
+      "project": "xnpp-content-cli\\source\\main.cpp",
+      "projectTarget": "",
+      "name": "main.cpp",
+      "args": [
+        "-f",
+        "C:\\xnpp\\xnpp-game-test\\Content\\content.json",
+        "-p",
+        "Windows"
+      ]
+    }
+  ]
+}
