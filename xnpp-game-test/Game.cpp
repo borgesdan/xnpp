@@ -4,6 +4,7 @@
 #include <Xna/Framework.hpp>
 #include <array>
 #include <optional>
+#include <iostream>
 
 using namespace Xna;
 
@@ -17,8 +18,8 @@ public:
 	void Initialize() override {
 		graphics.PreferredBackBufferWidth(1280);
 		graphics.PreferredBackBufferHeight(720);
-		graphics.IsFullScreen(true);
-		graphics.ApplyChanges();
+		//graphics.IsFullScreen(true);
+		//graphics.ApplyChanges();
 		base::Initialize();
 	}
 
@@ -58,7 +59,19 @@ public:
 			100.0f
 		));
 
-		CreateColoredCubeBuffers(device);
+		CreateColoredCubeBuffers(device);		
+
+		m_model = Content()->Load<Model>("model/paladin");
+		m_boneTransforms.resize(m_model.Bones().size());
+		m_model.CopyAbsoluteBoneTransformsTo(m_boneTransforms);
+
+		std::cout << "Bones carregados: " << m_model.Bones().size() << "\n";
+		for (const auto& bone : m_model.Bones()) {
+			const ModelBone parent = bone.Parent();
+			std::cout << "  [" << bone.Index() << "] " << bone.Name()
+				<< " (Parent: " << (parent ? parent.Name() : "Root") << ")\n";
+		}
+		std::cout << "Meshes carregadas: " << m_model.Meshes().size() << "\n";
 
 		//MediaPlayer::Play(song);
 
@@ -103,6 +116,8 @@ public:
 		auto& device = *GraphicsDevice();
 		device.Clear(Color::CornflowerBlue());
 
+		//Cube
+
 		device.BlendState(BlendState::Opaque());
 		device.DepthStencilState(DepthStencilState::Default());
 		device.RasterizerState(RasterizerState::CullCounterClockwise());
@@ -110,7 +125,7 @@ public:
 		// Oscila o cubo no eixo Z entre +1.5 (perto/nítido) e -6.5 (longe/imerso na neblina)
 		const float zOffset = -2.5f + std::cos(totalTime * 1.2f) * 4.0f;
 
-		const Matrix world =
+		Matrix world =
 			Matrix::CreateRotationY(totalTime) *
 			Matrix::CreateRotationX(totalTime * 0.5f) *
 			Matrix::CreateTranslation(0.0f, 0.0f, zOffset);
@@ -124,6 +139,36 @@ public:
 			pass.Apply();
 			device.DrawIndexedPrimitives(PrimitiveType::TriangleList, 0, 0, 24, 0, 12);
 		}
+
+		//Model
+
+		const Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 100.0f, 250.0f), Vector3(0.0f, 90.0f, 0.0f), Vector3::Up());
+		const Matrix projection = Matrix::CreatePerspectiveFieldOfView(
+			MathHelper::ToRadians(45.0f),
+			GraphicsDevice()->Viewport().AspectRatio(),
+			1.0f,
+			1000.0f
+		);
+
+		// Nota: Modelos do Mixamo vêm em centímetros (~180 unidades de altura).
+		// Se quiser em metros (~1.8f), use Matrix::CreateScale(0.01f) ou passe Scale = 0.01f no ModelProcessor.
+		world = Matrix::CreateRotationY(static_cast<float>(gameTime.TotalGameTime.TotalSeconds()));
+
+		for (auto& mesh : m_model.Meshes()) {
+			for (auto& effect : mesh.Effects()) {
+				if (auto basicEffect = BasicEffect::TryCast(effect)) {
+					basicEffect->World(m_boneTransforms[mesh.ParentBone().Index()] * world);
+					basicEffect->View(view);
+					basicEffect->Projection(projection);
+					basicEffect->EnableDefaultLighting();
+					basicEffect->PreferPerPixelLighting(true);
+				}
+			}
+			mesh.Draw();
+		}
+
+
+		//Texture 2D
 
 		spriteBatch.Begin();
 		spriteBatch.DrawString(spriteFont, "Teste de DrawString", Vector2::Zero(), Color::White());
@@ -215,6 +260,9 @@ private:
 	SpriteFont spriteFont{};
 	Song song{};
 	SoundEffect soundEffect{};
+
+	Model m_model;
+	std::vector<Matrix> m_boneTransforms;
 };
 
 int main()
