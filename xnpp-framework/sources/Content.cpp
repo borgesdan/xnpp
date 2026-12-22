@@ -636,8 +636,9 @@ namespace Xna {
 				input.ReadSharedResource<IndexBuffer>([partImpl](IndexBuffer ib) {
 					partImpl->m_indexBuffer = std::move(ib);
 					});
-				input.ReadSharedResource<Effect>([partImpl](Effect eff) {
+				input.ReadSharedResource<Effect>([partImpl, meshImpl](Effect eff) {
 					partImpl->m_effect = std::move(eff);
+					meshImpl->RebuildEffectsList();
 					});
 
 				meshImpl->m_meshParts.emplace_back(std::move(partImpl));

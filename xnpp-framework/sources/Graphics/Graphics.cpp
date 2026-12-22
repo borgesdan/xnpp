@@ -1187,212 +1187,203 @@ namespace Xna {
 }
 
 //////////////////////////////////////////////////////////////////
-// BASIC EFFECT													//
+// BASIC EFFECT                                                 //
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	// Graphics.cpp:
+	struct BasicEffect::State final : public Effect::Impl {
+		~State() override = default;
+
+		uint32_t m_dirtyFlags{ DirtyFlagsAll };
+
+		Matrix m_world{ Matrix::Identity() };
+		Matrix m_view{ Matrix::Identity() };
+		Matrix m_projection{ Matrix::Identity() };
+		Matrix m_worldView{ Matrix::Identity() };
+
+		Vector3 m_diffuseColor{ Vector3::One() };
+		Vector3 m_emissiveColor{ Vector3::Zero() };
+		Vector3 m_specularColor{ Vector3::One() };
+		float m_specularPower{ 16.0f };
+		float m_alpha{ 1.0f };
+
+		bool m_vertexColorEnabled{ false };
+		bool m_textureEnabled{ false };
+		Texture2D m_texture{};
+
+		bool m_lightingEnabled{ false };
+		bool m_preferPerPixelLighting{ false };
+		Vector3 m_ambientLightColor{ Vector3::Zero() };
+		DirectionalLight m_light0{};
+		DirectionalLight m_light1{};
+		DirectionalLight m_light2{};
+
+		bool m_fogEnabled{ false };
+		float m_fogStart{ 0.0f };
+		float m_fogEnd{ 1.0f };
+		Vector3 m_fogColor{ Vector3::Zero() };
+	};
+
 	void BasicEffect::BindOnApply() {
-		if (m_impl) {
-			m_impl->m_onApply = [this]() { OnApply(); };
+		if (!m_state) {
+			return;
 		}
+
+		// weak_ptr evita referência circular entre m_state e a closure m_onApply
+		std::weak_ptr<State> weakState = m_state;
+		m_state->m_onApply = [weakState]() {
+			if (auto state = weakState.lock()) {
+				ApplyState(*state);
+			}
+			};
 	}
 
 	BasicEffect::BasicEffect(GraphicsDevice& graphicsDevice)
-		: Effect(graphicsDevice, GetPlatformShaderByte("engine/shaders", "vs_basic_effect"), GetPlatformShaderByte("engine/shaders", "fs_basic_effect")) {
-		m_light0.Enabled(true);
-		m_light0.Direction(Vector3(0.0f, -1.0f, 0.0f));
-		m_light0.DiffuseColor(Vector3::One());
-		m_light0.SpecularColor(Vector3::Zero());
-		BindOnApply();
-	}
+		: Effect(
+			graphicsDevice,
+			GetPlatformShaderByte("engine/shaders", "vs_basic_effect"),
+			GetPlatformShaderByte("engine/shaders", "fs_basic_effect")) {
 
-	BasicEffect::BasicEffect(const BasicEffect& other)
-		: Effect(other),
-		m_dirtyFlags(other.m_dirtyFlags),
-		m_world(other.m_world),
-		m_view(other.m_view),
-		m_projection(other.m_projection),
-		m_worldView(other.m_worldView),
-		m_diffuseColor(other.m_diffuseColor),
-		m_emissiveColor(other.m_emissiveColor),
-		m_specularColor(other.m_specularColor),
-		m_specularPower(other.m_specularPower),
-		m_alpha(other.m_alpha),
-		m_vertexColorEnabled(other.m_vertexColorEnabled),
-		m_textureEnabled(other.m_textureEnabled),
-		m_texture(other.m_texture),
-		m_lightingEnabled(other.m_lightingEnabled),
-		m_preferPerPixelLighting(other.m_preferPerPixelLighting),
-		m_ambientLightColor(other.m_ambientLightColor),
-		m_light0(other.m_light0),
-		m_light1(other.m_light1),
-		m_light2(other.m_light2),
-		m_fogEnabled(other.m_fogEnabled),
-		m_fogStart(other.m_fogStart),
-		m_fogEnd(other.m_fogEnd),
-		m_fogColor(other.m_fogColor) {
-		BindOnApply();
-	}
-
-	BasicEffect::BasicEffect(BasicEffect&& other) noexcept
-		: Effect(std::move(other)),
-		m_dirtyFlags(other.m_dirtyFlags),
-		m_world(other.m_world),
-		m_view(other.m_view),
-		m_projection(other.m_projection),
-		m_worldView(other.m_worldView),
-		m_diffuseColor(other.m_diffuseColor),
-		m_emissiveColor(other.m_emissiveColor),
-		m_specularColor(other.m_specularColor),
-		m_specularPower(other.m_specularPower),
-		m_alpha(other.m_alpha),
-		m_vertexColorEnabled(other.m_vertexColorEnabled),
-		m_textureEnabled(other.m_textureEnabled),
-		m_texture(std::move(other.m_texture)),
-		m_lightingEnabled(other.m_lightingEnabled),
-		m_preferPerPixelLighting(other.m_preferPerPixelLighting),
-		m_ambientLightColor(other.m_ambientLightColor),
-		m_light0(other.m_light0),
-		m_light1(other.m_light1),
-		m_light2(other.m_light2),
-		m_fogEnabled(other.m_fogEnabled),
-		m_fogStart(other.m_fogStart),
-		m_fogEnd(other.m_fogEnd),
-		m_fogColor(other.m_fogColor) {
-		BindOnApply();
-	}
-
-	BasicEffect& BasicEffect::operator=(const BasicEffect& other) {
-		if (this != &other) {
-			Effect::operator=(other);
-			m_dirtyFlags = other.m_dirtyFlags;
-			m_world = other.m_world;
-			m_view = other.m_view;
-			m_projection = other.m_projection;
-			m_worldView = other.m_worldView;
-			m_diffuseColor = other.m_diffuseColor;
-			m_emissiveColor = other.m_emissiveColor;
-			m_specularColor = other.m_specularColor;
-			m_specularPower = other.m_specularPower;
-			m_alpha = other.m_alpha;
-			m_vertexColorEnabled = other.m_vertexColorEnabled;
-			m_textureEnabled = other.m_textureEnabled;
-			m_texture = other.m_texture;
-			m_lightingEnabled = other.m_lightingEnabled;
-			m_preferPerPixelLighting = other.m_preferPerPixelLighting;
-			m_ambientLightColor = other.m_ambientLightColor;
-			m_light0 = other.m_light0;
-			m_light1 = other.m_light1;
-			m_light2 = other.m_light2;
-			m_fogEnabled = other.m_fogEnabled;
-			m_fogStart = other.m_fogStart;
-			m_fogEnd = other.m_fogEnd;
-			m_fogColor = other.m_fogColor;
-			BindOnApply();
+		auto state = std::make_shared<State>();
+		if (m_impl) {
+			state->m_graphicsDevice = m_impl->m_graphicsDevice;
+			state->m_parameters = m_impl->m_parameters;
+			state->m_techniques = m_impl->m_techniques;
+			state->m_currentTechnique = m_impl->m_currentTechnique;
 		}
-		return *this;
+
+		m_state = state;
+		m_impl = state;
+
+		m_state->m_light0.Enabled(true);
+		m_state->m_light0.Direction(Vector3(0.0f, -1.0f, 0.0f));
+		m_state->m_light0.DiffuseColor(Vector3::One());
+		m_state->m_light0.SpecularColor(Vector3::Zero());
+
+		BindOnApply();
 	}
 
-	BasicEffect& BasicEffect::operator=(BasicEffect&& other) noexcept {
-		if (this != &other) {
-			Effect::operator=(std::move(other));
-			m_dirtyFlags = other.m_dirtyFlags;
-			m_world = other.m_world;
-			m_view = other.m_view;
-			m_projection = other.m_projection;
-			m_worldView = other.m_worldView;
-			m_diffuseColor = other.m_diffuseColor;
-			m_emissiveColor = other.m_emissiveColor;
-			m_specularColor = other.m_specularColor;
-			m_specularPower = other.m_specularPower;
-			m_alpha = other.m_alpha;
-			m_vertexColorEnabled = other.m_vertexColorEnabled;
-			m_textureEnabled = other.m_textureEnabled;
-			m_texture = std::move(other.m_texture);
-			m_lightingEnabled = other.m_lightingEnabled;
-			m_preferPerPixelLighting = other.m_preferPerPixelLighting;
-			m_ambientLightColor = other.m_ambientLightColor;
-			m_light0 = other.m_light0;
-			m_light1 = other.m_light1;
-			m_light2 = other.m_light2;
-			m_fogEnabled = other.m_fogEnabled;
-			m_fogStart = other.m_fogStart;
-			m_fogEnd = other.m_fogEnd;
-			m_fogColor = other.m_fogColor;
-			BindOnApply();
+	BasicEffect::BasicEffect(std::shared_ptr<State> state) noexcept
+		: Effect(state), m_state(std::move(state)) {}
+
+	std::optional<BasicEffect> BasicEffect::TryCast(const Effect& effect) noexcept {
+		auto& impl = effect.GetSharedImpl();
+		if (auto state = std::dynamic_pointer_cast<State>(impl)) {
+			return BasicEffect(std::move(state));
 		}
-		return *this;
+		return std::nullopt;
 	}
 
+	// --- Matrizes (IEffectMatrices) ---
+	const Matrix& BasicEffect::World() const noexcept { return m_state->m_world; }
 	void BasicEffect::World(Matrix const& value) noexcept {
-		m_world = value;
-		m_dirtyFlags |= DirtyWorld | DirtyWorldViewProj | DirtyFog;
+		m_state->m_world = value;
+		m_state->m_dirtyFlags |= DirtyWorld | DirtyWorldViewProj | DirtyFog;
 	}
 
+	const Matrix& BasicEffect::View() const noexcept { return m_state->m_view; }
 	void BasicEffect::View(Matrix const& value) noexcept {
-		m_view = value;
-		m_dirtyFlags |= DirtyWorldViewProj | DirtyEyePosition | DirtyFog;
+		m_state->m_view = value;
+		m_state->m_dirtyFlags |= DirtyWorldViewProj | DirtyEyePosition | DirtyFog;
 	}
 
+	const Matrix& BasicEffect::Projection() const noexcept { return m_state->m_projection; }
 	void BasicEffect::Projection(Matrix const& value) noexcept {
-		m_projection = value;
-		m_dirtyFlags |= DirtyWorldViewProj;
+		m_state->m_projection = value;
+		m_state->m_dirtyFlags |= DirtyWorldViewProj;
 	}
 
+	// --- Material & Cor ---
+	Vector3 BasicEffect::DiffuseColor() const noexcept { return m_state->m_diffuseColor; }
 	void BasicEffect::DiffuseColor(Vector3 const& value) noexcept {
-		m_diffuseColor = value;
-		m_dirtyFlags |= DirtyMaterialColor;
+		m_state->m_diffuseColor = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
 	}
 
+	Vector3 BasicEffect::EmissiveColor() const noexcept { return m_state->m_emissiveColor; }
 	void BasicEffect::EmissiveColor(Vector3 const& value) noexcept {
-		m_emissiveColor = value;
-		m_dirtyFlags |= DirtyMaterialColor;
+		m_state->m_emissiveColor = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
 	}
 
+	Vector3 BasicEffect::SpecularColor() const noexcept { return m_state->m_specularColor; }
 	void BasicEffect::SpecularColor(Vector3 const& value) noexcept {
-		m_specularColor = value;
-		m_dirtyFlags |= DirtyMaterialColor;
+		m_state->m_specularColor = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
 	}
 
+	float BasicEffect::SpecularPower() const noexcept { return m_state->m_specularPower; }
 	void BasicEffect::SpecularPower(float value) noexcept {
-		m_specularPower = value;
-		m_dirtyFlags |= DirtyMaterialColor;
+		m_state->m_specularPower = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
 	}
 
+	float BasicEffect::Alpha() const noexcept { return m_state->m_alpha; }
 	void BasicEffect::Alpha(float value) noexcept {
-		m_alpha = value;
-		m_dirtyFlags |= DirtyMaterialColor;
+		m_state->m_alpha = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
 	}
 
+	bool BasicEffect::VertexColorEnabled() const noexcept { return m_state->m_vertexColorEnabled; }
 	void BasicEffect::VertexColorEnabled(bool value) noexcept {
-		m_vertexColorEnabled = value;
-		m_dirtyFlags |= DirtyMaterialColor;
+		m_state->m_vertexColorEnabled = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
 	}
 
+	// --- Textura ---
+	const Texture2D& BasicEffect::Texture() const noexcept { return m_state->m_texture; }
 	void BasicEffect::Texture(Texture2D const& value) {
-		m_texture = value;
-		if (auto* param = Parameters()["s_texture"]) {
+		m_state->m_texture = value;
+		if (auto* param = m_state->m_parameters["s_texture"]) {
 			const_cast<EffectParameter*>(param)->SetValue(value);
 		}
 	}
 
+	bool BasicEffect::TextureEnabled() const noexcept { return m_state->m_textureEnabled; }
 	void BasicEffect::TextureEnabled(bool value) noexcept {
-		m_textureEnabled = value;
-		m_dirtyFlags |= DirtyMaterialColor;
+		m_state->m_textureEnabled = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
 	}
 
+	// --- Iluminação (IEffectLights) ---
+	bool BasicEffect::LightingEnabled() const noexcept { return m_state->m_lightingEnabled; }
 	void BasicEffect::LightingEnabled(bool value) noexcept {
-		m_lightingEnabled = value;
-		m_dirtyFlags |= DirtyMaterialColor | DirtyLights;
+		m_state->m_lightingEnabled = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor | DirtyLights;
 	}
 
+	bool BasicEffect::PreferPerPixelLighting() const noexcept { return m_state->m_preferPerPixelLighting; }
 	void BasicEffect::PreferPerPixelLighting(bool value) noexcept {
-		m_preferPerPixelLighting = value;
+		m_state->m_preferPerPixelLighting = value;
 	}
 
+	Vector3 BasicEffect::AmbientLightColor() const noexcept { return m_state->m_ambientLightColor; }
 	void BasicEffect::AmbientLightColor(Vector3 const& value) noexcept {
-		m_ambientLightColor = value;
-		m_dirtyFlags |= DirtyMaterialColor;
+		m_state->m_ambientLightColor = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	DirectionalLight& BasicEffect::DirectionalLight0() noexcept {
+		m_state->m_dirtyFlags |= DirtyLights;
+		return m_state->m_light0;
+	}
+	const DirectionalLight& BasicEffect::DirectionalLight0() const noexcept {
+		return m_state->m_light0;
+	}
+
+	DirectionalLight& BasicEffect::DirectionalLight1() noexcept {
+		m_state->m_dirtyFlags |= DirtyLights;
+		return m_state->m_light1;
+	}
+	const DirectionalLight& BasicEffect::DirectionalLight1() const noexcept {
+		return m_state->m_light1;
+	}
+
+	DirectionalLight& BasicEffect::DirectionalLight2() noexcept {
+		m_state->m_dirtyFlags |= DirtyLights;
+		return m_state->m_light2;
+	}
+	const DirectionalLight& BasicEffect::DirectionalLight2() const noexcept {
+		return m_state->m_light2;
 	}
 
 	void BasicEffect::EnableDefaultLighting() {
@@ -1400,118 +1391,133 @@ namespace Xna {
 		AmbientLightColor(Vector3(0.05333332f, 0.09882354f, 0.1819608f));
 
 		// Key light (luz principal)
-		m_light0.Enabled(true);
-		m_light0.Direction(Vector3(-0.5265408f, -0.5735765f, -0.6275069f));
-		m_light0.DiffuseColor(Vector3(1.0f, 0.9607844f, 0.8078432f));
-		m_light0.SpecularColor(Vector3(1.0f, 0.9607844f, 0.8078432f));
+		m_state->m_light0.Enabled(true);
+		m_state->m_light0.Direction(Vector3(-0.5265408f, -0.5735765f, -0.6275069f));
+		m_state->m_light0.DiffuseColor(Vector3(1.0f, 0.9607844f, 0.8078432f));
+		m_state->m_light0.SpecularColor(Vector3(1.0f, 0.9607844f, 0.8078432f));
 
 		// Fill light (preenchimento)
-		m_light1.Enabled(true);
-		m_light1.Direction(Vector3(0.7198464f, 0.3420201f, 0.6040227f));
-		m_light1.DiffuseColor(Vector3(0.9647059f, 0.7607844f, 0.4078432f));
-		m_light1.SpecularColor(Vector3::Zero());
+		m_state->m_light1.Enabled(true);
+		m_state->m_light1.Direction(Vector3(0.7198464f, 0.3420201f, 0.6040227f));
+		m_state->m_light1.DiffuseColor(Vector3(0.9647059f, 0.7607844f, 0.4078432f));
+		m_state->m_light1.SpecularColor(Vector3::Zero());
 
 		// Back light (contra-luz)
-		m_light2.Enabled(true);
-		m_light2.Direction(Vector3(0.4545195f, -0.7660444f, 0.4545195f));
-		m_light2.DiffuseColor(Vector3(0.3231373f, 0.3607844f, 0.3937255f));
-		m_light2.SpecularColor(Vector3(0.3231373f, 0.3607844f, 0.3937255f));
+		m_state->m_light2.Enabled(true);
+		m_state->m_light2.Direction(Vector3(0.4545195f, -0.7660444f, 0.4545195f));
+		m_state->m_light2.DiffuseColor(Vector3(0.3231373f, 0.3607844f, 0.3937255f));
+		m_state->m_light2.SpecularColor(Vector3(0.3231373f, 0.3607844f, 0.3937255f));
 
-		m_dirtyFlags |= DirtyLights;
+		m_state->m_dirtyFlags |= DirtyLights;
 	}
 
+	// --- Neblina / Fog (IEffectFog) ---
+	bool BasicEffect::FogEnabled() const noexcept { return m_state->m_fogEnabled; }
 	void BasicEffect::FogEnabled(bool value) noexcept {
-		if (m_fogEnabled != value) {
-			m_fogEnabled = value;
-			m_dirtyFlags |= DirtyFogEnable | DirtyFog;
+		if (m_state->m_fogEnabled != value) {
+			m_state->m_fogEnabled = value;
+			m_state->m_dirtyFlags |= DirtyFogEnable | DirtyFog;
 		}
 	}
 
+	float BasicEffect::FogStart() const noexcept { return m_state->m_fogStart; }
 	void BasicEffect::FogStart(float value) noexcept {
-		m_fogStart = value;
-		m_dirtyFlags |= DirtyFog;
+		m_state->m_fogStart = value;
+		m_state->m_dirtyFlags |= DirtyFog;
 	}
 
+	float BasicEffect::FogEnd() const noexcept { return m_state->m_fogEnd; }
 	void BasicEffect::FogEnd(float value) noexcept {
-		m_fogEnd = value;
-		m_dirtyFlags |= DirtyFog;
+		m_state->m_fogEnd = value;
+		m_state->m_dirtyFlags |= DirtyFog;
 	}
 
+	Vector3 BasicEffect::FogColor() const noexcept { return m_state->m_fogColor; }
 	void BasicEffect::FogColor(Vector3 const& value) noexcept {
-		m_fogColor = value;
-		m_dirtyFlags |= DirtyFog;
+		m_state->m_fogColor = value;
+		m_state->m_dirtyFlags |= DirtyFog;
 	}
 
 	void BasicEffect::OnApply() {
-		auto setParam = [this](std::string_view name, auto const& val) {
-			if (const auto* p = Parameters()[name]) {
+		if (m_state) {
+			ApplyState(*m_state);
+		}
+	}
+
+	void BasicEffect::ApplyState(State& state) {
+		auto setParam = [&state](std::string_view name, auto const& val) {
+			if (const auto* p = state.m_parameters[name]) {
 				const_cast<EffectParameter*>(p)->SetValue(val);
 			}
 			};
 
 		// 1. WorldViewProj
-		if (m_dirtyFlags & DirtyWorldViewProj) {
-			m_worldView = Matrix::Multiply(m_world, m_view);
-			const Matrix worldViewProj = Matrix::Multiply(m_worldView, m_projection);
+		if (state.m_dirtyFlags & DirtyWorldViewProj) {
+			state.m_worldView = Matrix::Multiply(state.m_world, state.m_view);
+			const Matrix worldViewProj = Matrix::Multiply(state.m_worldView, state.m_projection);
 			setParam("u_worldViewProj", worldViewProj);
-			m_dirtyFlags &= ~DirtyWorldViewProj;
+			state.m_dirtyFlags &= ~DirtyWorldViewProj;
 		}
 
 		// 2. World e WorldInverseTranspose (para normais)
-		if (m_dirtyFlags & DirtyWorld) {
-			const Matrix worldInverse = Matrix::Invert(m_world);
+		if (state.m_dirtyFlags & DirtyWorld) {
+			const Matrix worldInverse = Matrix::Invert(state.m_world);
 			const Matrix worldInverseTranspose = Matrix::Transpose(worldInverse);
-			setParam("u_world", m_world);
+			setParam("u_world", state.m_world);
 			setParam("u_worldInverseTranspose", worldInverseTranspose);
-			m_dirtyFlags &= ~DirtyWorld;
+			state.m_dirtyFlags &= ~DirtyWorld;
 		}
 
 		// 3. Posição da câmera no espaço do mundo (extraída da inversa da View)
-		if (m_dirtyFlags & DirtyEyePosition) {
-			const Matrix viewInverse = Matrix::Invert(m_view);
+		if (state.m_dirtyFlags & DirtyEyePosition) {
+			const Matrix viewInverse = Matrix::Invert(state.m_view);
 			setParam("u_eyePosition", Vector3(viewInverse.M41, viewInverse.M42, viewInverse.M43));
-			m_dirtyFlags &= ~DirtyEyePosition;
+			state.m_dirtyFlags &= ~DirtyEyePosition;
 		}
 
 		// 4. Cores do Material e Flags de Estado (empacotadas em Vec4 para o bgfx)
-		if (m_dirtyFlags & DirtyMaterialColor) {
-			if (m_lightingEnabled) {
+		if (state.m_dirtyFlags & DirtyMaterialColor) {
+			if (state.m_lightingEnabled) {
 				setParam("u_diffuseColor", Vector4(
-					m_diffuseColor.X * m_alpha,
-					m_diffuseColor.Y * m_alpha,
-					m_diffuseColor.Z * m_alpha,
-					m_alpha));
+					state.m_diffuseColor.X * state.m_alpha,
+					state.m_diffuseColor.Y * state.m_alpha,
+					state.m_diffuseColor.Z * state.m_alpha,
+					state.m_alpha));
 
 				setParam("u_emissiveColor", Vector3(
-					(m_emissiveColor.X + m_ambientLightColor.X * m_diffuseColor.X) * m_alpha,
-					(m_emissiveColor.Y + m_ambientLightColor.Y * m_diffuseColor.Y) * m_alpha,
-					(m_emissiveColor.Z + m_ambientLightColor.Z * m_diffuseColor.Z) * m_alpha));
+					(state.m_emissiveColor.X + state.m_ambientLightColor.X * state.m_diffuseColor.X) * state.m_alpha,
+					(state.m_emissiveColor.Y + state.m_ambientLightColor.Y * state.m_diffuseColor.Y) * state.m_alpha,
+					(state.m_emissiveColor.Z + state.m_ambientLightColor.Z * state.m_diffuseColor.Z) * state.m_alpha));
 			}
 			else {
 				setParam("u_diffuseColor", Vector4(
-					(m_diffuseColor.X + m_emissiveColor.X) * m_alpha,
-					(m_diffuseColor.Y + m_emissiveColor.Y) * m_alpha,
-					(m_diffuseColor.Z + m_emissiveColor.Z) * m_alpha,
-					m_alpha));
+					(state.m_diffuseColor.X + state.m_emissiveColor.X) * state.m_alpha,
+					(state.m_diffuseColor.Y + state.m_emissiveColor.Y) * state.m_alpha,
+					(state.m_diffuseColor.Z + state.m_emissiveColor.Z) * state.m_alpha,
+					state.m_alpha));
 			}
 
-			setParam("u_specularColor", Vector4(m_specularColor.X, m_specularColor.Y, m_specularColor.Z, m_specularPower));
+			setParam("u_specularColor", Vector4(
+				state.m_specularColor.X,
+				state.m_specularColor.Y,
+				state.m_specularColor.Z,
+				state.m_specularPower));
 
 			// Flags empacotadas em um único Vec4: (TextureEnabled, VertexColorEnabled, LightingEnabled, FogEnabled)
 			setParam("u_shaderFlags", Vector4(
-				m_textureEnabled ? 1.0f : 0.0f,
-				m_vertexColorEnabled ? 1.0f : 0.0f,
-				m_lightingEnabled ? 1.0f : 0.0f,
-				m_fogEnabled ? 1.0f : 0.0f));
+				state.m_textureEnabled ? 1.0f : 0.0f,
+				state.m_vertexColorEnabled ? 1.0f : 0.0f,
+				state.m_lightingEnabled ? 1.0f : 0.0f,
+				state.m_fogEnabled ? 1.0f : 0.0f));
 
-			m_dirtyFlags &= ~DirtyMaterialColor;
+			state.m_dirtyFlags &= ~DirtyMaterialColor;
 		}
 
 		// 5. Luzes Direcionais
-		if (m_dirtyFlags & DirtyLights) {
+		if (state.m_dirtyFlags & DirtyLights) {
 			auto uploadLight = [&](int idx, DirectionalLight const& light) {
 				const std::string prefix = "u_dirLight" + std::to_string(idx);
-				if (m_lightingEnabled && light.Enabled()) {
+				if (state.m_lightingEnabled && light.Enabled()) {
 					setParam(prefix + "Direction", light.Direction());
 					setParam(prefix + "DiffuseColor", light.DiffuseColor());
 					setParam(prefix + "SpecularColor", light.SpecularColor());
@@ -1523,30 +1529,30 @@ namespace Xna {
 				}
 				};
 
-			uploadLight(0, m_light0);
-			uploadLight(1, m_light1);
-			uploadLight(2, m_light2);
-			m_dirtyFlags &= ~DirtyLights;
+			uploadLight(0, state.m_light0);
+			uploadLight(1, state.m_light1);
+			uploadLight(2, state.m_light2);
+			state.m_dirtyFlags &= ~DirtyLights;
 		}
 
 		// 6. Neblina (Fog)
-		if (m_dirtyFlags & (DirtyFog | DirtyFogEnable)) {
-			if (m_fogEnabled) {
-				const float range = (m_fogStart == m_fogEnd) ? 0.0001f : (m_fogStart - m_fogEnd);
+		if (state.m_dirtyFlags & (DirtyFog | DirtyFogEnable)) {
+			if (state.m_fogEnabled) {
+				const float range = (state.m_fogStart == state.m_fogEnd) ? 0.0001f : (state.m_fogStart - state.m_fogEnd);
 				const float scale = 1.0f / range;
 				// Vetor de projeção da distância da câmera (fórmula oficial do XNA BasicEffect)
 				setParam("u_fogVector", Vector4(
-					m_worldView.M13 * scale,
-					m_worldView.M23 * scale,
-					m_worldView.M33 * scale,
-					(m_worldView.M43 + m_fogStart) * scale));
-				setParam("u_fogColor", m_fogColor);
+					state.m_worldView.M13 * scale,
+					state.m_worldView.M23 * scale,
+					state.m_worldView.M33 * scale,
+					(state.m_worldView.M43 + state.m_fogStart) * scale));
+				setParam("u_fogColor", state.m_fogColor);
 			}
 			else {
 				setParam("u_fogVector", Vector4::Zero());
 			}
 
-			m_dirtyFlags &= ~(DirtyFog | DirtyFogEnable);
+			state.m_dirtyFlags &= ~(DirtyFog | DirtyFogEnable);
 		}
 	}
 }
@@ -1580,7 +1586,7 @@ namespace Xna {
 	int32_t ModelMeshPart::PrimitiveCount() const noexcept { return m_impl->m_primitiveCount; }
 	const VertexBuffer& ModelMeshPart::VertexBuffer() const noexcept { return m_impl->m_vertexBuffer; }
 	const IndexBuffer& ModelMeshPart::IndexBuffer() const noexcept { return m_impl->m_indexBuffer; }
-	const Effect& ModelMeshPart::Effect() const noexcept { return m_impl->m_effect; }
+	Effect& ModelMeshPart::Effect() const noexcept { return m_impl->m_effect; }
 	std::any& ModelMeshPart::Tag() noexcept { return m_impl->m_tag; }
 	const std::any& ModelMeshPart::Tag() const noexcept { return m_impl->m_tag; }
 
@@ -1609,8 +1615,8 @@ namespace Xna {
 	const std::string& ModelMesh::Name() const { return m_impl->m_name; }
 	ModelBone ModelMesh::ParentBone() const noexcept { return m_impl->m_parentBone; }
 	const BoundingSphere& ModelMesh::BoundingSphere() const noexcept { return m_impl->m_boundingSphere; }
-	const ModelMeshPartCollection& ModelMesh::MeshParts() const noexcept { return m_impl->m_meshParts; }
-	const ModelEffectCollection& ModelMesh::Effects() const noexcept { return m_impl->m_effects; }
+	ModelMeshPartCollection& ModelMesh::MeshParts() const noexcept { return m_impl->m_meshParts; }
+	ModelEffectCollection& ModelMesh::Effects() const noexcept { return m_impl->m_effects; }
 	std::any& ModelMesh::Tag() noexcept { return m_impl->m_tag; }
 	const std::any& ModelMesh::Tag() const noexcept { return m_impl->m_tag; }
 
@@ -1642,8 +1648,8 @@ namespace Xna {
 	// MODEL
 	// =========================================================================
 	ModelBone Model::Root() const noexcept { return m_impl->m_root; }
-	const ModelBoneCollection& Model::Bones() const noexcept { return m_impl->m_bones; }
-	const ModelMeshCollection& Model::Meshes() const noexcept { return m_impl->m_meshes; }
+	ModelBoneCollection& Model::Bones() const noexcept { return m_impl->m_bones; }
+	ModelMeshCollection& Model::Meshes() const noexcept { return m_impl->m_meshes; }
 	std::any& Model::Tag() noexcept { return m_impl->m_tag; }
 	const std::any& Model::Tag() const noexcept { return m_impl->m_tag; }
 

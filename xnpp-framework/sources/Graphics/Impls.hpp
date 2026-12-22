@@ -516,10 +516,7 @@ namespace Xna {
 		EffectTechniqueCollection m_techniques;
 		EffectTechnique m_currentTechnique;
 		std::function<void()> m_onApply;
-	};
-
-	// Adicione em GraphicsDevice::Impl:
-	// virtual void SetActiveProgram(uint16_t programHandle) = 0;
+	};	
 }
 
 //////////////////////////////////////////////////////////////////

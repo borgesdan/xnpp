@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -1784,9 +1783,6 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 // EFFECT                                                       //
 //////////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////
-// EFFECT                                                       //
-//////////////////////////////////////////////////////////////////
 namespace Xna {
 	enum class EffectParameterClass {
 		Scalar,
@@ -1951,6 +1947,7 @@ namespace Xna {
 		explicit Effect(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
 		Impl* GetImpl() const noexcept { return m_impl.get(); }
+		const std::shared_ptr<Impl>& GetSharedImpl() const noexcept { return m_impl; }
 
 	protected:
 		virtual void OnApply() {}
@@ -2525,85 +2522,92 @@ namespace Xna {
 
 	class XNPP_API BasicEffect : public Effect {
 	public:
+		struct State;
+
 		explicit BasicEffect(GraphicsDevice& graphicsDevice);
-		BasicEffect(const BasicEffect& other);
-		BasicEffect(BasicEffect&& other) noexcept;
-		BasicEffect& operator=(const BasicEffect& other);
-		BasicEffect& operator=(BasicEffect&& other) noexcept;
+		explicit BasicEffect(std::shared_ptr<State> state) noexcept;
+
+		BasicEffect(const BasicEffect& other) = default;
+		BasicEffect(BasicEffect&& other) noexcept = default;
+		BasicEffect& operator=(const BasicEffect& other) = default;
+		BasicEffect& operator=(BasicEffect&& other) noexcept = default;
 		~BasicEffect() override = default;
 
+		[[nodiscard]] static std::optional<BasicEffect> TryCast(const Effect& effect) noexcept;
+
 		// --- Matrizes (IEffectMatrices) ---
-		const Matrix& World() const noexcept { return m_world; }
+		const Matrix& World() const noexcept;
 		void World(Matrix const& value) noexcept;
 
-		const Matrix& View() const noexcept { return m_view; }
+		const Matrix& View() const noexcept;
 		void View(Matrix const& value) noexcept;
 
-		const Matrix& Projection() const noexcept { return m_projection; }
+		const Matrix& Projection() const noexcept;
 		void Projection(Matrix const& value) noexcept;
 
 		// --- Material & Cor ---
-		Vector3 DiffuseColor() const noexcept { return m_diffuseColor; }
+		Vector3 DiffuseColor() const noexcept;
 		void DiffuseColor(Vector3 const& value) noexcept;
 
-		Vector3 EmissiveColor() const noexcept { return m_emissiveColor; }
+		Vector3 EmissiveColor() const noexcept;
 		void EmissiveColor(Vector3 const& value) noexcept;
 
-		Vector3 SpecularColor() const noexcept { return m_specularColor; }
+		Vector3 SpecularColor() const noexcept;
 		void SpecularColor(Vector3 const& value) noexcept;
 
-		float SpecularPower() const noexcept { return m_specularPower; }
+		float SpecularPower() const noexcept;
 		void SpecularPower(float value) noexcept;
 
-		float Alpha() const noexcept { return m_alpha; }
+		float Alpha() const noexcept;
 		void Alpha(float value) noexcept;
 
-		bool VertexColorEnabled() const noexcept { return m_vertexColorEnabled; }
+		bool VertexColorEnabled() const noexcept;
 		void VertexColorEnabled(bool value) noexcept;
 
 		// --- Textura ---
-		const Texture2D& Texture() const noexcept { return m_texture; }
+		const Texture2D& Texture() const noexcept;
 		void Texture(Texture2D const& value);
 
-		bool TextureEnabled() const noexcept { return m_textureEnabled; }
+		bool TextureEnabled() const noexcept;
 		void TextureEnabled(bool value) noexcept;
 
 		// --- Iluminação (IEffectLights) ---
-		bool LightingEnabled() const noexcept { return m_lightingEnabled; }
+		bool LightingEnabled() const noexcept;
 		void LightingEnabled(bool value) noexcept;
 
-		bool PreferPerPixelLighting() const noexcept { return m_preferPerPixelLighting; }
+		bool PreferPerPixelLighting() const noexcept;
 		void PreferPerPixelLighting(bool value) noexcept;
 
-		Vector3 AmbientLightColor() const noexcept { return m_ambientLightColor; }
+		Vector3 AmbientLightColor() const noexcept;
 		void AmbientLightColor(Vector3 const& value) noexcept;
 
-		DirectionalLight& DirectionalLight0() noexcept { m_dirtyFlags |= DirtyLights; return m_light0; }
-		const DirectionalLight& DirectionalLight0() const noexcept { return m_light0; }
+		DirectionalLight& DirectionalLight0() noexcept;
+		const DirectionalLight& DirectionalLight0() const noexcept;
 
-		DirectionalLight& DirectionalLight1() noexcept { m_dirtyFlags |= DirtyLights; return m_light1; }
-		const DirectionalLight& DirectionalLight1() const noexcept { return m_light1; }
+		DirectionalLight& DirectionalLight1() noexcept;
+		const DirectionalLight& DirectionalLight1() const noexcept;
 
-		DirectionalLight& DirectionalLight2() noexcept { m_dirtyFlags |= DirtyLights; return m_light2; }
-		const DirectionalLight& DirectionalLight2() const noexcept { return m_light2; }
+		DirectionalLight& DirectionalLight2() noexcept;
+		const DirectionalLight& DirectionalLight2() const noexcept;
 
 		void EnableDefaultLighting();
 
 		// --- Neblina / Fog (IEffectFog) ---
-		bool FogEnabled() const noexcept { return m_fogEnabled; }
+		bool FogEnabled() const noexcept;
 		void FogEnabled(bool value) noexcept;
 
-		float FogStart() const noexcept { return m_fogStart; }
+		float FogStart() const noexcept;
 		void FogStart(float value) noexcept;
 
-		float FogEnd() const noexcept { return m_fogEnd; }
+		float FogEnd() const noexcept;
 		void FogEnd(float value) noexcept;
 
-		Vector3 FogColor() const noexcept { return m_fogColor; }
+		Vector3 FogColor() const noexcept;
 		void FogColor(Vector3 const& value) noexcept;
 
 	private:
 		void BindOnApply();
+		static void ApplyState(State& state);
 
 	protected:
 		void OnApply() override;
@@ -2621,34 +2625,7 @@ namespace Xna {
 			DirtyFlagsAll = 0xFFFFFFFF
 		};
 
-		uint32_t m_dirtyFlags{ DirtyFlagsAll };
-
-		Matrix m_world{ Matrix::Identity() };
-		Matrix m_view{ Matrix::Identity() };
-		Matrix m_projection{ Matrix::Identity() };
-		Matrix m_worldView{ Matrix::Identity() };
-
-		Vector3 m_diffuseColor{ Vector3::One() };
-		Vector3 m_emissiveColor{ Vector3::Zero() };
-		Vector3 m_specularColor{ Vector3::One() };
-		float m_specularPower{ 16.0f };
-		float m_alpha{ 1.0f };
-
-		bool m_vertexColorEnabled{ false };
-		bool m_textureEnabled{ false };
-		Texture2D m_texture{};
-
-		bool m_lightingEnabled{ false };
-		bool m_preferPerPixelLighting{ false };
-		Vector3 m_ambientLightColor{ Vector3::Zero() };
-		DirectionalLight m_light0{};
-		DirectionalLight m_light1{};
-		DirectionalLight m_light2{};
-
-		bool m_fogEnabled{ false };
-		float m_fogStart{ 0.0f };
-		float m_fogEnd{ 1.0f };
-		Vector3 m_fogColor{ Vector3::Zero() };
+		std::shared_ptr<State> m_state;
 
 		friend class BasicEffectReader;
 	};
@@ -2730,7 +2707,7 @@ namespace Xna {
 		[[nodiscard]] const Xna::VertexBuffer& VertexBuffer() const noexcept;
 		[[nodiscard]] const Xna::IndexBuffer& IndexBuffer() const noexcept;
 
-		[[nodiscard]] const Xna::Effect& Effect() const noexcept;
+		[[nodiscard]] Xna::Effect& Effect() const noexcept;
 		void Effect(Xna::Effect const& effect);
 
 		[[nodiscard]] std::any& Tag() noexcept;
@@ -2738,6 +2715,8 @@ namespace Xna {
 
 		[[nodiscard]] bool IsValid() const noexcept { return m_impl != nullptr; }
 		[[nodiscard]] std::shared_ptr<Impl> GetImpl() const noexcept { return m_impl; }
+
+		explicit operator bool() const noexcept { return m_impl != nullptr; }
 
 	private:
 		std::shared_ptr<Impl> m_impl;
@@ -2757,8 +2736,8 @@ namespace Xna {
 		[[nodiscard]] ModelBone ParentBone() const noexcept;
 		[[nodiscard]] const Xna::BoundingSphere& BoundingSphere() const noexcept;
 
-		[[nodiscard]] const ModelMeshPartCollection& MeshParts() const noexcept;
-		[[nodiscard]] const ModelEffectCollection& Effects() const noexcept;
+		[[nodiscard]] ModelMeshPartCollection& MeshParts() const noexcept;
+		[[nodiscard]] ModelEffectCollection& Effects() const noexcept;
 
 		[[nodiscard]] std::any& Tag() noexcept;
 		[[nodiscard]] const std::any& Tag() const noexcept;
@@ -2767,6 +2746,8 @@ namespace Xna {
 
 		[[nodiscard]] bool IsValid() const noexcept { return m_impl != nullptr; }
 		[[nodiscard]] std::shared_ptr<Impl> GetImpl() const noexcept { return m_impl; }
+
+		explicit operator bool() const noexcept { return m_impl != nullptr; }
 
 	private:
 		std::shared_ptr<Impl> m_impl;
@@ -2784,8 +2765,8 @@ namespace Xna {
 		explicit Model(std::shared_ptr<Impl> impl) noexcept : m_impl(std::move(impl)) {}
 
 		[[nodiscard]] ModelBone Root() const noexcept;
-		[[nodiscard]] const ModelBoneCollection& Bones() const noexcept;
-		[[nodiscard]] const ModelMeshCollection& Meshes() const noexcept;
+		[[nodiscard]] ModelBoneCollection& Bones() const noexcept;
+		[[nodiscard]] ModelMeshCollection& Meshes() const noexcept;
 
 		[[nodiscard]] std::any& Tag() noexcept;
 		[[nodiscard]] const std::any& Tag() const noexcept;
@@ -2798,6 +2779,8 @@ namespace Xna {
 
 		[[nodiscard]] bool IsDisposed() const noexcept { return m_impl == nullptr; }
 		[[nodiscard]] std::shared_ptr<Impl> GetImpl() const noexcept { return m_impl; }
+
+		explicit operator bool() const noexcept { return m_impl != nullptr; }
 
 	private:
 		std::shared_ptr<Impl> m_impl;

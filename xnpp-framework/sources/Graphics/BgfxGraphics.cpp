@@ -1275,13 +1275,6 @@ namespace Xna {
 	// =========================================================================
 	// EFFECT PARAMETER
 	// =========================================================================
-	BgfxEffectParameterImpl::~BgfxEffectParameterImpl() {
-		// Nota: bgfx::destroy(m_uniformHandle) pode ser chamado apenas se este Impl detiver a posse exclusiva
-		if (bgfx::isValid(m_uniformHandle)) {
-			bgfx::destroy(m_uniformHandle);
-		}
-	}
-
 	void BgfxEffectParameterImpl::Apply(uint8_t& textureStageCounter) {
 		if (!bgfx::isValid(m_uniformHandle)) return;
 
@@ -1339,12 +1332,7 @@ namespace Xna {
 
 	// =========================================================================
 	// EFFECT
-	// =========================================================================
-	BgfxEffectImpl::~BgfxEffectImpl() {
-		if (bgfx::isValid(m_programHandle)) {
-			bgfx::destroy(m_programHandle);
-		}
-	}
+	// =========================================================================	
 
 	void BgfxEffectImpl::Init(std::span<const uint8_t> vsCode, std::span<const uint8_t> fsCode) {
 		XNPP_CORE_ASSERT(!vsCode.empty() && !fsCode.empty(), "Binarios de shader vazios.");

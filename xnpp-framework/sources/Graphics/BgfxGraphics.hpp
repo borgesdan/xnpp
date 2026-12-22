@@ -788,7 +788,12 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 namespace Xna {
 	struct BgfxEffectParameterImpl final : EffectParameter::Impl {
-		~BgfxEffectParameterImpl() override;
+		~BgfxEffectParameterImpl() override {			
+			if (bgfx::isValid(m_uniformHandle)) {
+				bgfx::destroy(m_uniformHandle);
+			}
+		}
+
 		void Apply(uint8_t& textureStageCounter) override;
 
 		bgfx::UniformHandle m_uniformHandle{ bgfx::kInvalidHandle };
@@ -797,12 +802,23 @@ namespace Xna {
 	};
 
 	struct BgfxEffectPassImpl final : EffectPass::Impl {
+		~BgfxEffectPassImpl() override {
+			if (bgfx::isValid(m_programHandle)) {
+				bgfx::destroy(m_programHandle);
+			}
+		}
+
 		void Apply() override;
 		bgfx::ProgramHandle m_programHandle{ bgfx::kInvalidHandle };
 	};
 
 	struct BgfxEffectImpl final : Effect::Impl {
-		~BgfxEffectImpl() override;
+		~BgfxEffectImpl() override {
+			if (bgfx::isValid(m_programHandle)) {
+				bgfx::destroy(m_programHandle);
+			}
+		}
+
 		void Init(std::span<const uint8_t> vsCode, std::span<const uint8_t> fsCode);
 
 		bgfx::ProgramHandle m_programHandle{ bgfx::kInvalidHandle };
