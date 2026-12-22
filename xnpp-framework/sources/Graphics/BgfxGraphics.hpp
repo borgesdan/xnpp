@@ -784,48 +784,6 @@ namespace Xna {
 }
 
 //////////////////////////////////////////////////////////////////
-// EFFECT														//
-//////////////////////////////////////////////////////////////////
-namespace Xna {
-	struct BgfxEffectParameterImpl final : EffectParameter::Impl {
-		~BgfxEffectParameterImpl() override {			
-			if (bgfx::isValid(m_uniformHandle)) {
-				bgfx::destroy(m_uniformHandle);
-			}
-		}
-
-		void Apply(uint8_t& textureStageCounter) override;
-
-		bgfx::UniformHandle m_uniformHandle{ bgfx::kInvalidHandle };
-		bgfx::UniformType::Enum m_bgfxType{ bgfx::UniformType::Vec4 };
-		uint16_t m_numElements{ 1 };
-	};
-
-	struct BgfxEffectPassImpl final : EffectPass::Impl {
-		~BgfxEffectPassImpl() override {
-			if (bgfx::isValid(m_programHandle)) {
-				bgfx::destroy(m_programHandle);
-			}
-		}
-
-		void Apply() override;
-		bgfx::ProgramHandle m_programHandle{ bgfx::kInvalidHandle };
-	};
-
-	struct BgfxEffectImpl final : Effect::Impl {
-		~BgfxEffectImpl() override {
-			if (bgfx::isValid(m_programHandle)) {
-				bgfx::destroy(m_programHandle);
-			}
-		}
-
-		void Init(std::span<const uint8_t> vsCode, std::span<const uint8_t> fsCode);
-
-		bgfx::ProgramHandle m_programHandle{ bgfx::kInvalidHandle };
-	};
-}
-
-//////////////////////////////////////////////////////////////////
 // GRAPHICS DEVICE												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
@@ -842,13 +800,13 @@ namespace Xna {
 
 		void SetVertexBuffer(VertexBuffer const& vertexBuffer, uint32_t vertexOffset) override;
 		void DrawPrimitives(PrimitiveType primitiveType, int32_t startVertex, int32_t primitiveCount) override;
-		
+
 		void DrawIndexedPrimitives(
 			PrimitiveType primitiveType,
 			int32_t baseVertex, int32_t minVertexIndex,
 			int32_t numVertices, int32_t startIndex,
 			int32_t primitiveCount) override;
-		
+
 		void DrawUserPrimitives(
 			PrimitiveType primitiveType,
 			const void* vertexData,
@@ -873,7 +831,6 @@ namespace Xna {
 		uint16_t CurrentViewId() const override { return m_currentViewId; }
 		void SetActiveProgram(uint16_t handle) override { m_activeProgramHandle = handle; }
 
-	private:
 		void ApplyViewport();
 		uint32_t GetBgfxResetFlags() const;
 		uint64_t GetPrimitiveTopologyFlags(PrimitiveType type) const;
@@ -882,5 +839,53 @@ namespace Xna {
 		uint16_t m_nextViewId{ 1 };
 		bool m_ownsBgfxContext{ false };
 		uint16_t m_activeProgramHandle{ bgfx::kInvalidHandle };
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// EFFECT														//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct BgfxEffectParameterImpl final : EffectParameter::Impl {
+		~BgfxEffectParameterImpl() override {			
+			if (bgfx::isValid(m_uniformHandle)) {
+				bgfx::destroy(m_uniformHandle);
+			}
+		}
+
+		void Apply(uint8_t& textureStageCounter) override;
+
+		bgfx::UniformHandle m_uniformHandle{ bgfx::kInvalidHandle };
+		bgfx::UniformType::Enum m_bgfxType{ bgfx::UniformType::Vec4 };
+		uint16_t m_numElements{ 1 };
+	};
+
+	struct BgfxEffectPassImpl final : EffectPass::Impl {
+		~BgfxEffectPassImpl() override = default; // Posse exclusiva do BgfxEffectImpl
+
+		void Apply() override;
+		bgfx::ProgramHandle m_programHandle{ bgfx::kInvalidHandle };
+	};
+
+	struct BgfxEffectImpl final : Effect::Impl {
+		~BgfxEffectImpl() override {
+			if (bgfx::isValid(m_programHandle)) {
+				if (m_graphicsDevice) {
+					auto deviceImpl = static_cast<BgfxGraphicsDeviceImpl*>(m_graphicsDevice->GetImpl());
+					if (deviceImpl && deviceImpl->m_activeProgramHandle == m_programHandle.idx) {
+						deviceImpl->m_activeProgramHandle = BGFX_INVALID_HANDLE;
+					}
+				}
+				bgfx::destroy(m_programHandle);
+				m_programHandle = BGFX_INVALID_HANDLE;
+			}
+		}
+
+		void Init(
+			std::span<const uint8_t> vsCode,
+			std::span<const uint8_t> fsCode,
+			std::weak_ptr<Effect::Impl> owner = {});
+
+		bgfx::ProgramHandle m_programHandle{ bgfx::kInvalidHandle };
 	};
 }

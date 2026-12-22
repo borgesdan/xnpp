@@ -1950,6 +1950,12 @@ namespace Xna {
 		const std::shared_ptr<Impl>& GetSharedImpl() const noexcept { return m_impl; }
 
 	protected:
+		Effect(
+			std::shared_ptr<Impl> impl,
+			GraphicsDevice& graphicsDevice,
+			std::span<const uint8_t> vertexShaderCode,
+			std::span<const uint8_t> fragmentShaderCode);
+
 		virtual void OnApply() {}
 		std::shared_ptr<Impl> m_impl;
 	};
@@ -2463,7 +2469,7 @@ namespace Xna {
 		struct Impl;
 		GraphicsDevice(std::shared_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
-		const Impl* GetImpl() const noexcept { return m_impl.get(); }
+		Impl* GetImpl() const noexcept { return m_impl.get(); }
 
 		const std::shared_ptr<Impl> GetSharedImpl() const noexcept { return m_impl; }
 	private:
@@ -2635,7 +2641,7 @@ namespace Xna {
 // MODEL		                                                //
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	/* 
+	/*
 	Model
 		├── Root(ModelBone*)
 		├── Bones(ModelBoneCollection) -> Hierarquia de nós(árvore de transformações locais)

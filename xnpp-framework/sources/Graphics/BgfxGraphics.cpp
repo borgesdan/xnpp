@@ -1334,7 +1334,7 @@ namespace Xna {
 	// EFFECT
 	// =========================================================================	
 
-	void BgfxEffectImpl::Init(std::span<const uint8_t> vsCode, std::span<const uint8_t> fsCode) {
+	void BgfxEffectImpl::Init(std::span<const uint8_t> vsCode, std::span<const uint8_t> fsCode, std::weak_ptr<Effect::Impl> owner) {
 		XNPP_CORE_ASSERT(!vsCode.empty() && !fsCode.empty(), "Binarios de shader vazios.");
 
 		const bgfx::Memory* vsMem = bgfx::copy(vsCode.data(), static_cast<uint32_t>(vsCode.size()));
@@ -1411,7 +1411,7 @@ namespace Xna {
 		auto passImpl = std::make_shared<BgfxEffectPassImpl>();
 		passImpl->m_name = "Pass0";
 		passImpl->m_graphicsDevice = m_graphicsDevice;
-		passImpl->m_effectImpl = shared_from_this();
+		passImpl->m_effectImpl = owner.expired() ? shared_from_this() : std::move(owner);
 		passImpl->m_programHandle = m_programHandle;
 		passImpl->m_parameters = std::move(internalParams);
 

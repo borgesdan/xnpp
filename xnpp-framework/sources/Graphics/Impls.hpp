@@ -516,6 +516,9 @@ namespace Xna {
 		EffectTechniqueCollection m_techniques;
 		EffectTechnique m_currentTechnique;
 		std::function<void()> m_onApply;
+
+		// Mantém o backend gráfico (ex.: BgfxEffectImpl) vivo enquanto este Effect/State existir
+		std::shared_ptr<Effect::Impl> m_backend;
 	};	
 }
 

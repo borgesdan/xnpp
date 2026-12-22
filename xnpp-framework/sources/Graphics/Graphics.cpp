@@ -956,6 +956,28 @@ namespace Xna {
 		m_impl = std::move(bgfxImpl);
 	}
 
+	Effect::Effect(
+		std::shared_ptr<Impl> impl,
+		GraphicsDevice& graphicsDevice,
+		std::span<const uint8_t> vertexShaderCode,
+		std::span<const uint8_t> fragmentShaderCode)
+		: m_impl(std::move(impl)) {
+		auto bgfxImpl = std::make_shared<BgfxEffectImpl>();
+		bgfxImpl->m_graphicsDevice = &graphicsDevice;
+		bgfxImpl->Init(vertexShaderCode, fragmentShaderCode, m_impl);
+
+		if (m_impl) {
+			m_impl->m_graphicsDevice = &graphicsDevice;
+			m_impl->m_parameters = bgfxImpl->m_parameters;
+			m_impl->m_techniques = bgfxImpl->m_techniques;
+			m_impl->m_currentTechnique = bgfxImpl->m_currentTechnique;
+			m_impl->m_backend = std::move(bgfxImpl);
+		}
+		else {
+			m_impl = std::move(bgfxImpl);
+		}
+	}
+
 	// Em Effect.hpp / Graphics.cpp
 	EffectParameterCollection const& Effect::Parameters() const {
 		return m_impl->m_parameters;
@@ -1239,20 +1261,11 @@ namespace Xna {
 
 	BasicEffect::BasicEffect(GraphicsDevice& graphicsDevice)
 		: Effect(
+			std::make_shared<State>(),
 			graphicsDevice,
 			GetPlatformShaderByte("engine/shaders", "vs_basic_effect"),
 			GetPlatformShaderByte("engine/shaders", "fs_basic_effect")) {
-
-		auto state = std::make_shared<State>();
-		if (m_impl) {
-			state->m_graphicsDevice = m_impl->m_graphicsDevice;
-			state->m_parameters = m_impl->m_parameters;
-			state->m_techniques = m_impl->m_techniques;
-			state->m_currentTechnique = m_impl->m_currentTechnique;
-		}
-
-		m_state = state;
-		m_impl = state;
+		m_state = std::static_pointer_cast<State>(m_impl);
 
 		m_state->m_light0.Enabled(true);
 		m_state->m_light0.Direction(Vector3(0.0f, -1.0f, 0.0f));
