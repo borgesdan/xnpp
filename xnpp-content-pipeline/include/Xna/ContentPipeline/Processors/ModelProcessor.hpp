@@ -17,7 +17,7 @@ namespace Xna {
 		bool PremultiplyTextureAlpha{ true };
 		bool ColorKeyEnabled{ false };
 		Color ColorKeyColor{ Color::Magenta() };
-		bool SwapWindingOrder{ false };
+		bool SwapWindingOrder{ true };
 
 		void ApplyParameters(OpaqueDataDictionary const& parameters) override;
 		ModelContent ProcessT(std::shared_ptr<NodeContent>& input, ContentProcessorContext& context) override;
