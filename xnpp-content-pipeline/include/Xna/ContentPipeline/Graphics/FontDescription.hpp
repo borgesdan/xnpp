@@ -8,12 +8,12 @@
 #include <unordered_map>
 #include <vector>
 #include <Xna/Macros/Api.hpp>
-#include <Xna/Macros/Utils.hpp>
+
 
 //---------------------------------------------------//
 //CHARACTER REGION
 //---------------------------------------------------//
-namespace Xna {
+namespace Xna::Pipeline {
 	struct CharacterRegion {
 		uint32_t Start{ 0 };
 		uint32_t End{ 0 };
@@ -82,7 +82,7 @@ namespace Xna {
 //---------------------------------------------------//
 //FONT DESCRIPTION
 //---------------------------------------------------//
-namespace Xna {
+namespace Xna::Pipeline {
 	enum class FontDescriptionStyle
 	{
 		Regular = 0,

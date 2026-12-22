@@ -1,5 +1,4 @@
-#ifndef CONTENT_CLI_PROJECT_READER_HPP
-#define CONTENT_CLI_PROJECT_READER_HPP
+#pragma once
 
 #include <iostream>
 #include <fstream>
@@ -9,7 +8,7 @@
 #include <nlohmann/json.hpp>
 #include <Xna/ContentPipeline/CompileItem.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
     struct ItemGroups {
         std::vector<CompileItem> CompileItems;
         std::vector<NoneItem> NoneItems;
@@ -25,4 +24,3 @@ namespace Xna {
     };
 }
 
-#endif

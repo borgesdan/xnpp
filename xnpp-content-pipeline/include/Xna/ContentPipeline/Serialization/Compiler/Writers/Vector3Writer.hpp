@@ -1,10 +1,9 @@
-#ifndef XNA_WRITERS_VECTOR3WRITTER_HPP
-#define XNA_WRITERS_VECTOR3WRITTER_HPP
+#pragma once
 
 #include "../BuiltinTypeWriter.hpp"
 #include <Xna/Framework/Framework.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct Vector3Writer final : public BuiltinTypeWriter<Vector3> {
 		inline std::string GetRuntimeReader(TargetPlatform targetPlatform) override {
 			return "Vector3Reader";
@@ -17,4 +16,3 @@ namespace Xna {
 	};
 }
 
-#endif

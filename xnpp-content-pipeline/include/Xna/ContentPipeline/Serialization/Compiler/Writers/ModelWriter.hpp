@@ -7,7 +7,7 @@
 #include "Xna/ContentPipeline/Serialization/Compiler/BuiltinTypeWriter.hpp"
 #include "Xna/ContentPipeline/Serialization/Compiler/ContentWriter.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct StringWriter final : public BuiltinTypeWriter<std::string> {
 		std::string GetRuntimeReader(TargetPlatform /*targetPlatform*/) override {
 			return "StringReader";

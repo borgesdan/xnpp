@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_EXTERNALREFERENCE_HPP
-#define XNA_CONTENTPIPELINE_EXTERNALREFERENCE_HPP
+#pragma once
 
 #include "ContentItem.hpp"
 #include "PathUtils.hpp"
@@ -7,7 +6,7 @@
 #include <filesystem>
 #include <optional>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct ExternalReferenceBase : public ContentItem {
 	public:
 		virtual ~ExternalReferenceBase() = default;
@@ -43,4 +42,3 @@ namespace Xna {
 	};
 }
 
-#endif

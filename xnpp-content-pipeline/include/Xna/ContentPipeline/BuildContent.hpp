@@ -11,7 +11,7 @@
 #include <vector>
 #include <string>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct BuildContent {
 		XNPP_API BuildContent(
 			ContentBuildLogger logger,

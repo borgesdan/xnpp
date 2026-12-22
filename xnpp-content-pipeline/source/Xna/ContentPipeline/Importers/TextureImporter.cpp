@@ -10,7 +10,7 @@
 
 namespace fs = std::filesystem;
 
-namespace Xna {
+namespace Xna::Pipeline {
     Texture2DContent Texture2DImporter::ImportT(std::filesystem::path const& file, ContentImporterContext& context) {
         int width;
         int height;

@@ -5,7 +5,7 @@
 #include <memory>
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct Texture2DImporter : public ContentImporter<Texture2DContent> {
 		std::optional<ContentImporterAttribute> GetAttribute() const override {
 			ContentImporterAttribute attr({ ".bmp", ".dds", ".dib", ".hdr", ".jpg", ".jpeg", ".pfm", ".png", ".ppm", ".tga", ".gif" });

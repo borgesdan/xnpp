@@ -4,7 +4,7 @@
 
 namespace fs = std::filesystem;
 
-namespace Xna {
+namespace Xna::Pipeline {
 	std::filesystem::path PathUtils::GetFullPath(std::filesystem::path const& path) {
 		if (path.empty())
 			throw std::invalid_argument("Path is empty.");

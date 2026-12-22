@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_XNACONTENTPROCESSORCONTEXT_HPP
-#define XNA_CONTENTPIPELINE_XNACONTENTPROCESSORCONTEXT_HPP
+#pragma once
 
 #include "ContentProcessorContext.hpp"
 #include "BuildItem.hpp"
@@ -8,14 +7,14 @@
 #include <string>
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class XnaContentProcessorContext : public ContentProcessorContext {
 	public:
 		XNPP_API XnaContentProcessorContext(
 			BuildCoordinator const& buildCoordinator,
 			BuildItem const& buildItem,
 			ContentBuildLogger const& logger,
-			Xna::TargetPlatform targetPlatform,
+			Xna::Pipeline::TargetPlatform targetPlatform,
 			GraphicsProfile targetProfile,
 			std::string const& buildConfiguration);
 
@@ -23,7 +22,7 @@ namespace Xna {
 
 		ContentBuildLogger Logger()const override { return impl->logger; }
 		OpaqueDataDictionary Parameters()const override { return impl->parameters; }
-		Xna::TargetPlatform TargetPlatform()const override { return impl->targetPlatform; }
+		Xna::Pipeline::TargetPlatform TargetPlatform()const override { return impl->targetPlatform; }
 		GraphicsProfile TargetProfile()const override { return impl->targetProfile; }
 		std::string BuildConfiguration()const override { return impl->buildConfiguration; }
 		std::filesystem::path OutputFilename()const override { return impl->buildCoordinator.GetAbsolutePath(impl->buildItem.OutputFilename()); }
@@ -60,7 +59,7 @@ namespace Xna {
 			BuildItem buildItem{ nullptr };
 			ContentBuildLogger logger{ nullptr };
 			OpaqueDataDictionary parameters{ nullptr };
-			Xna::TargetPlatform targetPlatform;
+			Xna::Pipeline::TargetPlatform targetPlatform;
 			GraphicsProfile targetProfile;
 			std::string buildConfiguration;
 		};
@@ -69,4 +68,3 @@ namespace Xna {
 	};
 }
 
-#endif

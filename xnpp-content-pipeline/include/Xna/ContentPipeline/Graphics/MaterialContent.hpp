@@ -10,7 +10,7 @@
 #include "Xna/ContentPipeline/ExternalReference.hpp"
 #include "Xna/ContentPipeline/Graphics/TextureContent.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	using TextureReferenceDictionary = std::map<std::string, ExternalReference<TextureContent>>;
 
 	struct XNPP_API MaterialContent : public ContentItem {

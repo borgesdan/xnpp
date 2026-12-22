@@ -2,12 +2,11 @@
 
 #include "WaveFormatEx.hpp"
 #include <cstdint>
-#include <span>
 #include <vector>
 #include <Xna/Framework/Audio/Audio.hpp>
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class XNPP_API InternalAudioFormat {
 	public:
 		InternalAudioFormat(AudioFormat const& audioFormat) {

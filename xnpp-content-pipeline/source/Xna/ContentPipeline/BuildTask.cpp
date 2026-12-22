@@ -6,7 +6,7 @@
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 
-namespace Xna {
+namespace Xna::Pipeline {
 	static void from_json(const json& j, CompileItem& item)
 	{
 		j.at("Include").get_to(item.Include);
@@ -70,7 +70,7 @@ namespace Xna {
 
 		auto buildContent = BuildContent(
 			logger, //logger
-			Xna::TargetPlatform::Windows, //targetPlatform
+			Xna::Pipeline::TargetPlatform::Windows, //targetPlatform
 			Xna::GraphicsProfile::HiDef,//targetProfile
 			"", //buildConfiguration
 			false, //compressContent

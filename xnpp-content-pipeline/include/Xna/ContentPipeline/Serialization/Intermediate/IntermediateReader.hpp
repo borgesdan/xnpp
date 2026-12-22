@@ -1,9 +1,8 @@
-#ifndef INTERMEDIATE_INTERMEDIATEREADER_HPP
-#define INTERMEDIATE_INTERMEDIATEREADER_HPP
+#pragma once
 
 #include <memory>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class IntermediateReader {
 	public:
 
@@ -19,5 +18,3 @@ namespace Xna {
 		std::shared_ptr<Implementation> impl;
 	};
 }
-
-#endif

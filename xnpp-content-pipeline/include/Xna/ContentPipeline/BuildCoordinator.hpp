@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_BUILDCOORDINATOR_HPP
-#define XNA_CONTENTPIPELINE_BUILDCOORDINATOR_HPP
+#pragma once
 
 #include "BuildCoordinatorSettings.hpp"
 #include "BuildItem.hpp"
@@ -17,7 +16,7 @@
 #include <vector>
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class BuildCoordinator final {
 	public:
 		XNPP_API BuildCoordinator(
@@ -29,9 +28,9 @@ namespace Xna {
 			return impl->settings;
 		}
 
-		XNPP_API Xna::ImporterManager ImporterManager();
-		XNPP_API Xna::ProcessorManager ProcessorManager();
-		XNPP_API Xna::ContentCompiler ContentCompiler();
+		XNPP_API Xna::Pipeline::ImporterManager ImporterManager();
+		XNPP_API Xna::Pipeline::ProcessorManager ProcessorManager();
+		XNPP_API Xna::Pipeline::ContentCompiler ContentCompiler();
 
 		XNPP_API void Dispose();
 
@@ -83,14 +82,14 @@ namespace Xna {
 
 	private:
 		struct Implementation {
-			Xna::ContentCompiler contentCompiler{ nullptr };
+			Xna::Pipeline::ContentCompiler contentCompiler{ nullptr };
 			BuildCoordinatorSettings settings{};
 			ContentBuildLogger buildLogger{};
 			TimestampCache timestampCache{};
 			std::vector<std::filesystem::path> rebuiltFiles;
 			std::vector<BuildItem> incrementalRecurseDetector;
-			Xna::ImporterManager importerManager{nullptr};
-			Xna::ProcessorManager processorManager{nullptr};
+			Xna::Pipeline::ImporterManager importerManager{nullptr};
+			Xna::Pipeline::ProcessorManager processorManager{nullptr};
 			BuildItemCollection buildItems{ };
 			bool buildItemsChanged{ false };
 		};
@@ -99,4 +98,4 @@ namespace Xna {
 	};
 }
 
-#endif
+

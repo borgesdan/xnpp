@@ -11,7 +11,7 @@
 #include <miniaudio.h>
 #include <miniaudio_libvorbis.h>
 
-namespace Xna {
+namespace Xna::Pipeline {
 #pragma pack(push, 1)
 	struct RiffHeader {
 		char id[4] = { 'R','I','F','F' };       // "RIFF"

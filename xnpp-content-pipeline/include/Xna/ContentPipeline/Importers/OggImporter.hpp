@@ -4,7 +4,7 @@
 #include "Xna/ContentPipeline/Audio/AudioContent.hpp"
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct OggImporter : public ContentImporter<AudioContent> {
 		std::optional<ContentImporterAttribute> GetAttribute() const override {
 			ContentImporterAttribute attr({ ".ogg" });

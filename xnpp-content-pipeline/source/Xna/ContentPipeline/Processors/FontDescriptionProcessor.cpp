@@ -8,7 +8,7 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
-namespace Xna {
+namespace Xna::Pipeline {
 	static PixelBitmapContent<Color> RasterizeFreeType(FT_Face face, uint32_t ch, int32_t& characterY, int32_t& characterHeight);
 	static void CropGlyphs(const std::vector<PixelBitmapContent<Color>>& bitmaps, std::vector<Rectangle>& cropping, const std::vector<int>& yValues, const std::vector<int>& heights, int lineSpacing);
 	static PixelBitmapContent<Color> ArrangeGlyphs(const std::vector<PixelBitmapContent<Color>>& bitmaps, std::vector<Rectangle>& glyphRects);

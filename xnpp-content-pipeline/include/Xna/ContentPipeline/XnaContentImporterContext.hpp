@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_XNACONTENTIMPORTERCONTEXT_HPP
-#define XNA_CONTENTPIPELINE_XNACONTENTIMPORTERCONTEXT_HPP
+#pragma once
 
 #include "ContentImporterContext.hpp"
 #include "BuildItem.hpp"
@@ -9,7 +8,7 @@
 #include <memory>
 #include <filesystem>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class XnaContentImporterContext : public ContentImporterContext {
 	public:
 		~XnaContentImporterContext() override = default;
@@ -45,4 +44,3 @@ namespace Xna {
 	};
 }
 
-#endif

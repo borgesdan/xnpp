@@ -6,7 +6,7 @@
 #include <windows.h>
 #endif
 
-namespace Xna {
+namespace Xna::Pipeline {
     void ConsoleColor::EnableVirtualTerminal() {
 #ifdef _WIN32
         // Habilita as cores no std::cout

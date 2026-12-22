@@ -1,10 +1,9 @@
-#ifndef XNA_WRITERS_BOUNDINGFRUSTUMWRITTER_HPP
-#define XNA_WRITERS_BOUNDINGFRUSTUMWRITTER_HPP
+#pragma once
 
 #include "../BuiltinTypeWriter.hpp"
 #include <Xna/Framework/Framework.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct BoundingFrustumWriter final : public BuiltinTypeWriter<BoundingFrustum> {
 		std::string GetRuntimeReader(TargetPlatform targetPlatform) override {
 			return "BoundingFrustumReader";
@@ -15,5 +14,3 @@ namespace Xna {
 		}
 	};
 }
-
-#endif

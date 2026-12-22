@@ -1,10 +1,7 @@
-#ifndef INTERMEDIATE_INTERMEDIATEWRITER_HPP
-#define INTERMEDIATE_INTERMEDIATEWRITER_HPP
+#pragma once
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class IntermediateWriter {
 
 	};
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_IMPORTMANAGER_HPP
-#define XNA_CONTENTPIPELINE_IMPORTMANAGER_HPP
+#pragma once
 
 #include <memory>
 #include <filesystem>
@@ -12,9 +11,7 @@
 #include <Xna/CSharp/Type.hpp>
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
-	
-
+namespace Xna::Pipeline {
 	class ImporterManager {
 	public:
 		XNPP_API ImporterManager();
@@ -40,4 +37,3 @@ namespace Xna {
 	};
 }
 
-#endif

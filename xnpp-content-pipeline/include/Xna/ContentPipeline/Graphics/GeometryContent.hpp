@@ -3,12 +3,13 @@
 #include <cstdint>
 #include <memory>
 #include <vector>
+#include <cstddef>
 #include <Xna/Framework/Framework.hpp>
 #include <Xna/Macros/Api.hpp>
 #include "Xna/ContentPipeline/ContentItem.hpp"
 #include "Xna/ContentPipeline/Graphics/MaterialContent.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct MeshContent;
 
 	struct XNPP_API VertexContent {

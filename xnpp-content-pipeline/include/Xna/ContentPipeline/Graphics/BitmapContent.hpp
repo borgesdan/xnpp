@@ -3,10 +3,9 @@
 #include "Xna/ContentPipeline/ContentItem.hpp"
 #include <Xna/Framework/Graphics/Graphics.hpp>
 #include <cstddef>
-#include <vector>
 #include <span>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct BitmapContent : public ContentItem {			
 		BitmapContent() = default;
 

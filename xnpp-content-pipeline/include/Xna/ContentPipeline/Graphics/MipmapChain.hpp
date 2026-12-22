@@ -8,7 +8,7 @@
 //---------------------------------------------------//
 //MIPMAP CHAIN
 //---------------------------------------------------//
-namespace Xna {
+namespace Xna::Pipeline {
 	class MipmapChain {
 	public:
 		MipmapChain() = default;
@@ -35,7 +35,7 @@ namespace Xna {
 //---------------------------------------------------//
 //MIPMAP CHAIN COLLECTION
 //---------------------------------------------------//
-namespace Xna {
+namespace Xna::Pipeline {
 	class MipmapChainCollection {
 	public:
 		MipmapChainCollection() {}

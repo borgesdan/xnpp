@@ -1,11 +1,10 @@
-#ifndef XNA_WRITERS_TEXTUREWRITER_HPP
-#define XNA_WRITERS_TEXTUREWRITER_HPP
+#pragma once
 
 #include "../BuiltinTypeWriter.hpp"
 #include "Xna/ContentPipeline/Graphics/TextureContent.hpp"
 #include <memory>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct TextureWriter : BuiltinTypeWriter<std::shared_ptr<TextureContent>>{
 		inline std::string GetRuntimeReader(TargetPlatform targetPlatform) override {
 			return "TextureReader";
@@ -15,5 +14,3 @@ namespace Xna {
 		}
 	};
 }
-
-#endif

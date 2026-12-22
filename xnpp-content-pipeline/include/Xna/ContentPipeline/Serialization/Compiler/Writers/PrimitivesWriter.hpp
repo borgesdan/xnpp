@@ -1,10 +1,9 @@
-#ifndef XNA_WRITERS_PRIMITIVESWRITER_HPP
-#define XNA_WRITERS_PRIMITIVESWRITER_HPP
+#pragma once
 
 #include "../BuiltinTypeWriter.hpp"
 #include <cstdint>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct BooleanWriter final : public BuiltinTypeWriter<bool> {
 		inline std::string GetRuntimeReader(TargetPlatform targetPlatform) override {
 			return "BooleanReader";
@@ -104,5 +103,3 @@ namespace Xna {
 		}
 	};
 }
-
-#endif

@@ -1,6 +1,6 @@
 #include "Xna/ContentPipeline/Processors/TextureProcessor.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
     TextureContent TextureProcessor::ProcessT(TextureContent& input, ContentProcessorContext& context) {
         ProcessContent(input, context);
         return input;

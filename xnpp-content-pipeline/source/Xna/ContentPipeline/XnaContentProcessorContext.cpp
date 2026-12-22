@@ -1,12 +1,12 @@
 #include "Xna/ContentPipeline/XnaContentProcessorContext.hpp"
 #include <stdexcept>
 
-namespace Xna {
+namespace Xna::Pipeline {
     XnaContentProcessorContext::XnaContentProcessorContext(
         BuildCoordinator const& buildCoordinator,
         BuildItem const& buildItem,
         ContentBuildLogger const& logger,
-        Xna::TargetPlatform targetPlatform,
+        Xna::Pipeline::TargetPlatform targetPlatform,
         GraphicsProfile targetProfile,
         std::string const& buildConfiguration) {
         impl = std::make_shared<Implementation>();

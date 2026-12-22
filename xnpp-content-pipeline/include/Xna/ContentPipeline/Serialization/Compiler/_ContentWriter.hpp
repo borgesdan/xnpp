@@ -10,7 +10,7 @@
 #include <Xna/Framework/Graphics/Graphics.hpp>
 #include <Xna/Framework/Framework.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class ContentCompiler;
 	class ContentTypeWriter;
 	template <typename T> class ExternalReference;
@@ -51,7 +51,7 @@ namespace Xna {
 		inline bool operator==(std::nullptr_t) const noexcept { return impl == nullptr; }
 		inline explicit operator bool() const noexcept { return impl != nullptr; }		
 
-		Xna::TargetPlatform TargetPlatform() const;
+		Xna::Pipeline::TargetPlatform TargetPlatform() const;
 
 	private:
 		void FlushOutput();

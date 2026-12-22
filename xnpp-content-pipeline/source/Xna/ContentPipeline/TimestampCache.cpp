@@ -1,7 +1,7 @@
 #include "Xna/ContentPipeline/TimestampCache.hpp"
 #include "Xna/ContentPipeline/PathUtils.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	TimePoint TimestampCache::GetTimestamp(std::filesystem::path const& filename) {
         TimePoint timestamp{};
         if (!impl->timestampCache.contains(filename))

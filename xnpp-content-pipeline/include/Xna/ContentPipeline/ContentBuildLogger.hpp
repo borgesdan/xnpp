@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_CONTENTBUILDLOGGER_HPP
-#define XNA_CONTENTPIPELINE_CONTENTBUILDLOGGER_HPP
+#pragma once
 
 #include <string>
 #include <format>
@@ -10,7 +9,7 @@
 #include "ContentIdentity.hpp"
 #include "ConsoleColor.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct ContentBuildLoggerInterface {	
 		virtual ~ContentBuildLoggerInterface() = default;
 
@@ -103,4 +102,4 @@ namespace Xna {
 	};
 }
 
-#endif
+

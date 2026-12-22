@@ -10,7 +10,7 @@
 #include "Xna/ContentPipeline/Graphics/MaterialContent.hpp"
 #include "Xna/ContentPipeline/Graphics/NodeContent.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct VertexDeclarationContent {
 		uint32_t VertexStride{ 0 };
 		std::vector<VertexElement> VertexElements;

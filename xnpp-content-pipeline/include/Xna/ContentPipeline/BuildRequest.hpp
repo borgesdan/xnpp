@@ -1,12 +1,11 @@
-#ifndef XNA_CONTENTPIPELINE_BUILDREQUEST_HPP
-#define XNA_CONTENTPIPELINE_BUILDREQUEST_HPP
+#pragma once
 
 #include <filesystem>
 #include "Shared.hpp"
 #include "OpaqueDataDictionary.hpp"
 #include <cstddef>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct BuildRequest final {
 		//[ContentSerializer(ElementName = "Source", AllowNull = false)]
 		std::filesystem::path SourceFilename;
@@ -19,7 +18,7 @@ namespace Xna {
 		//[ContentSerializer(ElementName = "Parameters", Optional = true)]
 		OpaqueDataDictionary ProcessorParameters{};
 		//[ContentSerializer(ElementName = "Options")]
-		Xna::BuildOptions BuildOptions;
+		Xna::Pipeline::BuildOptions BuildOptions;
 
 		inline bool operator==(const BuildRequest& other) const noexcept {
 			return SourceFilename == other.SourceFilename 
@@ -44,9 +43,9 @@ namespace std
     }
 
     template <>
-    struct hash<Xna::BuildRequest>
+    struct hash<Xna::Pipeline::BuildRequest>
     {
-        size_t operator()(const Xna::BuildRequest& r) const noexcept
+        size_t operator()(const Xna::Pipeline::BuildRequest& r) const noexcept
         {
             size_t seed = 0;
 
@@ -80,4 +79,4 @@ namespace std
 }
 
 
-#endif
+

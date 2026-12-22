@@ -4,8 +4,9 @@
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <unordered_set>
+#include <unordered_map>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	namespace {
 		struct CachedBuildEntry {
 			int64_t sourceTimestamp{ 0 };

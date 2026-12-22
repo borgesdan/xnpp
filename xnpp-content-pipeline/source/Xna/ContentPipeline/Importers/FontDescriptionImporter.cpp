@@ -2,7 +2,7 @@
 #include <pugixml.hpp>
 #include <exception>
 
-namespace Xna {
+namespace Xna::Pipeline {
     static uint32_t GetUtf8CodePoint(const char* s) {
         if (!s || s[0] == '\0') return 0;
 

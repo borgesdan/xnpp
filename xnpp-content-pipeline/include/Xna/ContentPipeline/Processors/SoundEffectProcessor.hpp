@@ -6,7 +6,7 @@
 #include "Xna/ContentPipeline/Audio/Shared.hpp"
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct SoundEffectProcessor : public ContentProcessor<AudioContent, SoundEffectContent> {
 		XNPP_API SoundEffectContent ProcessT(AudioContent& input, ContentProcessorContext& context) override;
 

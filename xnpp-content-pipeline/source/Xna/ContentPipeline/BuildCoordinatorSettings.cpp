@@ -2,7 +2,7 @@
 #include "Xna/ContentPipeline/PathUtils.hpp"
 #include <stdexcept>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	void BuildCoordinatorSettings::InitializePaths() {
 		if (RootDirectory.empty())
 			throw std::runtime_error("Root directory is empty.");

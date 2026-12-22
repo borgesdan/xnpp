@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct SoundEffectWriter : public BuiltinTypeWriter<SoundEffectContent> {
 		std::string GetRuntimeReader(TargetPlatform targetPlatform) override {
 			return "SoundEffectReader";

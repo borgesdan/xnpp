@@ -1,6 +1,6 @@
 #include "Xna/ContentPipeline/Serialization/Compiler/Writers/SoundEffectWriter.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	void SoundEffectWriter::WriteT(ContentWriter& output, const SoundEffectContent* value) {
 		if (value == nullptr)
 			throw std::runtime_error("value");

@@ -1,10 +1,9 @@
-#ifndef XNA_COMPILER_SPRITEFONTWRITER_HPP
-#define XNA_COMPILER_SPRITEFONTWRITER_HPP
+#pragma once
 
 #include "Xna/ContentPipeline/Serialization/Compiler/BuiltinTypeWriter.hpp"
 #include "Xna/ContentPipeline/Graphics/SpriteFontContent.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct SpriteFontWriter : BuiltinTypeWriter<SpriteFontContent> {
         inline std::string GetRuntimeReader(TargetPlatform targetPlatform) override {
             return "SpriteFontReader";
@@ -31,5 +30,3 @@ namespace Xna {
 		}
 	};
 }
-
-#endif

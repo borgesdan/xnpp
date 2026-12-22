@@ -3,12 +3,12 @@
 #include <filesystem>
 #include <cstdint>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct SongContent {
-		SongContent() = default;
+		SongContent() noexcept = default;
 
 		SongContent(std::filesystem::path const& filename, int32_t duration)
-			: FileName(filename), Duration(duration) {}
+			noexcept : FileName(filename), Duration(duration) {}
 
 		std::filesystem::path FileName{};
 		int32_t Duration{ 0 };

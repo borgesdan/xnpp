@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_CONTENTPROCESSORCONTEXT_HPP
-#define XNA_CONTENTPIPELINE_CONTENTPROCESSORCONTEXT_HPP
+#pragma once
 
 #include <filesystem>
 #include "ContentBuildLogger.hpp"
@@ -8,12 +7,12 @@
 #include "Xna/ContentPipeline/TargetPlatform.hpp"
 #include <Xna/Framework/Graphics/Graphics.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct ContentProcessorContext {
 		virtual ~ContentProcessorContext() = default;
 		virtual ContentBuildLogger Logger() const = 0;
 		virtual OpaqueDataDictionary Parameters() const = 0;
-		virtual Xna::TargetPlatform TargetPlatform() const = 0;
+		virtual Xna::Pipeline::TargetPlatform TargetPlatform() const = 0;
 		virtual GraphicsProfile TargetProfile() const = 0;
 		virtual std::string BuildConfiguration() const = 0;
 		virtual std::filesystem::path OutputFilename() const = 0;
@@ -46,4 +45,3 @@ namespace Xna {
 	};
 }
 
-#endif

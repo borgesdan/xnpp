@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <cstring>
 
-namespace Xna {
+namespace Xna::Pipeline {
     namespace {
         struct WavLoopInfo {
             int32_t loopStart{ 0 };

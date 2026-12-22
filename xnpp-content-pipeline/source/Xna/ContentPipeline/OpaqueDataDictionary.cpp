@@ -1,7 +1,7 @@
 #include "Xna/ContentPipeline/OpaqueDataDictionary.hpp"
 #include <stdexcept>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	using Base = NamedValueDictionary<std::any>;
 
 	std::string OpaqueDataDictionary::GetContentAsXml() const {

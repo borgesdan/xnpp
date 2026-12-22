@@ -5,7 +5,7 @@
 #include <vector>
 #include <algorithm>
 
-namespace Xna {
+namespace Xna::Pipeline {
     template <typename T>
     static  void Erase(std::vector<T>& v, T const& item) {
         auto it = std::find(v.begin(), v.end(), item);

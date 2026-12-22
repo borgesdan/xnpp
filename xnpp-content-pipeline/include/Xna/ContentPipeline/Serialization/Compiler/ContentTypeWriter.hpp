@@ -1,5 +1,4 @@
-#ifndef XNA_COMPILER_CONTENTTYPEWRITER_HPP
-#define XNA_COMPILER_CONTENTTYPEWRITER_HPP
+#pragma once
 
 #include <string>
 #include <cstdint>
@@ -12,7 +11,7 @@
 #include "_ContentCompiler.hpp"
 #include <Xna/Internal/TypeRegistry.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class ContentTypeWriter {
 	public:
 		virtual ~ContentTypeWriter() = default;
@@ -90,4 +89,3 @@ namespace Xna {
 	};
 }
 
-#endif

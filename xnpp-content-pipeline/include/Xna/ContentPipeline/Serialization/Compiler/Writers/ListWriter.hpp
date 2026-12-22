@@ -1,10 +1,9 @@
-#ifndef XNA_WRITERS_LISTWRITER_HPP
-#define XNA_WRITERS_LISTWRITER_HPP
+#pragma once
 
 #include "Xna/ContentPipeline/Serialization/Compiler/BuiltinTypeWriter.hpp"
 #include <vector>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	template <typename T>
 	struct ListWriter : public BuiltinTypeWriter<std::vector<T>> {
 		ListWriter(std::string const& friendlyTypeName) 
@@ -43,5 +42,3 @@ namespace Xna {
 		std::string friendlyTypeName;
 	};
 }
-
-#endif

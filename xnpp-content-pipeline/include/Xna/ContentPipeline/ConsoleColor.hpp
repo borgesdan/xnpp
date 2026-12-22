@@ -2,7 +2,7 @@
 
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
     struct XNPP_API ConsoleColor {
         // Códigos ANSI padrão
         static constexpr const char* Reset = "\033[0m";

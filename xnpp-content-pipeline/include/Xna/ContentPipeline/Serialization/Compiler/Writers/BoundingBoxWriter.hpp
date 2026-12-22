@@ -1,10 +1,9 @@
-#ifndef XNA_WRITERS_BOUNDINGBOXWRITTER_HPP
-#define XNA_WRITERS_BOUNDINGBOXWRITTER_HPP
+#pragma once
 
 #include "../BuiltinTypeWriter.hpp"
 #include <Xna/Framework/Framework.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct BoundingBoxWriter final : public BuiltinTypeWriter<BoundingBox> {
 		std::string GetRuntimeReader(TargetPlatform targetPlatform) override{
 			return "BoundingBoxReader";
@@ -16,5 +15,3 @@ namespace Xna {
 		}
 	};
 }
-
-#endif

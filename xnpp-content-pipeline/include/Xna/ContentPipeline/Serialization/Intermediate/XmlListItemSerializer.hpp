@@ -1,9 +1,8 @@
-#ifndef XNA_INTERMEDIATE_XMLLISTITEMSERIALIZER_HPP
-#define XNA_INTERMEDIATE_XMLLISTITEMSERIALIZER_HPP
+#pragma once
 
 #include "ContentTypeSerializer.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class XmlListReader {
 
 	};
@@ -23,4 +22,3 @@ namespace Xna {
 	};
 }
 
-#endif

@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_PROCESSORMANAGER_HPP
-#define XNA_CONTENTPIPELINE_PROCESSORMANAGER_HPP
+#pragma once
 
 #include <memory>
 #include <any>
@@ -9,7 +8,7 @@
 #include "ContentProcessor.hpp"
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class ProcessorManager {
 	public:
 		ProcessorManager() { impl = std::make_shared<Implementation>(); }
@@ -38,4 +37,3 @@ namespace Xna {
 	};
 }
 
-#endif

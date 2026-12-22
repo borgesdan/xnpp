@@ -1,11 +1,10 @@
-#ifndef XNA_CONTENTPIPELINE_PATHUTILS_HPP
-#define XNA_CONTENTPIPELINE_PATHUTILS_HPP
+#pragma once
 
 #include <filesystem>
 #include "Shared.hpp"
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct PathUtils final {
 		XNPP_API static std::filesystem::path GetFullPath(std::filesystem::path const& path);
 		XNPP_API static std::filesystem::path GetAbsoluteUri(std::filesystem::path const& path);
@@ -18,4 +17,3 @@ namespace Xna {
 	};
 }
 
-#endif

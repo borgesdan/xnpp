@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_TIMESTAMPCACHE_HPP
-#define XNA_CONTENTPIPELINE_TIMESTAMPCACHE_HPP
+#pragma once
 
 #include <filesystem>
 #include <memory>
@@ -7,7 +6,7 @@
 #include "Shared.hpp"
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class TimestampCache {
 	public:
 		inline TimestampCache() { impl = std::make_shared<Implementation>(); }
@@ -31,4 +30,3 @@ namespace Xna {
 	};
 }
 
-#endif

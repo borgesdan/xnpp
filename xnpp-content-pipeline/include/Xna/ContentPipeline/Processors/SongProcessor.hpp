@@ -1,5 +1,4 @@
-#ifndef XNA_PROCESSORS_SONGPROCESSOR_HPP
-#define XNA_PROCESSORS_SONGPROCESSOR_HPP
+#pragma once
 
 #include "Xna/ContentPipeline/ContentProcessor.hpp"
 #include "Xna/ContentPipeline/Audio/AudioContent.hpp"
@@ -7,12 +6,10 @@
 #include "Xna/ContentPipeline/Audio/Shared.hpp"
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
     struct SongProcessor : public ContentProcessor<AudioContent, SongContent> {
         XNPP_API SongContent ProcessT(AudioContent& input, ContentProcessorContext& context) override;
 
         ConversionQuality Quality{ ConversionQuality::Best };
     };
 }
-
-#endif

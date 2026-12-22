@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_OPAQUEDATADICTIONARY_HPP
-#define XNA_CONTENTPIPELINE_OPAQUEDATADICTIONARY_HPP
+#pragma once
 
 #include <any>
 #include <string>
@@ -9,7 +8,7 @@
 #include "NamedValueDictionary.hpp"
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class OpaqueDataDictionary : public NamedValueDictionary<std::any> {
 	public:
 		inline OpaqueDataDictionary() { impl = std::make_shared<Implementation>(); }
@@ -48,16 +47,16 @@ namespace Xna {
 		};
 
 		std::shared_ptr<Implementation> impl;
-		friend struct std::hash<Xna::OpaqueDataDictionary>;
+		friend struct std::hash<Xna::Pipeline::OpaqueDataDictionary>;
 	};
 }
 
 namespace std
 {
 	template <>
-	struct hash<Xna::OpaqueDataDictionary>
+	struct hash<Xna::Pipeline::OpaqueDataDictionary>
 	{
-		size_t operator()(const Xna::OpaqueDataDictionary& d) const noexcept
+		size_t operator()(const Xna::Pipeline::OpaqueDataDictionary& d) const noexcept
 		{
 			// Hash baseado na identidade da implementação
 			return std::hash<const void*>{}(d ? d.impl.get() : nullptr);
@@ -65,4 +64,3 @@ namespace std
 	};
 }
 
-#endif

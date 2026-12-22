@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	//desliga o padding automático que o compilador insere em structs para alinhamento de memória,
 	//os campos ficam exatamente na ordem e nos offsets esperados, sem bytes extras.
 #pragma pack(push, 1)

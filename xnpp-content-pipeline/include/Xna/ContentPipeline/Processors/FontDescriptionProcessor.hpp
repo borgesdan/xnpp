@@ -6,7 +6,7 @@
 #include "../Graphics/SpriteFontContent.hpp"
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct FontDescriptionProcessor : public ContentProcessor<FontDescription, SpriteFontContent> {
 		XNPP_API SpriteFontContent ProcessT(FontDescription& input, ContentProcessorContext& context) override;
 	};

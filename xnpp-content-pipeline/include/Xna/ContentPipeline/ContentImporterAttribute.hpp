@@ -1,11 +1,10 @@
-#ifndef XNA_CONTENTPIPELINE_CONTENTIMPORTERATTRIBUTE_HPP
-#define XNA_CONTENTPIPELINE_CONTENTIMPORTERATTRIBUTE_HPP
+#pragma once
 
 #include <vector>
 #include <string>
 #include <filesystem>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct ContentImporterAttribute {
 		inline ContentImporterAttribute() = default;
 		inline ContentImporterAttribute(std::vector<std::filesystem::path> const& fileExtensions)
@@ -28,4 +27,3 @@ namespace Xna {
 	};
 }
 
-#endif

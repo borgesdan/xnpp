@@ -1,7 +1,7 @@
 #include "Xna/ContentPipeline/Serialization/Compiler/ContentTypeWriter.hpp"
 #include "Xna/ContentPipeline/Serialization/Compiler/ContentCompiler.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	void ContentTypeWriter::DoInitialize(ContentCompiler& compiler) {		
 		Initialize(compiler);		
 		return;

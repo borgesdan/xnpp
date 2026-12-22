@@ -4,7 +4,7 @@
 #include <ranges>
 #include "Xna/ContentPipeline/App.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 
 	ContentCompiler::ContentCompiler() {		
 		impl = std::make_shared<Implementation>();

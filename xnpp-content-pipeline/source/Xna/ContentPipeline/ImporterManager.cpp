@@ -5,7 +5,7 @@
 #include <format>
 #include "Xna/ContentPipeline/App.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct Resources {
 		static constexpr std::string_view CantFindImporter = "Cannot find importer '{0}'.";
 		static constexpr std::string_view CantDeduceImporterNoneAvailable = "Cannot autodetect which importer to use for '{0}'.There are no importers which handle this file type.Specify the importer that handles this file type in your project.";

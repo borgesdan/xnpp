@@ -1,6 +1,6 @@
 #pragma once
 
-namespace Xna {
+namespace Xna::Pipeline {
     enum class TargetPlatform
     {
         Windows,

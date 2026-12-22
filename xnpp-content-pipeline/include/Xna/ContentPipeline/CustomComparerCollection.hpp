@@ -1,13 +1,11 @@
-#ifndef XNA_CONTENTPIPELINE_CUSTOMCOMPARERCOLLECTION_HPP
-#define XNA_CONTENTPIPELINE_CUSTOMCOMPARERCOLLECTION_HPP
+#pragma once
 
 #include <Xna/CSharp/Collection.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	template <typename T>
 	class CustomComparerCollection : public Collection<T> {
 
 	};
 }
 
-#endif

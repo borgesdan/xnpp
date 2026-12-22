@@ -2,7 +2,7 @@
 #include "Xna/ContentPipeline/Audio/AudioHelper.hpp"
 #include <stdexcept>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	AudioContent WmaImporter::ImportT(std::filesystem::path const& filename, ContentImporterContext& context) {		
 		auto audioHelper = AudioHelper();
 		

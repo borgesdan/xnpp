@@ -1,11 +1,10 @@
-#ifndef XNA_INTERMEDIATE_XMLLISTREADER_HPP
-#define XNA_INTERMEDIATE_XMLLISTREADER_HPP
+#pragma once
 
 #include "IntermediateReader.hpp"
 #include <string>
 #include <vector>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class XmlListReader {
 	public:
 		XmlListReader(IntermediateReader const& reader) {
@@ -38,4 +37,3 @@ namespace Xna {
 	};
 }
 
-#endif

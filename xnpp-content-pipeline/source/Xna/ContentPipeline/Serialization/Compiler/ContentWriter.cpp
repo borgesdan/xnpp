@@ -1,11 +1,11 @@
 #include "Xna/ContentPipeline/Serialization/Compiler/ContentWriter.hpp"
 #include <stdexcept>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	ContentWriter::ContentWriter(
 		ContentCompiler compiler,
 		std::shared_ptr<Stream> output,
-		Xna::TargetPlatform targetPlatform,
+		Xna::Pipeline::TargetPlatform targetPlatform,
 		GraphicsProfile targetProfile,
 		bool compressContent,
 		std::filesystem::path rootDirectory,

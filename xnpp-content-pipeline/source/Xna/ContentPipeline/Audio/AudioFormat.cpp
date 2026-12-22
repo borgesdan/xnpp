@@ -1,7 +1,7 @@
 ﻿#include "Xna/ContentPipeline/Audio/AudioFormat.hpp"
 #include "Xna/ContentPipeline/Audio/WaveFormatEx.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	InternalAudioFormat::InternalAudioFormat(std::vector<uint8_t> const& waveFormatEx) {
 		// copia o buffer (imutável externamente)
 		rawFormatBuffer.assign(
@@ -28,7 +28,7 @@ namespace Xna {
 		blockAlign = wf.BlockAlign;
 		bitsPerSample = wf.BitsPerSample;	
 		const auto* bytes = reinterpret_cast<const uint8_t*>(&wf);
-		rawFormatBuffer = std::vector<uint8_t>(bytes, bytes + sizeof(Xna::WaveFormatEx));
+		rawFormatBuffer = std::vector<uint8_t>(bytes, bytes + sizeof(WaveFormatEx));
 	}
 
 	void InternalAudioFormat::Convert(AudioFormat const& af) {

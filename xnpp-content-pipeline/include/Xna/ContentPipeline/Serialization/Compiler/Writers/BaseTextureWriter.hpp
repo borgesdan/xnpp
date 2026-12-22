@@ -1,5 +1,4 @@
-#ifndef XNA_WRITERS_BASETEXTUREWRITER_HPP
-#define XNA_WRITERS_BASETEXTUREWRITER_HPP
+#pragma once
 
 #include "../BuiltinTypeWriter.hpp"
 #include "Xna/ContentPipeline/Graphics/BitmapContent.hpp"
@@ -10,7 +9,7 @@
 #include <stdexcept>
 #include <Xna/Framework/Graphics/Graphics.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	template <typename T, typename TRuntime>
 	struct BaseTextureWriter : public BuiltinTypeWriter<T>{
 		~BaseTextureWriter() override = default;
@@ -66,5 +65,3 @@ namespace Xna {
 		}
 	};
 }
-
-#endif

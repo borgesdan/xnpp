@@ -1,10 +1,7 @@
-#ifndef INTERMEDIATE_INTERMEDIATESERIALIZER_HPP
-#define INTERMEDIATE_INTERMEDIATESERIALIZER_HPP
+#pragma once
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class IntermediateSerializer {
 
 	};
 }
-
-#endif

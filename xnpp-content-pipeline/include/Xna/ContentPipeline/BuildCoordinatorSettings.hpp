@@ -6,13 +6,13 @@
 #include <Xna/Framework/Graphics/Graphics.hpp>
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
     struct BuildCoordinatorSettings final {
     public:
         static inline const std::string CacheFilenameWithoutDirectory = "ContentPipeline.xml";
         static inline const std::string IncrementalCacheFilenameWithoutDirectory = "content-cache.json";
 
-        Xna::TargetPlatform TargetPlatform;
+        Xna::Pipeline::TargetPlatform TargetPlatform;
         GraphicsProfile TargetProfile;
         std::string BuildConfiguration;
         bool CompressContent{ false };

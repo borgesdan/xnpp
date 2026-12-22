@@ -6,7 +6,7 @@
 #include "ContentImporterAttribute.hpp"
 #include <Xna/Internal/TypeRegistry.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 
 	struct IContentImporter {
 		virtual ~IContentImporter() = default;

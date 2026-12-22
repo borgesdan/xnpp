@@ -7,7 +7,7 @@
 #include "Xna/ContentPipeline/Graphics/ModelContent.hpp"
 #include "Xna/ContentPipeline/Graphics/NodeContent.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct XNPP_API ModelProcessor final : public ContentProcessor<std::shared_ptr<NodeContent>, ModelContent> {
 		float Scale{ 1.0f };
 		float RotationX{ 0.0f };

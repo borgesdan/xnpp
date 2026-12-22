@@ -7,7 +7,7 @@
 #include "Xna/ContentPipeline/ContentItem.hpp"
 #include "Xna/ContentPipeline/Graphics/GeometryContent.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct XNPP_API NodeContent : public ContentItem {
 		~NodeContent() override = default;
 

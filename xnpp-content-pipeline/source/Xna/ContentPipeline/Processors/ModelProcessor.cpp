@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <unordered_map>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	namespace {
 		template <typename T>
 		void AppendBytes(std::vector<uint8_t>& buffer, const T& value) {

@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_BUILDITEMCOLLECTION_HPP
-#define XNA_CONTENTPIPELINE_BUILDITEMCOLLECTION_HPP
+#pragma once
 
 #include "BuildCoordinatorSettings.hpp"
 #include "BuildItem.hpp"
@@ -13,7 +12,7 @@
 #include <Xna/CSharp/Collection.hpp>
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class BuildItemCollection final : public Collection<BuildItem> {
 	public:
 		BuildItemCollection() : Collection() { impl = std::make_shared<Implementation>(); }
@@ -63,4 +62,3 @@ namespace Xna {
 	};
 }
 
-#endif

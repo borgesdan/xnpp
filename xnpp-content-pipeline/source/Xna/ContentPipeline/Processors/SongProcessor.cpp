@@ -1,7 +1,7 @@
 #include "Xna/ContentPipeline/Processors/SongProcessor.hpp"
 #include <stdexcept>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	SongContent SongProcessor::ProcessT(AudioContent& input, ContentProcessorContext& context) {
 		if (!input.FileType || 
 			(input.FileType && input.FileType != AudioFileType::Mp3 

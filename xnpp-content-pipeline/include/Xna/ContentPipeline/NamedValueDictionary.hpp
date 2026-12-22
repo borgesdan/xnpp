@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_NAMEDVALUEDICTIONARY_HPP
-#define XNA_CONTENTPIPELINE_NAMEDVALUEDICTIONARY_HPP
+#pragma once
 
 #include <unordered_map>
 #include <vector>
@@ -9,7 +8,7 @@
 #include <stdexcept>
 #include <Xna/CSharp/Type.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	template <typename T>
 	class NamedValueDictionary {
 	public:
@@ -92,4 +91,3 @@ namespace Xna {
 	};
 }
 
-#endif

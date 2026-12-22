@@ -1,14 +1,11 @@
 #pragma once
 
-#include "AudioContent.hpp"
 #include "Shared.hpp"
 #include <filesystem>
 #include <memory>
-#include <optional>
 #include <Xna/Macros/Api.hpp>
-#include <Xna/Macros/Utils.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class XNPP_API AudioHelper {
 	public:
 		AudioHelper();

@@ -6,14 +6,14 @@
 #include <vector>
 #include <optional>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct SpriteFontContent {
 		Texture2DContent Texture;
+		int32_t LineSpacing{0};
+		float Spacing{0};
 		std::vector<Rectangle> Glyphs;
 		std::vector<Rectangle> Cropping;
 		std::vector<uint32_t> CharacterMap;
-		int32_t LineSpacing{0};
-		float Spacing{0};
 		std::vector<Vector3>Kerning;
 		std::optional<uint32_t> DefaultCharacter;
 	};

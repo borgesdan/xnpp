@@ -1,11 +1,10 @@
-#ifndef XNA_CONTENTPIPELINE_SHARED_HPP
-#define XNA_CONTENTPIPELINE_SHARED_HPP
+#pragma once
 
 #include <chrono>
 #include <ctime>
 #include <Xna/Internal/TypeRegistry.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
     using TimePoint = std::chrono::system_clock::time_point;
     using Time = std::chrono::system_clock;
 
@@ -25,4 +24,3 @@ namespace Xna {
     };
 }
 
-#endif

@@ -1,7 +1,6 @@
-#ifndef XNA_CONTENTPIPELINE_PROCESSORS_SHARED_HPP
-#define XNA_CONTENTPIPELINE_PROCESSORS_SHARED_HPP
+#pragma once
 
-namespace Xna {
+namespace Xna::Pipeline {
     enum class TextureProcessorOutputFormat
     {
         NoChange,
@@ -9,6 +8,3 @@ namespace Xna {
         DxtCompressed,
     };
 }
-
-
-#endif

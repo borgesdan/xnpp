@@ -1,5 +1,4 @@
-#ifndef XNA_COMPILER__CONTENTCOMPILER_HPP
-#define XNA_COMPILER__CONTENTCOMPILER_HPP
+#pragma once
 
 #include <memory>
 #include <unordered_map>
@@ -14,7 +13,7 @@
 #include "Xna/ContentPipeline/TargetPlatform.hpp"
 #include <Xna/Framework/Graphics/Graphics.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	class ContentCompiler {
 	public:		
 		std::shared_ptr<ContentTypeWriter> GetTypeWriter(Type type);
@@ -51,4 +50,3 @@ namespace Xna {
 	};
 }
 
-#endif

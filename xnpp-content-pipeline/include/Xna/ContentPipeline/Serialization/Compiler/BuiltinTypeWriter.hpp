@@ -4,7 +4,7 @@
 #include <vector>
 #include <optional>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	template <typename T>
 	struct BuiltinTypeWriter : public ContentTypeWriterT<T> {
 	protected:			

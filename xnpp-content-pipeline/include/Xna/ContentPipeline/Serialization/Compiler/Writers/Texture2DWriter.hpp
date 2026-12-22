@@ -6,7 +6,7 @@
 #include <cstddef>
 #include "Xna/ContentPipeline/Graphics/TextureContent.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct Texture2DWriter : public BaseTextureWriter<Texture2DContent, Texture2D> {
 		inline void WriteTextureHeader(ContentWriter& output, SurfaceFormat format,
 			size_t width, size_t height, size_t depth, size_t mipLevels) override {		

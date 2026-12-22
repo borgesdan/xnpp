@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_BUILDTASK_HPP
-#define XNA_CONTENTPIPELINE_BUILDTASK_HPP
+#pragma once
 
 #include <optional>
 #include <filesystem>
@@ -7,15 +6,12 @@
 #include "BuildContent.hpp"
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct BuildTask {
 		XNPP_API static bool OpenProject(std::filesystem::path const& filename);
 
-	private:
-		//static inline nlohmann::json data = {};
+	private:		
 		static inline ContentBuildLogger logger = nullptr;
-//		static inline std::optional<BuildContent> buildContent = std::nullopt;
 	};
 }
 
-#endif

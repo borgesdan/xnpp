@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <unordered_set>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	namespace {
 		// Assimp usa matrizes column-major; XNA usa matrizes row-major (transposta).
 		Matrix ToXnaMatrix(const aiMatrix4x4& m) noexcept {

@@ -3,7 +3,7 @@
 #include <exception>
 #include <format>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	std::vector<CharacterRegion> FontDescription::CharacterRegions() const {
         std::vector<CharacterRegion> characterRegionList;
         auto charList = Characters.CharList();

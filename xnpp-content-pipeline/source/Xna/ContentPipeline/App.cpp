@@ -26,7 +26,7 @@
 #include <Xna/ContentPipeline/Processors/ModelProcessor.hpp>
 #include <Xna/ContentPipeline/Serialization/Compiler/Writers/ModelWriter.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	void App::RegisterImporters() {
 		App::GetImporterRegistry().Add(Texture2DImporter(), "Texture2DImporter");
 		App::GetImporterRegistry().Add(FontDescriptionImporter(), "FontDescriptionImporter");

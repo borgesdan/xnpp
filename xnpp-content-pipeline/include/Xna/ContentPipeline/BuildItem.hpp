@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_BUILDITEM_HPP
-#define XNA_CONTENTPIPELINE_BUILDITEM_HPP
+#pragma once
 
 #include <unordered_map>
 #include <string>
@@ -11,11 +10,11 @@
 #include "BuildRequest.hpp"
 #include "CustomComparerCollection.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct BuildItem final {
 		inline BuildItem() { impl = std::make_shared<Implementation>(); }
 
-		inline Xna::BuildRequest& BuildRequest() const { return impl->BuildRequest; }
+		inline Xna::Pipeline::BuildRequest& BuildRequest() const { return impl->BuildRequest; }
 		inline std::filesystem::path& OutputFilename() const { return impl->OutputFilename; }
 		inline std::vector<std::filesystem::path>& ExtraOutputFiles() const { return impl->ExtraOutputFiles; }
 		inline TimePoint& SourceTimestamp() const { return impl->SourceTimestamp; }
@@ -44,7 +43,7 @@ namespace Xna {
 	private:
 		struct Implementation {
 			//[ContentSerializer(FlattenContent = true)]
-			Xna::BuildRequest BuildRequest;
+			Xna::Pipeline::BuildRequest BuildRequest;
 			//[ContentSerializer(ElementName = "Output", AllowNull = false)]
 			std::filesystem::path OutputFilename;
 			//[ContentSerializer(CollectionItemName = "Extra", AllowNull = false, FlattenContent = true)]
@@ -69,4 +68,3 @@ namespace Xna {
 	};
 }
 
-#endif

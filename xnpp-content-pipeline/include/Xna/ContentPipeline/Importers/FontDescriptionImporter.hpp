@@ -4,7 +4,7 @@
 #include "../Graphics/FontDescription.hpp"
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct FontDescriptionImporter : public ContentImporter<FontDescription> {
 		std::optional<ContentImporterAttribute> GetAttribute() const override {
 			ContentImporterAttribute attr({ ".spritefont" });

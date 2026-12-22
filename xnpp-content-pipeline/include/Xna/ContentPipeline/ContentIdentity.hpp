@@ -1,9 +1,8 @@
-#ifndef XNA_CONTENTPIPELINE_CONTENTIDENTITY_HPP
-#define XNA_CONTENTPIPELINE_CONTENTIDENTITY_HPP
+#pragma once
 
 #include <filesystem>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	//[Serializable]
 	struct ContentIdentity final {
 		//[ContentSerializer(Optional = true)]
@@ -23,4 +22,4 @@ namespace Xna {
 	};
 }
 
-#endif
+

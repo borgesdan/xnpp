@@ -13,14 +13,14 @@
 #include "Xna/ContentPipeline/ExternalReference.hpp"
 #include "Xna/ContentPipeline/PathUtils.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct ContentWriter::Implementation {
 		ContentCompiler compiler{ nullptr };
 		std::shared_ptr<Stream> finalOutput;
 		std::shared_ptr<MemoryStream> headerData{ nullptr };
 		std::shared_ptr<MemoryStream> contentData{ nullptr };
 		std::vector<std::shared_ptr<ContentTypeWriter>> typeWriters;
-		Xna::TargetPlatform targetPlatform{ TargetPlatform::Windows };
+		Xna::Pipeline::TargetPlatform targetPlatform{ TargetPlatform::Windows };
 		GraphicsProfile targetProfile{ GraphicsProfile::HiDef };
 		bool compressContent{ false };
 		std::filesystem::path rootDirectory;
@@ -157,7 +157,7 @@ namespace Xna {
 		impl->recurseDetector.erase(value);
 	}
 
-	inline Xna::TargetPlatform ContentWriter::TargetPlatform() const {
+	inline Xna::Pipeline::TargetPlatform ContentWriter::TargetPlatform() const {
 		return impl->targetPlatform;
 	}
 }

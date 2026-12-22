@@ -6,7 +6,7 @@
 //---------------------------------------------------//
 //TEXTURE CONTENT
 //---------------------------------------------------//
-namespace Xna {
+namespace Xna::Pipeline {
 	class TextureContent {
 	public:
 		virtual ~TextureContent() = default;
@@ -24,7 +24,7 @@ namespace Xna {
 //---------------------------------------------------//
 //TEXTURE 2D CONTENT
 //---------------------------------------------------//
-namespace Xna {
+namespace Xna::Pipeline {
 	struct Texture2DContent : public TextureContent {
 		~Texture2DContent() override = default;
 

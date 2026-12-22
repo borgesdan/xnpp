@@ -9,14 +9,14 @@
 #include <Xna/Framework/Framework.hpp>
 #include <Xna/Macros/Api.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
     struct TextureProcessorUtils final {
         XNPP_API static void ColorKey(TextureContent& texture, Color const& colorKey);
         XNPP_API static void PremultiplyAlpha(TextureContent& texture);
     };
 }
 
-namespace Xna {
+namespace Xna::Pipeline {
     template <typename T1, typename T2>
     struct TextureProcessorBase : public ContentProcessor<T1, T2> {
         virtual ~TextureProcessorBase() = default;

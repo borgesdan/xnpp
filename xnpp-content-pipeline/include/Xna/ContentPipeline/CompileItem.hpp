@@ -2,7 +2,7 @@
 
 #include <filesystem>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct CompileItem
 	{
 		std::filesystem::path Include;

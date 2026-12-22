@@ -7,7 +7,7 @@
 #include "Xna/ContentPipeline/XnaContentProcessorContext.hpp"
 #include "Xna/ContentPipeline/XnaContentImporterContext.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct Resources final {
 		static constexpr std::string_view BuildLogCompiling = "Compiling {0}";
 		static constexpr std::string_view RebuildAll = "Rebuilding all content";
@@ -69,21 +69,21 @@ namespace Xna {
 		}
 	}
 
-	Xna::ImporterManager BuildCoordinator::ImporterManager() {
+	Xna::Pipeline::ImporterManager BuildCoordinator::ImporterManager() {
 		if (impl->importerManager == nullptr)
-			impl->importerManager = Xna::ImporterManager();
+			impl->importerManager = Xna::Pipeline::ImporterManager();
 
 		return impl->importerManager;
 	}
-	Xna::ProcessorManager BuildCoordinator::ProcessorManager() {
+	Xna::Pipeline::ProcessorManager BuildCoordinator::ProcessorManager() {
 		if (impl->processorManager == nullptr)
-			impl->processorManager = Xna::ProcessorManager();
+			impl->processorManager = Xna::Pipeline::ProcessorManager();
 
 		return impl->processorManager;
 	}
-	Xna::ContentCompiler BuildCoordinator::ContentCompiler() {
+	Xna::Pipeline::ContentCompiler BuildCoordinator::ContentCompiler() {
 		if (impl->contentCompiler == nullptr)
-			impl->contentCompiler = Xna::ContentCompiler();
+			impl->contentCompiler = Xna::Pipeline::ContentCompiler();
 
 		return impl->contentCompiler;
 	}

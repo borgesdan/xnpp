@@ -1,6 +1,6 @@
 #include "ProjectReader.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	bool ProjectReader::LoadFromFile(const std::filesystem::path& filePath, ContentProject& outProject) {
         std::ifstream file(filePath);
         if (!file.is_open()) {

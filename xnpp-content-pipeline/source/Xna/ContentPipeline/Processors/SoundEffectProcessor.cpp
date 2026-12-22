@@ -2,7 +2,7 @@
 #include "Xna/ContentPipeline/Audio/Shared.hpp"
 #include "Xna/ContentPipeline/Audio/AudioHelper.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
     SoundEffectContent SoundEffectProcessor::ProcessT(AudioContent& input, ContentProcessorContext& context) {
         if(input.FileType != AudioFileType::Wav) {
             throw std::runtime_error("Currently, song processor only supports WAV.");

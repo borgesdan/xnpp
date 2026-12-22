@@ -1,13 +1,12 @@
-#ifndef XNA_WRITERS_RECTANGLERITTER_HPP
-#define XNA_WRITERS_RECTANGLERITTER_HPP
+#pragma once
 
 #include "../BuiltinTypeWriter.hpp"
 #include <Xna/Framework/Framework.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct RectangleWriter final : public BuiltinTypeWriter<Rectangle> {
 	public:
-		inline std::string GetRuntimeReader(TargetPlatform targetPlatform) override {
+		std::string GetRuntimeReader(TargetPlatform targetPlatform) override {
 			return "RectangleReader";
 		}
 
@@ -23,4 +22,3 @@ namespace Xna {
 	};
 }
 
-#endif

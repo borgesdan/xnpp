@@ -1,5 +1,4 @@
-#ifndef INTERMEDIATE_CONTENTTYPESERIALIZER_HPP
-#define INTERMEDIATE_CONTENTTYPESERIALIZER_HPP
+#pragma once
 
 #include "IntermediateSerializer.hpp"
 #include "IntermediateReader.hpp"
@@ -11,7 +10,7 @@
 #include <any>
 #include <functional>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	//Provides methods for serializing and deserializing a specific managed type.
 	struct ContentTypeSerializer {
 	public:
@@ -100,4 +99,3 @@ namespace Xna {
 	};
 }
 
-#endif

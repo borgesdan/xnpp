@@ -1,10 +1,9 @@
-#ifndef XNA_CONTENTPIPELINE_CONTENTIMPORTERCONTEXT_HPP
-#define XNA_CONTENTPIPELINE_CONTENTIMPORTERCONTEXT_HPP
+#pragma once
 
 #include <filesystem>
 #include "ContentBuildLogger.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct ContentImporterContext {
 		virtual ~ContentImporterContext() = default;
 		virtual ContentBuildLogger Logger() const = 0;
@@ -14,4 +13,3 @@ namespace Xna {
 	};
 }
 
-#endif

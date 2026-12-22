@@ -1,11 +1,10 @@
-#ifndef XNA_CONTENTPIPELINE_CONTENTITEM_HPP
-#define XNA_CONTENTPIPELINE_CONTENTITEM_HPP
+#pragma once
 
 #include <string>
 #include "ContentIdentity.hpp"
 #include "OpaqueDataDictionary.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct ContentItem {
 		virtual ~ContentItem() = default;
 
@@ -18,4 +17,3 @@ namespace Xna {
 	};
 }
 
-#endif

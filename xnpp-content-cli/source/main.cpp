@@ -9,6 +9,7 @@
 #include <Xna/ContentPipeline/App.hpp>
 #include <Xna/ContentPipeline/ConsoleColor.hpp>
 
+using namespace Xna::Pipeline;
 using namespace Xna;
 
 // --- Helper Conversion Functions ---
@@ -17,12 +18,12 @@ static std::string ToLower(std::string str) {
     return str;
 }
 
-static Xna::TargetPlatform ParsePlatform(const std::string& str) {
+static TargetPlatform ParsePlatform(const std::string& str) {
     std::string lowerStr = ToLower(str);
-    if (lowerStr == "windows" || lowerStr == "win") return Xna::TargetPlatform::Windows;
-    if (lowerStr == "linux" || lowerStr == "lin") return Xna::TargetPlatform::Linux;
-    if (lowerStr == "mac" || lowerStr == "macos") return Xna::TargetPlatform::Mac;
-    return Xna::TargetPlatform::CrossDesktop;
+    if (lowerStr == "windows" || lowerStr == "win") return TargetPlatform::Windows;
+    if (lowerStr == "linux" || lowerStr == "lin") return TargetPlatform::Linux;
+    if (lowerStr == "mac" || lowerStr == "macos") return TargetPlatform::Mac;
+    return TargetPlatform::CrossDesktop;
 }
 
 static Xna::GraphicsProfile ParseProfile(const std::string& str) {
@@ -53,8 +54,8 @@ int main(int argc, char* argv[]) {
 
     // 1. Default Values
     std::string filePath = "";
-    Xna::TargetPlatform platform = Xna::TargetPlatform::CrossDesktop;
-    Xna::GraphicsProfile profile = Xna::GraphicsProfile::HiDef;
+    TargetPlatform platform = TargetPlatform::CrossDesktop;
+    GraphicsProfile profile = GraphicsProfile::HiDef;
     bool compress = false;
     std::string loggerDir = "";
     std::string intermediateDir = "";

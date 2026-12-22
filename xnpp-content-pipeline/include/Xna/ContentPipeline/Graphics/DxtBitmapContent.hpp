@@ -1,17 +1,16 @@
 #pragma once
 
 #include "BitmapContent.hpp"
-#include <Xna/Framework/Graphics/Graphics.hpp>
-#include <vector>
-#include <cstdint>
-#include <exception>
 #include <cstddef>
+#include <cstdint>
 #include <span>
+#include <vector>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 
 //---------------------------------------------------//
 //DX BITMAP CONTENT
 //---------------------------------------------------//
-namespace Xna {
+namespace Xna::Pipeline {
 	struct DxtBitmapContent : public BitmapContent {
 		using base = BitmapContent;
 
@@ -58,7 +57,7 @@ namespace Xna {
 //---------------------------------------------------//
 //DXT3 BITMAP CONTENT
 //---------------------------------------------------//
-namespace Xna {
+namespace Xna::Pipeline {
 	struct Dxt3BitmapContent : public DxtBitmapContent {
 		using base = DxtBitmapContent;
 

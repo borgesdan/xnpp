@@ -1,7 +1,7 @@
 #include "Xna/ContentPipeline/Serialization/Compiler/Writers/ModelWriter.hpp"
 #include <stdexcept>
 
-namespace Xna {
+namespace Xna::Pipeline {
 	namespace {
 		void WriteBoneReference(ContentWriter& output, const ModelBoneContent* bone, size_t boneCount) {
 			BinaryWriter& bin = output;

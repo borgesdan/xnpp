@@ -9,7 +9,7 @@
 #include <concepts>
 #include <Xna/Framework/Framework.hpp>
 
-namespace Xna {
+namespace Xna::Pipeline {
     template <class T>
     struct PixelBitmapContent : public BitmapContent {
         static_assert(std::is_trivially_copyable_v<T>,

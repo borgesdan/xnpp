@@ -7,7 +7,7 @@
 #include "ContentProcessorContext.hpp"
 #include "OpaqueDataDictionary.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	struct IContentProcessor {
 		virtual ~IContentProcessor() = default;
 		virtual std::any Process(std::any& input, ContentProcessorContext& context) = 0;

@@ -1,5 +1,4 @@
-#ifndef XNA_CONTENTPIPELINE_APP_HPP
-#define XNA_CONTENTPIPELINE_APP_HPP
+#pragma once
 
 #include <Xna/Internal/TypeRegistry.hpp>
 #include "Xna/ContentPipeline/ContentProcessor.hpp"
@@ -8,7 +7,7 @@
 #include "Xna/ContentPipeline/Serialization/Compiler/ContentTypeWriter.hpp"
 #include "Xna/Macros/Api.hpp"
 
-namespace Xna {
+namespace Xna::Pipeline {
 	//Class responsible for runtime operations related to the game executable.
 	struct App final {
 		//Registers the data types required for use at runtime.
@@ -27,4 +26,3 @@ namespace Xna {
 	};
 }
 
-#endif
