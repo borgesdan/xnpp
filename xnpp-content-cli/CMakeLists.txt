@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 add_executable(xnpp-content-cli
     source/main.cpp
- "source/ProjectReader.cpp")
+ )
 
 
 target_compile_features(xnpp-content-cli PRIVATE cxx_std_20)

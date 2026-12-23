@@ -47,7 +47,7 @@ add_library(xnpp-content-pipeline
     source/Xna/ContentPipeline/Serialization/Compiler/SongWriter.cpp
     source/Xna/ContentPipeline/Serialization/Compiler/ContentTypeWriter.cpp
    source/Xna/ContentPipeline/Serialization/Compiler/ModelWriter.cpp    
- )
+  "source/Xna/ContentPipeline/ContentCli.cpp")
 
 target_compile_features(xnpp-content-pipeline PRIVATE cxx_std_20)
 
