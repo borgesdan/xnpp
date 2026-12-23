@@ -38,6 +38,12 @@ namespace Xna::Pipeline {
 				offset += sizeof(uint32_t);
 			}
 
+			const bool hasRandomValues = vertices.HasRandomValues();
+			if (hasRandomValues) {
+				vb->VertexDeclaration.VertexElements.emplace_back(offset, VertexElementFormat::Single, VertexElementUsage::TextureCoordinate, 1);
+				offset += sizeof(float);
+			}
+
 			vb->VertexDeclaration.VertexStride = static_cast<uint32_t>(offset);
 			vb->VertexData.reserve(static_cast<size_t>(vb->VertexCount) * offset);
 
@@ -51,6 +57,9 @@ namespace Xna::Pipeline {
 				}
 				if (hasColors) {
 					AppendBytes(vb->VertexData, vertices.Colors[i].PackedValue());
+				}
+				if (hasRandomValues) {
+					AppendBytes(vb->VertexData, vertices.RandomValues[i]);
 				}
 			}
 
