@@ -69,6 +69,7 @@ namespace Xna::Pipeline {
 		App::GetWriterRegistry().Add(VertexBufferWriter(), "VertexBufferWriter");
 		App::GetWriterRegistry().Add(IndexBufferWriter(), "IndexBufferWriter");
 		App::GetWriterRegistry().Add(BasicMaterialWriter(), "BasicMaterialWriter");
+		App::GetWriterRegistry().Add(EffectMaterialWriter(), "EffectMaterialWriter");
 		App::GetWriterRegistry().Add(ModelWriter(), "ModelWriter");
 	}
 

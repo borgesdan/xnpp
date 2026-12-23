@@ -251,4 +251,9 @@ namespace Xna {
 	protected:
 		Effect Read(ContentReader& input, Effect& /*existingInstance*/) override;
 	};
+
+	class EffectMaterialReader final : public ContentTypeReaderT<Effect> {
+	protected:
+		Effect Read(ContentReader& input, Effect& /*existingInstance*/) override;
+	};
 }

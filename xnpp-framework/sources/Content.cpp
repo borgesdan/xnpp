@@ -9,6 +9,7 @@
 #include <Xna/Macros/CoreAssert.hpp>
 #include <Xna/Framework/Graphics/Graphics.hpp>
 #include "Graphics/Impls.hpp"
+#include "Graphics/BgfxGraphics.hpp"
 
 //////////////////////////////////////////////////////////////////
 // CONTENT MANAGER												//
@@ -749,6 +750,42 @@ namespace Xna {
 				effectHolder->OnApply();
 				};
 		}
+
+		return *effectHolder;
+	}
+
+	Effect EffectMaterialReader::Read(ContentReader& input, Effect& /*existingInstance*/) {
+		auto device = GetGraphicsDeviceFromService(input);
+
+		// Mesma ordem gravada pelo EffectMaterialWriter:
+		const std::string effectName = input.ReadString();
+		Texture2D texture = input.ReadExternalReference<Texture2D>();
+		const float billboardWidth = input.ReadSingle();
+		const float billboardHeight = input.ReadSingle();
+		const float windAmount = input.ReadSingle();
+
+		std::shared_ptr<EffectMaterial> effectHolder;
+
+		if (effectName == "Billboard") {
+			auto vs = GetPlatformShaderByte("engine/shaders", "vs_billboard");
+			auto fs = GetPlatformShaderByte("engine/shaders", "fs_billboard");
+			if (!vs.empty() && !fs.empty()) {
+				effectHolder = std::make_shared<EffectMaterial>(*device, effectName, vs, fs);
+			}
+			else {
+				effectHolder = std::make_shared<EffectMaterial>(*device, effectName);
+			}
+		}
+		else {
+			effectHolder = std::make_shared<EffectMaterial>(*device, effectName);
+		}
+
+		if (!texture.IsDisposed()) {
+			effectHolder->Texture(texture);
+		}
+		effectHolder->BillboardWidth(billboardWidth);
+		effectHolder->BillboardHeight(billboardHeight);
+		effectHolder->WindAmount(windAmount);
 
 		return *effectHolder;
 	}

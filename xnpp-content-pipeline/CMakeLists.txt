@@ -17,7 +17,7 @@ add_library(xnpp-content-pipeline
     source/Xna/ContentPipeline/BuildTask.cpp
     source/Xna/ContentPipeline/App.cpp
     source/Xna/ContentPipeline/ConsoleColor.cpp
-    
+    source/Xna/ContentPipeline/ContentCli.cpp    
 
     # Importers
     source/Xna/ContentPipeline/Importers/TextureImporter.cpp
@@ -27,8 +27,7 @@ add_library(xnpp-content-pipeline
     source/Xna/ContentPipeline/Importers/OggImporter.cpp
      source/Xna/ContentPipeline/Importers/ModelImporter.cpp
 
-    # Graphics
-    
+    # Graphics    
     source/Xna/ContentPipeline/Graphics/FontDescription.cpp
 
     # Processors
@@ -46,8 +45,8 @@ add_library(xnpp-content-pipeline
     source/Xna/ContentPipeline/Serialization/Compiler/SoundEffectWriter.cpp
     source/Xna/ContentPipeline/Serialization/Compiler/SongWriter.cpp
     source/Xna/ContentPipeline/Serialization/Compiler/ContentTypeWriter.cpp
-   source/Xna/ContentPipeline/Serialization/Compiler/ModelWriter.cpp    
-  "source/Xna/ContentPipeline/ContentCli.cpp")
+   source/Xna/ContentPipeline/Serialization/Compiler/ModelWriter.cpp  
+)
 
 target_compile_features(xnpp-content-pipeline PRIVATE cxx_std_20)
 

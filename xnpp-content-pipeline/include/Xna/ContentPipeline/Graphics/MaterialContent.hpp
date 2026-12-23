@@ -45,4 +45,25 @@ namespace Xna::Pipeline {
 			}
 		}
 	};
+
+	struct XNPP_API EffectMaterialContent final : public MaterialContent {
+		std::string EffectName;
+
+		// Helper opcional para manter compatibilidade com o padrão XNA (Textures["Texture"])
+		[[nodiscard]] ExternalReference<TextureContent> Texture() const {
+			if (auto it = Textures.find("Texture"); it != Textures.end()) {
+				return it->second;
+			}
+			return {};
+		}
+
+		void Texture(ExternalReference<TextureContent> const& value) {
+			if (value.Filename().empty()) {
+				Textures.erase("Texture");
+			}
+			else {
+				Textures["Texture"] = value;
+			}
+		}
+	};
 }

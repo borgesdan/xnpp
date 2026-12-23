@@ -2792,3 +2792,45 @@ namespace Xna {
 		std::shared_ptr<Impl> m_impl;
 	};
 }
+
+//////////////////////////////////////////////////////////////////
+// EFFECT MATERIAL (BILLBOARD EFFECT)                           //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	class XNPP_API EffectMaterial : public Effect {
+	public:
+		struct State;
+
+		explicit EffectMaterial(GraphicsDevice& graphicsDevice, std::string effectName,
+			std::span<const uint8_t> vertexShaderCode,
+			std::span<const uint8_t> fragmentShaderCode);
+		explicit EffectMaterial(std::shared_ptr<State> state) noexcept;
+
+		// Construtor leve para quando o shader ainda não foi vinculado no Reader
+		explicit EffectMaterial(GraphicsDevice& graphicsDevice, std::string effectName);
+
+		[[nodiscard]] static std::optional<EffectMaterial> TryCast(const Effect& effect) noexcept;
+
+		const std::string& EffectName() const noexcept;
+
+		const Texture2D& Texture() const noexcept;
+		void Texture(Texture2D const& value);
+
+		float BillboardWidth() const noexcept;
+		void BillboardWidth(float value) noexcept;
+
+		float BillboardHeight() const noexcept;
+		void BillboardHeight(float value) noexcept;
+
+		float WindAmount() const noexcept;
+		void WindAmount(float value) noexcept;
+
+	private:
+		void BindOnApply();
+		static void ApplyState(State& state);
+
+	private:
+		std::shared_ptr<State> m_state;
+		friend class EffectMaterialReader;
+	};
+}

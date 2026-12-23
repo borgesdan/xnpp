@@ -72,8 +72,15 @@ namespace Xna::Pipeline {
 				output.WriteSharedResource(part.VertexBuffer.get());
 				output.WriteSharedResource(part.IndexBuffer.get());
 
-				const auto* basicMat = dynamic_cast<const BasicMaterialContent*>(part.Material.get());
-				output.WriteSharedResource(basicMat);
+				if (const auto* basicMat = dynamic_cast<const BasicMaterialContent*>(part.Material.get())) {
+					output.WriteSharedResource(basicMat);
+				}
+				else if (const auto* effectMat = dynamic_cast<const EffectMaterialContent*>(part.Material.get())) {
+					output.WriteSharedResource(effectMat);
+				}
+				else {
+					output.Write7BitEncodedInt(0); // nullptr
+				}
 			}
 		}
 

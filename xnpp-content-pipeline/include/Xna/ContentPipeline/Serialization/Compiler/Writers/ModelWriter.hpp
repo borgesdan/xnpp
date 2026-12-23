@@ -85,6 +85,34 @@ namespace Xna::Pipeline {
 		}
 	};
 
+	struct EffectMaterialWriter final : public BuiltinTypeWriter<EffectMaterialContent> {
+		std::string GetRuntimeReader(TargetPlatform /*targetPlatform*/) override {
+			return "EffectMaterialReader";
+		}
+	protected:
+		void WriteT(ContentWriter& output, const EffectMaterialContent* value) override {
+			BinaryWriter& bin = output;
+
+			// 1. Nome/identificador do efeito (ex: "Billboard")
+			bin.Write(std::string_view(value->EffectName));
+
+			// 2. Textura principal (compilada para .xnb)
+			const auto texRef = value->Texture();
+			output.WriteExternalReference(&texRef);
+
+			// 3. Parâmetros float usados pelo Billboard Sample
+			// (como OpaqueDataDictionary::GetValue não é const no seu header, copiamos o handle leve)
+			auto opaque = value->OpaqueData;
+			const float width = opaque.GetValue<float>("BillboardWidth", 1.0f);
+			const float height = opaque.GetValue<float>("BillboardHeight", 1.0f);
+			const float windAmount = opaque.GetValue<float>("WindAmount", 0.0f);
+
+			bin.Write(width);
+			bin.Write(height);
+			bin.Write(windAmount);
+		}
+	};
+
 	struct XNPP_API ModelWriter final : public BuiltinTypeWriter<ModelContent> {
 		std::string GetRuntimeReader(TargetPlatform /*targetPlatform*/) override {
 			return "ModelReader";

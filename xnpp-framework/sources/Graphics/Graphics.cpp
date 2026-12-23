@@ -1735,3 +1735,104 @@ namespace Xna {
 		}
 	}
 }
+
+//////////////////////////////////////////////////////////////////
+// EFFECT MATERIAL (BILLBOARD EFFECT)                           //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct EffectMaterial::State final : public Effect::Impl {
+		std::string m_effectName;
+		Texture2D m_texture{};
+		float m_billboardWidth{ 1.0f };
+		float m_billboardHeight{ 1.0f };
+		float m_windAmount{ 0.0f };
+		bool m_dirty{ true };
+	};
+
+	void EffectMaterial::BindOnApply() {
+		if (!m_state) return;
+
+		std::weak_ptr<State> weakState = m_state;
+		m_state->m_onApply = [weakState]() {
+			if (auto state = weakState.lock()) {
+				ApplyState(*state);
+			}
+			};
+	}
+
+	EffectMaterial::EffectMaterial(
+		GraphicsDevice& graphicsDevice,
+		std::string effectName,
+		std::span<const uint8_t> vsCode,
+		std::span<const uint8_t> fsCode)
+		: Effect(std::make_shared<State>(), graphicsDevice, vsCode, fsCode) {
+		m_state = std::static_pointer_cast<State>(m_impl);
+		m_state->m_effectName = std::move(effectName);
+		BindOnApply();
+	}
+
+	EffectMaterial::EffectMaterial(GraphicsDevice& graphicsDevice, std::string effectName)
+		: Effect(std::make_shared<State>()) {
+		m_state = std::static_pointer_cast<State>(m_impl);
+		m_state->m_graphicsDevice = &graphicsDevice;
+		m_state->m_effectName = std::move(effectName);
+		BindOnApply();
+	}
+
+	EffectMaterial::EffectMaterial(std::shared_ptr<State> state) noexcept
+		: Effect(state), m_state(std::move(state)) {}
+
+	std::optional<EffectMaterial> EffectMaterial::TryCast(const Effect& effect) noexcept {
+		auto& impl = effect.GetSharedImpl();
+		if (auto state = std::dynamic_pointer_cast<State>(impl)) {
+			return EffectMaterial(std::move(state));
+		}
+		return std::nullopt;
+	}
+
+	const std::string& EffectMaterial::EffectName() const noexcept { return m_state->m_effectName; }
+
+	const Texture2D& EffectMaterial::Texture() const noexcept { return m_state->m_texture; }
+	void EffectMaterial::Texture(Texture2D const& value) {
+		m_state->m_texture = value;
+		if (const auto* param = m_state->m_parameters["s_texture"]) {
+			const_cast<EffectParameter*>(param)->SetValue(value);
+		}
+	}
+
+	float EffectMaterial::BillboardWidth() const noexcept { return m_state->m_billboardWidth; }
+	void EffectMaterial::BillboardWidth(float value) noexcept {
+		m_state->m_billboardWidth = value;
+		m_state->m_dirty = true;
+	}
+
+	float EffectMaterial::BillboardHeight() const noexcept { return m_state->m_billboardHeight; }
+	void EffectMaterial::BillboardHeight(float value) noexcept {
+		m_state->m_billboardHeight = value;
+		m_state->m_dirty = true;
+	}
+
+	float EffectMaterial::WindAmount() const noexcept { return m_state->m_windAmount; }
+	void EffectMaterial::WindAmount(float value) noexcept {
+		m_state->m_windAmount = value;
+		m_state->m_dirty = true;
+	}
+
+	void EffectMaterial::ApplyState(State& state) {
+		if (!state.m_dirty) return;
+
+		auto setParam = [&state](std::string_view name, auto const& val) {
+			if (const auto* p = state.m_parameters[name]) {
+				const_cast<EffectParameter*>(p)->SetValue(val);
+			}
+			};
+
+		// No bgfx, cada float é empacotado em Vec4[0] automaticamente por EffectParameter::SetValue(float)
+		setParam("u_billboardParams", Vector4(state.m_billboardWidth, state.m_billboardHeight, state.m_windAmount, 0.0f));
+		if (!state.m_texture.IsDisposed()) {
+			setParam("s_texture", state.m_texture);
+		}
+
+		state.m_dirty = false;
+	}
+}
