@@ -438,7 +438,7 @@ namespace Xna {
 	std::string BinaryReader::ReadString() {
 		const auto stringLength = Read7BitEncodedInt();
 
-		XNPP_CORE_ASSERT(stringLength > 0, "Read7BitEncodedInt() retornou um tamanho 0 para uma string.");
+		XNPP_CORE_ASSERT(stringLength >= 0, "Read7BitEncodedInt() retornou um tamanho negativo para uma string.");
 
 		if (stringLength < 1) return {};
 
