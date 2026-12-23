@@ -135,7 +135,7 @@ namespace Xna::Pipeline {
 				throw std::runtime_error(std::format(Resources::InvalidAssetName, request.AssetName.string()));
 		}
 
-		if (request.ImporterName.empty() || request.ProcessorName.empty())
+		if (request.ImporterName.empty())
 			request.ImporterName = ImporterManager().GuessFromFilename(request.SourceFilename);
 
 		if (request.ProcessorName.empty()) {
