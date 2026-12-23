@@ -33,9 +33,7 @@ namespace Xna {
 		std::filesystem::path filename;
 	};
 
-	struct SongCollection final : public Collection<Song> {
-		~SongCollection() override = default;
-	};
+	using SongCollection = std::vector<Song>;
 }
 
 //////////////////////////////////////////////////////////////////
@@ -58,7 +56,7 @@ namespace Xna {
 	public:
 		MediaQueue() = default;
 
-		size_t Count() const noexcept { return m_songCollection.Count(); }
+		size_t Count() const noexcept { return m_songCollection.size(); }
 		constexpr int32_t ActiveSongIndex() const noexcept { return m_activeSongIndex; }
 		//Gets the current Song in the queue of playing songs.
 		constexpr const Song& ActiveSong() const noexcept { return m_activeSong; }
@@ -73,7 +71,7 @@ namespace Xna {
 		void MovePrevious();
 		TimeSpan PlayPosition() const;
 
-		SongCollection m_songCollection{};
+		SongCollection m_songCollection;
 		int32_t m_activeSongIndex{ -1 };
 		Song m_activeSong;
 

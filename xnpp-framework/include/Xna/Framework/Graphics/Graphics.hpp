@@ -639,13 +639,7 @@ namespace Xna {
 	};
 
 	//Collection of SamplerState objects. 
-	class SamplerStateCollection : public Collection<SamplerState> {
-	public:
-		SamplerStateCollection() = default;
-		SamplerStateCollection(size_t maxSamplers) : Collection(maxSamplers) {}
-
-		~SamplerStateCollection() override = default;
-	};
+	using SamplerStateCollection = std::vector<SamplerState>;
 }
 
 //////////////////////////////////////////////////////////////////
@@ -1211,9 +1205,7 @@ namespace Xna {
 	};
 
 	//Manipulates a collection of DisplayMode structures. 
-	struct DisplayModeCollection : public Collection<DisplayMode> {
-		~DisplayModeCollection() override = default;
-	};
+	using DisplayModeCollection = std::vector<DisplayMode>;
 }
 
 //////////////////////////////////////////////////////////////////
@@ -2328,7 +2320,7 @@ namespace Xna {
 		void ReferenceStencil(int32_t value);
 
 		//Retrieves a collection of SamplerState objects for the current GraphicsDevice. 
-		const SamplerStateCollection& SamplerStates() const;
+		SamplerStateCollection& SamplerStates() const;
 
 		//Gets or sets a viewport identifying the portion of the render target to receive draw calls. 
 		Xna::Viewport Viewport() const;

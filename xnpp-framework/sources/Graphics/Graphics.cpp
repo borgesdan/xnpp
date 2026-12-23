@@ -1068,7 +1068,7 @@ namespace Xna {
 		m_impl->m_depthStencilState.ReferenceStencil = value;
 	}
 
-	const SamplerStateCollection& GraphicsDevice::SamplerStates() const {
+	SamplerStateCollection& GraphicsDevice::SamplerStates() const {
 		return m_impl->m_samplerStates;
 	}
 

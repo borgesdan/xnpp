@@ -564,7 +564,7 @@ namespace Xna {
 					});
 
 				if (!alreadyExists) {
-					m_supportedDisplayModes.Add(mode);
+					m_supportedDisplayModes.push_back(mode);
 				}
 			}
 			SDL_free(modes);
@@ -583,7 +583,7 @@ namespace Xna {
 				});
 
 			if (!hasCurrent) {
-				m_supportedDisplayModes.Add(current);
+				m_supportedDisplayModes.push_back(current);
 			}
 		}
 	}

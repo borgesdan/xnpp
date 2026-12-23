@@ -11,9 +11,13 @@ void main()
     vec4 color = texture2D(s_texture, v_texcoord0);
 
     // Alpha test para recortar o fundo transparente sem precisar ordenar por profundidade
-    if (color.a < u_alphaTest.x)
+    if (u_alphaTest.y > 0.0)
     {
-        discard;
+        if (color.a < u_alphaTest.x) discard;
+    }
+    else
+    {
+        if (color.a >= u_alphaTest.x || color.a <= 0.01) discard;
     }
 
     color.rgb *= v_color0;

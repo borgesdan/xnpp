@@ -10,7 +10,7 @@ namespace Xna {
 	void MediaQueue::Play(Song const& song) {
 		m_activeSong = song;
 		m_activeSongIndex = 0;
-		m_songCollection.Clear();
+		m_songCollection.clear();
 
 		auto instance = MediaPlayer::GetInstance();
 
@@ -19,7 +19,7 @@ namespace Xna {
 	}
 
 	void MediaQueue::Play(SongCollection const& songCollection) {
-		if (songCollection.Count() == 0)
+		if (songCollection.size() == 0)
 			return;
 
 		m_songCollection = songCollection;
@@ -32,10 +32,10 @@ namespace Xna {
 	}
 
 	void MediaQueue::Play(SongCollection const& songCollection, size_t index) {
-		if (songCollection.Count() == 0)
+		if (songCollection.size() == 0)
 			return;
 
-		if (index >= songCollection.Count())
+		if (index >= songCollection.size())
 			index = 0;
 
 		m_songCollection = songCollection;
@@ -47,10 +47,10 @@ namespace Xna {
 	}
 
 	void MediaQueue::MoveNext() {
-		if (m_songCollection.Count() == 0)
+		if (m_songCollection.size() == 0)
 			return;
 
-		if (m_activeSongIndex < m_songCollection.Count() - 1)
+		if (m_activeSongIndex < m_songCollection.size() - 1)
 			m_activeSongIndex += 1;
 		else
 			m_activeSongIndex = 0;
@@ -62,21 +62,21 @@ namespace Xna {
 	}
 
 	void MediaQueue::MovePrevious() {
-		if (m_songCollection.Count() == 0)
+		if (m_songCollection.size() == 0)
 			return;		
 
 		if (m_activeSongIndex > 0)
 			m_activeSongIndex -= 1;
 		else
-			m_activeSongIndex = m_songCollection.Count() - 1;
+			m_activeSongIndex = m_songCollection.size() - 1;
 
 		auto instance = MediaPlayer::GetInstance();
 		instance->OnPlay(m_activeSong);
 	}
 
 	Song MediaQueue::operator[](size_t index) {
-		if (index >= m_songCollection.Count())
-			index = m_songCollection.Count() - 1;
+		if (index >= m_songCollection.size())
+			index = m_songCollection.size() - 1;
 
 		return m_songCollection[index];
 	}
