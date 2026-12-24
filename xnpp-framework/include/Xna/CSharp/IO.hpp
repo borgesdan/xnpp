@@ -36,10 +36,10 @@ namespace Xna {
 		virtual void SetLength(int64_t value) = 0;
 		[[nodiscard]] virtual int64_t Position() const = 0;
 		virtual void Position(int64_t value) = 0;
-		[[nodiscard]] virtual int64_t Seek(int64_t offset, SeekOrigin origin) = 0;
-		[[nodiscard]] int64_t Read(std::span<uint8_t> buffer) { return Read(buffer, 0, buffer.size()); }
-		[[nodiscard]] virtual int64_t Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) = 0;
-		[[nodiscard]] virtual int64_t ReadByte();
+		virtual int64_t Seek(int64_t offset, SeekOrigin origin) = 0;
+		int64_t Read(std::span<uint8_t> buffer) { return Read(buffer, 0, buffer.size()); }
+		virtual int64_t Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) = 0;
+		virtual int64_t ReadByte();
 
 		int64_t ReadExactly(std::span<uint8_t> buffer) {
 			return ReadAtLeastCore(buffer, buffer.size());
@@ -53,7 +53,7 @@ namespace Xna {
 		virtual void Write(std::span<const uint8_t> buffer, int64_t offset, int64_t count) = 0;
 		virtual void WriteByte(uint8_t value) = 0;
 
-		[[nodiscard]] int64_t ReadAtLeastCore(std::span<uint8_t> buffer, int64_t minimumBytes);
+		int64_t ReadAtLeastCore(std::span<uint8_t> buffer, int64_t minimumBytes);
 	};
 
 	//////////////////////////////////////////////////////////////////
@@ -89,9 +89,9 @@ namespace Xna {
 
 		void Position(int64_t value) noexcept override;
 		void Capacity(int64_t value);
-		[[nodiscard]] int64_t Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) override;
-		[[nodiscard]] int64_t ReadByte() override { return _position >= _length ? -1 : _buffer[static_cast<size_t>(_position++)]; }
-		[[nodiscard]] int64_t Seek(int64_t offset, SeekOrigin loc) noexcept override;
+		int64_t Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) override;
+		int64_t ReadByte() override { return _position >= _length ? -1 : _buffer[static_cast<size_t>(_position++)]; }
+		int64_t Seek(int64_t offset, SeekOrigin loc) noexcept override;
 		void SetLength(int64_t value) noexcept override;
 		void Write(std::span< const uint8_t> buffer, int64_t offset, int64_t count) override;
 		void WriteByte(uint8_t value) override;
@@ -155,11 +155,11 @@ namespace Xna {
 		[[nodiscard]] int64_t Length() const override;
 		[[nodiscard]] int64_t Position() const override;
 		void Position(int64_t value) override;
-		[[nodiscard]] int64_t Seek(int64_t offset, SeekOrigin origin) override;
+		int64_t Seek(int64_t offset, SeekOrigin origin) override;
 
 		void SetLength(int64_t value) override {}
-		[[nodiscard]] int64_t Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) override;
-		[[nodiscard]] int64_t ReadByte() override;
+		int64_t Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) override;
+		int64_t ReadByte() override;
 
 		void Write(std::span<const uint8_t> buffer, int64_t offset, int64_t count) override {
 			_stream.write(reinterpret_cast<const char*>(buffer.data()), buffer.size());

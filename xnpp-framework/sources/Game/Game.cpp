@@ -558,7 +558,7 @@ namespace Xna {
 				flag &= impl->suppressDraw;
 				impl->suppressDraw = false;
 
-				impl->totalGameTime.Add(timeSpan2);
+				impl->totalGameTime = impl->totalGameTime.Add(timeSpan2);
 			}
 		}
 
