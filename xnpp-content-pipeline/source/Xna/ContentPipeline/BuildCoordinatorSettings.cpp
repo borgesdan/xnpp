@@ -58,7 +58,7 @@ namespace Xna::Pipeline {
 
 		std::error_code ec;
 		auto rel = std::filesystem::relative(path, RootDirectory, ec);
-		if (!ec && !rel.empty() && rel.native().find(L"..") != 0)
+		if (!ec && !rel.empty() && rel.string().find("..") != 0)
 			return rel;
 
 		return path.lexically_normal();

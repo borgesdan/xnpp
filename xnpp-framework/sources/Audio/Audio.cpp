@@ -352,7 +352,7 @@ namespace Xna {
 namespace Xna {
 	SoundEffectInstance::SoundEffectInstance(Xna::SoundEffect* parentEffect) {
 		m_impl = std::make_shared<MaSoundEffectInstanceImpl>();
-		m_impl->m_parentEffect = parentEffect;		
+		m_impl->m_parentEffect = parentEffect;
 	}
 
 	void SoundEffectInstance::AllocateVoice() {
@@ -409,9 +409,5 @@ namespace Xna {
 
 	bool SoundEffectInstance::IsLooped() const {
 		return m_impl->m_looped;
-	}	
-
-	void SoundEffectInstance::SoundEffect(Xna::SoundEffect* parent) {
-		m_impl->m_parentEffect = parent;
 	}
 }

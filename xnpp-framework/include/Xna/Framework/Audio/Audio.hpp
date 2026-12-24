@@ -183,8 +183,7 @@ namespace Xna {
 		bool IsLooped() const;
 
 		struct Impl;
-	private:
-		void SoundEffect(Xna::SoundEffect* value);
+	private:		
 		std::shared_ptr<Impl> m_impl;
 
 		friend class SoundEffect;

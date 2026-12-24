@@ -31,14 +31,14 @@ namespace Xna::Pipeline {
 			
 			if (name == importerName) {
 				const auto attribute = registry->GetAttribute();
-				return attribute.value_or({});
+				return attribute.value_or(ContentImporterAttribute{});
 			}
 			else {
 				auto optName = App::GetImporterRegistry().GetOptionalName(i);
 
 				if (optName == importerName) {
 					const auto attribute = registry->GetAttribute();
-					return attribute.value_or({});
+					return attribute.value_or(ContentImporterAttribute{});
 				}
 			}
 		}
