@@ -144,7 +144,7 @@ namespace Xna {
 		XNPP_ENGINE_TRACE("Is fullscreen? '{0}'", pp.IsFullScreen ? "Y" : "N");
 		XNPP_ENGINE_TRACE("Window handle: '{0}'", pp.DeviceWindowHandle);
 		XNPP_ENGINE_TRACE("Display handle: '{0}'", pp.DeviceDisplayHandle);
-		XNPP_ENGINE_TRACE("Is wayland: '{0}'", pp.IsFullScreen ? "Y" : "N");
+		XNPP_ENGINE_TRACE("Is wayland: '{0}'", pp.IsWayland ? "Y" : "N");
 
 		//Reset
 		if (device.GetImpl()) {
