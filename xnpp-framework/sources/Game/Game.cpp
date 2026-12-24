@@ -20,6 +20,10 @@ namespace Xna {
 		return m_impl->Handle();
 	}
 
+	bool GameWindow::IsWayland() const {
+		return m_impl->IsWayland();
+	}
+
 	intptr_t GameWindow::DisplayHandle() const {
 		return m_impl->DisplayHandle();
 	}

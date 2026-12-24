@@ -17,6 +17,7 @@ namespace Xna {
 		DisplayOrientation CurrentOrientation() const override;		
 		GameWindowStyle GetStyle() const override;
 		void UpdateSize(int32_t w, int32_t h) override;
+		bool IsWayland() const override;
 
 		void Update(int32_t clientWidth, int32_t clientHeight, bool fullscreen) override;
 		

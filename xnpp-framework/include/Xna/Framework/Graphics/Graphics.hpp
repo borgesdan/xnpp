@@ -1313,6 +1313,8 @@ namespace Xna {
 		Xna::PresentationInterval PresentationInterval{ Xna::PresentationInterval::Default };
 		//Gets or sets the depth stencil data format.
 		DepthFormat DepthStencilFormat{ DepthFormat::None };
+		//Obtém ou define se a plataforma Linux está sob o ambiente gráfico Wayland.
+		bool IsWayland{ false };
 
 		constexpr bool operator==(const PresentationParameters& other) const noexcept = default;
 	};

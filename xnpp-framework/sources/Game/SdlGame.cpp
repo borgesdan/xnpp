@@ -52,6 +52,19 @@ namespace Xna {
 		return 0;
 	}
 
+	bool SdlGameWindowImpl::IsWayland() const {
+#if PLATFORM_LINUX
+		const char* videoDriver = SDL_GetCurrentVideoDriver();
+
+		if (!videoDriver)
+			return false;
+
+		return videoDriver && SDL_strcmp(videoDriver, "wayland") == 0;
+#else
+		return false;
+#endif
+	}
+
 	void SdlGameWindowImpl::Title(std::string_view value) {
 		if (m_window) {
 			auto result = SDL_SetWindowTitle(m_window, value.data());

@@ -128,6 +128,7 @@ namespace Xna {
 
 		pp.DeviceDisplayHandle = window->DisplayHandle();
 		pp.DeviceWindowHandle = window->Handle();
+		pp.IsWayland = window->IsWayland();
 
 		window->ChangeScreen(
 			pp.BackBufferWidth,
@@ -137,6 +138,13 @@ namespace Xna {
 		auto bounds = window->ClientBounds();
 		pp.BackBufferWidth = bounds.Width;
 		pp.BackBufferHeight = bounds.Height;
+
+		XNPP_ENGINE_INFO("Parametros de apresentacao definidos.");
+		XNPP_ENGINE_TRACE("Backbuffer w: {0}, h: {1}", pp.BackBufferWidth, pp.BackBufferHeight);
+		XNPP_ENGINE_TRACE("Is fullscreen? '{0}'", pp.IsFullScreen ? "Y" : "N");
+		XNPP_ENGINE_TRACE("Window handle: '{0}'", pp.DeviceWindowHandle);
+		XNPP_ENGINE_TRACE("Display handle: '{0}'", pp.DeviceDisplayHandle);
+		XNPP_ENGINE_TRACE("Is wayland: '{0}'", pp.IsFullScreen ? "Y" : "N");
 
 		//Reset
 		if (device.GetImpl()) {

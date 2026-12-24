@@ -16,20 +16,21 @@ namespace Xna {
 		virtual void IsMinimized(bool value) { m_isMinimized = value; }
 		virtual bool IsMinimized() const { return m_isMinimized; }
 		virtual Rectangle ClientBounds() const = 0;
-		virtual DisplayOrientation CurrentOrientation() const = 0;		
+		virtual DisplayOrientation CurrentOrientation() const = 0;
 		virtual GameWindowStyle GetStyle() const = 0;
 		virtual void UpdateSize(int32_t w, int32_t h) = 0;
+		virtual	bool IsWayland() const { return false; }
 
 		virtual void Update(int32_t clientWidth, int32_t clientHeight, bool fullScreen) {
 			m_clientSizeChanged.Invoke(this, EventArgs::Empty());
 		}
-		virtual void Tick(){}
+		virtual void Tick() {}
 		virtual void Close() { m_deactivated.Invoke(this, EventArgs::Empty()); }
-		virtual void Create() { m_activated.Invoke(this, EventArgs::Empty()); }		
-		
+		virtual void Create() { m_activated.Invoke(this, EventArgs::Empty()); }
+
 		bool m_allowUserResizing{ false };
 		bool m_isMouseVisible{ false };
-		bool m_isMinimized{ false };		
+		bool m_isMinimized{ false };
 		std::string m_title{ "Super Xn++" };
 
 		Event<EventArgs> m_clientSizeChanged;
@@ -47,7 +48,7 @@ namespace Xna {
 		virtual ~Impl() = default;
 
 		virtual void Tick() = 0;
-		virtual void Exit() { m_exitRequested = true; }		
+		virtual void Exit() { m_exitRequested = true; }
 		void StartGameLoop() {}
 
 		virtual void RunOneFrame() {
@@ -62,7 +63,7 @@ namespace Xna {
 			m_window.Activated().Add([this](void* sender, EventArgs args) {
 				m_activated.Invoke(this, EventArgs::Empty());
 				});
-			
+
 			m_window.Deactivated().Add([this](void* sender, EventArgs args) {
 				m_deactivated.Invoke(this, EventArgs::Empty());
 				});
@@ -74,7 +75,7 @@ namespace Xna {
 			m_doneRun = true;
 
 			m_exiting.Invoke(this, EventArgs::Empty());
-		}		
+		}
 
 		GameWindow m_window{};
 
@@ -85,6 +86,6 @@ namespace Xna {
 		Event<EventArgs> m_idle;
 		Event<EventArgs> m_exiting;
 		bool m_exitRequested{ false };
-		bool m_doneRun{ false };		
+		bool m_doneRun{ false };
 	};
 }

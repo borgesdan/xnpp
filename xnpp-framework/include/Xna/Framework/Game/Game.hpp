@@ -252,6 +252,7 @@ namespace Xna {
 		//Gets the current display orientation, which reflects the physical orientation of the phone in the user's hand.
 		DisplayOrientation CurrentOrientation() const;
 		GameWindowStyle GetStyle() const;
+		bool IsWayland() const;
 
 		void Tick();
 		void Close();

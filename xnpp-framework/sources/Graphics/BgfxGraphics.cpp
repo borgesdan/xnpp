@@ -1831,8 +1831,12 @@ namespace Xna {
 
 			init.platformData.nwh = reinterpret_cast<void*>(m_presentationParameters.DeviceWindowHandle);
 
-			if (m_presentationParameters.DeviceDisplayHandle != 0)
+			if (m_presentationParameters.DeviceDisplayHandle != 0) {
 				init.platformData.ndt = reinterpret_cast<void*>(m_presentationParameters.DeviceDisplayHandle);
+
+				if (m_presentationParameters.IsWayland)
+					init.platformData.type = bgfx::NativeWindowHandleType::Wayland;
+			}
 
 			init.resolution.width = static_cast<uint32_t>(m_presentationParameters.BackBufferWidth);
 			init.resolution.height = static_cast<uint32_t>(m_presentationParameters.BackBufferHeight);
