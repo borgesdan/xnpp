@@ -118,12 +118,14 @@ namespace Xna {
 
 	Rectangle SdlGameWindowImpl::ClientBounds() const {
 		if (m_window) {
-			int x, y, w, h;
+			int x = 0, y = 0, w = 0, h = 0;
 			bool result;
 
-			result = SDL_GetWindowPosition(m_window, &x, &y);
-			XNPP_CORE_ASSERT(result, SDL_GetError());
-
+			if (!IsWayland()) {
+				result = SDL_GetWindowPosition(m_window, &x, &y);
+				XNPP_CORE_ASSERT(result, SDL_GetError());
+			}
+			
 			result = SDL_GetWindowSize(m_window, &w, &h);
 			XNPP_CORE_ASSERT(result, SDL_GetError());
 
