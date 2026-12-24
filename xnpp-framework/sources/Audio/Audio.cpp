@@ -409,11 +409,7 @@ namespace Xna {
 
 	bool SoundEffectInstance::IsLooped() const {
 		return m_impl->m_looped;
-	}
-
-	SoundEffect* SoundEffectInstance::SoundEffect() const {
-		return m_impl->m_parentEffect;
-	}
+	}	
 
 	void SoundEffectInstance::SoundEffect(Xna::SoundEffect* parent) {
 		m_impl->m_parentEffect = parent;

@@ -174,15 +174,13 @@ namespace Xna {
 		SoundState State() const;
 
 		//Gets or sets the volume of the SoundEffectInstance.
-		 float Volume() const;
+		float Volume() const;
 		//Gets or sets the panning for the SoundEffectInstance.
-		 float Pan() const;
+		float Pan() const;
 		//Gets or sets the pitch adjustment for the SoundEffectInstance.
-		 float Pitch() const;
+		float Pitch() const;
 		//Gets or sets a value that indicates whether looping is enabled for the SoundEffectInstance.
-		 bool IsLooped() const;
-
-		 ::Xna::SoundEffect* SoundEffect() const;		 
+		bool IsLooped() const;
 
 		struct Impl;
 	private:
@@ -226,14 +224,14 @@ namespace Xna {
 
 		//Creates a new SoundEffectInstance for this SoundEffect.
 		std::unique_ptr<SoundEffectInstance> CreateInstance();
-		
+
 		void SetMaxPoolSize(size_t value);
-		
+
 		void StopAllPooled();
-		
+
 		//Plays a sound.
 		bool Play() { return Play(1.0f, 0, 0); }
-		
+
 		//Plays a sound.
 		bool Play(float volume, float pitch, float pan);
 
@@ -241,7 +239,7 @@ namespace Xna {
 		static int32_t GetSampleSizeInBytes(TimeSpan duration, int32_t sampleRate, AudioChannels channels);
 
 		//Returns the sample duration based on the specified sample size and sample rate.
-		static TimeSpan GetSampleDuration(int32_t sizeInBytes, int32_t sampleRate, AudioChannels channels);		
+		static TimeSpan GetSampleDuration(int32_t sizeInBytes, int32_t sampleRate, AudioChannels channels);
 
 	protected:
 		void FromBuffer(
@@ -266,7 +264,7 @@ namespace Xna {
 		struct Impl;
 		Impl* GetImpl() const noexcept { return m_impl.get(); }
 
-	private:		
-		std::shared_ptr<Impl> m_impl;		
+	private:
+		std::shared_ptr<Impl> m_impl;
 	};
 }
