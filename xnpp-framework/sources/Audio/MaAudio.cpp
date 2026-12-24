@@ -1,6 +1,7 @@
-#include "MaAudio.hpp"
-#include <Xna/Macros/CoreAssert.hpp>
 #include "../MaAudioEngine.hpp"
+#include "MaAudio.hpp"
+#include "../pch.hpp"
+#include <Xna/Macros/CoreAssert.hpp>
 
 //////////////////////////////////////////////////////////////////
 // SOUND EFFECT													//

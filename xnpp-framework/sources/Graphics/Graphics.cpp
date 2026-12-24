@@ -1005,7 +1005,7 @@ namespace Xna {
 // GRAPHICS DEVICE												//
 //////////////////////////////////////////////////////////////////
 namespace Xna {
-	GraphicsDevice::GraphicsDevice(Xna::PresentationParameters const& presentationParameters) {
+	GraphicsDevice::GraphicsDevice(::Xna::PresentationParameters const& presentationParameters) {
 		auto bgfxImpl = std::make_shared<BgfxGraphicsDeviceImpl>();
 		bgfxImpl->m_presentationParameters = presentationParameters;
 		bgfxImpl->Init();
@@ -1016,11 +1016,11 @@ namespace Xna {
 		m_impl->SetActiveProgram(programHandle);
 	}
 
-	const Xna::BlendState& GraphicsDevice::BlendState() const {
+	const ::Xna::BlendState& GraphicsDevice::BlendState() const {
 		return m_impl->m_blendState;
 	}
 
-	void GraphicsDevice::BlendState(Xna::BlendState const& value) {
+	void GraphicsDevice::BlendState(::Xna::BlendState const& value) {
 		m_impl->m_blendState = value;
 	}
 
@@ -1032,11 +1032,11 @@ namespace Xna {
 		m_impl->m_blendState.BlendFactor = color;
 	}
 
-	const Xna::DepthStencilState& GraphicsDevice::DepthStencilState() const {
+	const ::Xna::DepthStencilState& GraphicsDevice::DepthStencilState() const {
 		return m_impl->m_depthStencilState;
 	}
 
-	void GraphicsDevice::DepthStencilState(Xna::DepthStencilState const& value) {
+	void GraphicsDevice::DepthStencilState(::Xna::DepthStencilState const& value) {
 		m_impl->m_depthStencilState = value;
 	}
 
@@ -1048,15 +1048,15 @@ namespace Xna {
 		m_impl->m_blendState.MultiSampleMask = value;
 	}
 
-	const Xna::PresentationParameters& GraphicsDevice::PresentationParameters() const {
+	const ::Xna::PresentationParameters& GraphicsDevice::PresentationParameters() const {
 		return m_impl->m_presentationParameters;
 	}
 
-	const Xna::RasterizerState& GraphicsDevice::RasterizerState() const {
+	const ::Xna::RasterizerState& GraphicsDevice::RasterizerState() const {
 		return m_impl->m_rasterizerState;
 	}
 
-	void GraphicsDevice::RasterizerState(Xna::RasterizerState const& value) {
+	void GraphicsDevice::RasterizerState(::Xna::RasterizerState const& value) {
 		m_impl->m_rasterizerState = value;
 	}
 
@@ -1072,11 +1072,11 @@ namespace Xna {
 		return m_impl->m_samplerStates;
 	}
 
-	Xna::Viewport GraphicsDevice::Viewport() const {
+	::Xna::Viewport GraphicsDevice::Viewport() const {
 		return m_impl->m_viewport;
 	}
 
-	void GraphicsDevice::Viewport(Xna::Viewport const& viewport) {
+	void GraphicsDevice::Viewport(::Xna::Viewport const& viewport) {
 		m_impl->m_viewport = viewport;
 		if (m_impl) {
 			bgfx::setViewRect(
@@ -1105,7 +1105,7 @@ namespace Xna {
 		}
 	}
 
-	void GraphicsDevice::Reset(Xna::PresentationParameters const& presentationParameters) {
+	void GraphicsDevice::Reset(::Xna::PresentationParameters const& presentationParameters) {
 		if (m_impl) {
 			m_impl->Reset(presentationParameters);
 		}

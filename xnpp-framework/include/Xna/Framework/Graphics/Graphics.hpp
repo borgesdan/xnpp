@@ -1046,7 +1046,7 @@ namespace Xna {
 
 	struct VertexPositionColorNormalTexture {
 		Vector3 Position;
-		Color Color;
+		Xna::Color Color;
 		Vector3 Normal;
 		Vector2 TextureCoordinate;
 
@@ -1065,7 +1065,7 @@ namespace Xna {
 		constexpr VertexPositionColorNormalTexture() noexcept = default;
 
 		constexpr VertexPositionColorNormalTexture(
-			Vector3 const& position, Xna::Color const& color, Vector3 normal, Vector2 texCoordinate) noexcept
+			Vector3 position, Xna::Color color, Vector3 normal, Vector2 texCoordinate) noexcept
 			: Position(position), Color(color), Normal(normal), TextureCoordinate(texCoordinate) {}
 
 		constexpr bool operator==(const VertexPositionColorNormalTexture& other) const noexcept = default;
@@ -2268,11 +2268,11 @@ namespace Xna {
 		}
 
 		// Creates an instance of this object.
-		GraphicsDevice(PresentationParameters const& presentationParameters);
+		GraphicsDevice(::Xna::PresentationParameters const& presentationParameters);
 
 		// Gets or sets a system-defined instance of a blend state object initialized for alpha blending.
 		// The default value is BlendState.Opaque. 
-		const Xna::BlendState& BlendState() const;
+		const ::Xna::BlendState& BlendState() const;
 
 		// Gets or sets a system-defined instance of a blend state object initialized for alpha blending.
 		// The default value is BlendState.Opaque. 
@@ -2288,11 +2288,11 @@ namespace Xna {
 
 		// Gets or sets a system-defined instance of a depth-stencil state object.
 		// The default value is DepthStencilState.Default.
-		const Xna::DepthStencilState& DepthStencilState() const;
+		const ::Xna::DepthStencilState& DepthStencilState() const;
 
 		// Gets or sets a system-defined instance of a depth-stencil state object.
 		// The default value is DepthStencilState.Default.
-		void DepthStencilState(Xna::DepthStencilState const& value);
+		void DepthStencilState(::Xna::DepthStencilState const& value);
 
 		// Gets or sets a bitmask controlling modification of the samples in a multisample render target.		
 		int32_t MultiSampleMask() const;
@@ -2301,15 +2301,15 @@ namespace Xna {
 		void MultiSampleMask(int32_t value);
 
 		// Gets the presentation parameters associated with this graphics device.
-		const Xna::PresentationParameters& PresentationParameters() const;
+		const ::Xna::PresentationParameters& PresentationParameters() const;
 
 		// Gets or sets rasterizer state. 
 		// The default value is RasterizerState.CullCounterClockwise.
-		const Xna::RasterizerState& RasterizerState() const;
+		const ::Xna::RasterizerState& RasterizerState() const;
 
 		// Gets or sets rasterizer state. 
 		// The default value is RasterizerState.CullCounterClockwise.
-		void RasterizerState(Xna::RasterizerState const& value);
+		void RasterizerState(::Xna::RasterizerState const& value);
 
 		// Gets or sets a reference value for stencil testing.
 		// The default value is zero.
@@ -2323,10 +2323,10 @@ namespace Xna {
 		SamplerStateCollection& SamplerStates() const;
 
 		//Gets or sets a viewport identifying the portion of the render target to receive draw calls. 
-		Xna::Viewport Viewport() const;
+		::Xna::Viewport Viewport() const;
 
 		//Gets or sets a viewport identifying the portion of the render target to receive draw calls. 
-		void Viewport(Xna::Viewport const& viewport);
+		void Viewport(::Xna::Viewport const& viewport);
 
 		//Clears resource buffers. 
 		void Clear(Color const& color);
@@ -2439,7 +2439,7 @@ namespace Xna {
 		void Reset() { Reset(PresentationParameters()); }
 
 		//Resets the presentation parameters for the current GraphicsDevice.
-		void Reset(Xna::PresentationParameters const& presentationParameters);
+		void Reset(::Xna::PresentationParameters const& presentationParameters);
 
 		//Sets a new render target for this GraphicsDevice. 
 		void SetRenderTarget(RenderTarget2D const& renderTarget); //Devemos tomar posse do RenderTarget??

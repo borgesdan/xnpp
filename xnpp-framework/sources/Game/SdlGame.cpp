@@ -19,7 +19,7 @@ namespace Xna {
 		if (SDL_strcmp(videoDriver, "x11") == 0) {
 			// O Window no X11 é um número (XID), precisamos fazer o cast para void*
 			auto x11Ptr = (void*)(uintptr_t)SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
-			return reinterpret_cast<intptr_t>(linPtr);
+			return reinterpret_cast<intptr_t>(x11Ptr);
 		}
 		else if (SDL_strcmp(videoDriver, "wayland") == 0) {
 			auto wPtr = SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr);
@@ -28,7 +28,7 @@ namespace Xna {
 #elif PLATFORM_MACOS
 		SDL_PropertiesID props = SDL_GetWindowProperties(m_window);
 		auto macPtr = SDL_GetPointerProperty(props, SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
-		return reinterpret_cast<intptr_t>(wPtr);
+		return reinterpret_cast<intptr_t>(macPtr);
 #endif	
 		return 0;
 	}

@@ -552,8 +552,8 @@ namespace Xna {
 
 		void InternalRunGame();
 
-	private:
 		struct Implementation;
-		std::unique_ptr<Implementation> impl = nullptr;
+	private:
+		std::shared_ptr<Implementation> impl = nullptr;
 	};
 }

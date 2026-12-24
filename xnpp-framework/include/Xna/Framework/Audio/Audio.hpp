@@ -182,7 +182,7 @@ namespace Xna {
 		//Gets or sets a value that indicates whether looping is enabled for the SoundEffectInstance.
 		 bool IsLooped() const;
 
-		 SoundEffect* SoundEffect() const;		 
+		 ::Xna::SoundEffect* SoundEffect() const;		 
 
 		struct Impl;
 	private:

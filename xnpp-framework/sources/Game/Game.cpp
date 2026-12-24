@@ -200,14 +200,14 @@ namespace Xna {
 		[[nodiscard]] constexpr TimeSpan ElapsedTime() const noexcept { return elapsedTime; }
 		[[nodiscard]] constexpr TimeSpan ElapsedAdjustedTime() const noexcept { return elapsedAdjustedTime; }
 
-		constexpr void Reset() noexcept {
+		void Reset() noexcept {
 			currentTimeBase = TimeSpan::Zero();
 			currentTimeOffset = TimeSpan::Zero();
 			baseRealTime = GameClock::Counter();
 			lastRealTimeValid = false;
 		}
 
-		constexpr void Step() noexcept {
+		void Step() noexcept {
 			const int64_t counter = GameClock::Counter();
 			if (!lastRealTimeValid) {
 				lastRealTime = counter;
@@ -239,14 +239,14 @@ namespace Xna {
 			lastRealTime = counter;
 		}
 
-		constexpr void Suspend() noexcept {
+		void Suspend() noexcept {
 			++suspendCount;
 			if (suspendCount != 1)
 				return;
 			suspendStartTime = GameClock::Counter();
 		}
 
-		constexpr void Resume() noexcept {
+		void Resume() noexcept {
 			--suspendCount;
 			if (suspendCount > 0)
 				return;
@@ -254,7 +254,7 @@ namespace Xna {
 			suspendStartTime = 0;
 		}
 
-		[[nodiscard]] constexpr static int64_t Counter() noexcept {
+		[[nodiscard]] static int64_t Counter() noexcept {
 			using Clock = std::chrono::steady_clock;
 			return static_cast<int64_t>(Clock::now().time_since_epoch().count());
 		}

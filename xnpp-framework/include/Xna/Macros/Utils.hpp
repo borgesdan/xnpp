@@ -19,3 +19,4 @@ public: \
     ClassName(ClassName&&) = delete; \
     ClassName& operator=(ClassName const&) = delete; \
     ClassName& operator=(ClassName&&) = delete;
+

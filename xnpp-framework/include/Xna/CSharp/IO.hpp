@@ -41,11 +41,11 @@ namespace Xna {
 		[[nodiscard]] virtual int64_t Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) = 0;
 		[[nodiscard]] virtual int64_t ReadByte();
 
-		[[nodiscard]] int64_t ReadExactly(std::span<uint8_t> buffer) {
+		int64_t ReadExactly(std::span<uint8_t> buffer) {
 			return ReadAtLeastCore(buffer, buffer.size());
 		}
 
-		[[nodiscard]] int64_t ReadAtLeast(std::span<uint8_t> buffer, int64_t minimumBytes) {
+		int64_t ReadAtLeast(std::span<uint8_t> buffer, int64_t minimumBytes) {
 			return  ReadAtLeastCore(buffer, minimumBytes);
 		}
 
