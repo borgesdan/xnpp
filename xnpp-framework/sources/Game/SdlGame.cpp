@@ -218,8 +218,10 @@ namespace Xna {
 					result = SDL_SetWindowSize(m_window, clientWidth, clientHeight);
 					XNPP_CORE_ASSERT(result, SDL_GetError());
 
-					result = SDL_SetWindowPosition(m_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
-					XNPP_CORE_ASSERT(result, SDL_GetError());
+					if (!IsWayland()) {
+						result = SDL_SetWindowPosition(m_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+						XNPP_CORE_ASSERT(result, SDL_GetError());
+					}					
 				}
 			}
 		}
@@ -256,8 +258,10 @@ namespace Xna {
 
 		SCurrentWindow = m_window;
 
-		result = SDL_SetWindowPosition(m_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
-		XNPP_CORE_ASSERT(result, SDL_GetError());
+		if (!IsWayland()) {
+			result = SDL_SetWindowPosition(m_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+			XNPP_CORE_ASSERT(result, SDL_GetError());
+		}		
 
 		if (m_isMinimized)
 			IsMinimized(m_isMinimized);
@@ -266,7 +270,7 @@ namespace Xna {
 		if (m_allowUserResizing)
 			AllowUserResizing(m_allowUserResizing);
 
-		XNPP_ENGINE_INFO("Window created successfully.");
+		XNPP_ENGINE_INFO("Janela de jogo criada com sucesso.");
 
 		base::Create();
 	}
