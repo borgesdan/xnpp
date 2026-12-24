@@ -388,16 +388,18 @@ namespace Xna {
 	};
 
 	Game::Game() {
-		Log::Init();
+		Log::Init();		
 
 		impl = std::make_unique<Implementation>();
 		impl->gameServices = std::make_unique<GameServiceContainer>();
 		impl->content = std::make_unique<ContentManager>(impl->gameServices.get());
 		impl->host = std::make_unique<GameHost>();
+
+		XNPP_ENGINE_INFO("Game engine criado.");
 	}
 
 	Game::~Game() {
-		XNPP_ENGINE_INFO("Shutting down game.");
+		XNPP_ENGINE_INFO("Desligando o jogo.");
 
 		App::ShutdownSubSystems();
 		Log::Shutdown();
@@ -417,7 +419,7 @@ namespace Xna {
 	void Game::OnExiting(void* sender, EventArgs args) { impl->Exiting.Invoke(this, args); }
 
 	void Game::Run() {
-		XNPP_ENGINE_INFO("Run game.");
+		XNPP_ENGINE_INFO("Função Game::Run() chamada.");
 
 		App::InitSubSystems();
 		App::RegisterContentTypeReaders();
@@ -433,7 +435,7 @@ namespace Xna {
 			GameComponentRemoved(sender, e);
 			});
 
-		XNPP_ENGINE_INFO("Running game.");
+		XNPP_ENGINE_INFO("Executando laço de jogo.");
 		RunGame();
 	}
 
@@ -575,6 +577,8 @@ namespace Xna {
 	void Game::SuppressDraw() const { impl->suppressDraw = true; }
 
 	void Game::Exit() {
+		XNPP_ENGINE_INFO("Função Game::Exit() chamada.");
+
 		impl->exitRequest = true;
 		impl->host->Exit();
 
@@ -782,8 +786,10 @@ namespace Xna {
 		if (impl->graphicsDeviceService == nullptr)
 			impl->graphicsDeviceService = Services()->GetService<IGraphicsDeviceService>();
 
-		XNPP_CORE_ASSERT(impl->graphicsDeviceService != nullptr, "IGraphicsDeviceService is null.");
-		XNPP_CORE_ASSERT(impl->graphicsDeviceService->GraphicsDevice() != nullptr, "GraphicsDevice is null.");
+		if (!impl->graphicsDeviceService) {
+			XNPP_ENGINE_WARN("Game::GraphicsDevice() chamado mas não há um IGraphicsDeviceService registrado nos serviços, o retorno será nulo.");
+			return nullptr;
+		}
 
 		return impl->graphicsDeviceService->GraphicsDevice();
 	}

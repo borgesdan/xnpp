@@ -194,7 +194,7 @@ namespace Xna {
 
 		constexpr operator uint32_t() const noexcept { return value; }
 
-		uint32_t value{0};
+		uint32_t value{ 0 };
 	};
 
 	struct BgfxBlend {
@@ -345,7 +345,7 @@ namespace Xna {
 
 			blendFactor = BgfxColor(b.BlendFactor);
 
-			
+
 		}
 
 		constexpr BgfxBlendState(uint64_t s, uint32_t bf) : state(s), blendFactor(bf) {}
@@ -641,9 +641,9 @@ namespace Xna {
 		//1. aplicar o bias manualmente no Vertex Shader da passagem de sombra ou no Fragment Shader durante a comparação.
 		float depthBias{ 0 };
 		float slopeScaleDepthBias{ 0 };
-	};	
+	};
 
-	static std::vector<uint8_t> GetPlatformShaderByte(std::filesystem::path rootPath, std::string_view file) {		
+	static std::vector<uint8_t> GetPlatformShaderByte(std::filesystem::path rootPath, std::string_view file) {
 		std::filesystem::path path = "engine/shaders/";
 		const auto renderer = bgfx::getRendererType();
 
@@ -663,8 +663,9 @@ namespace Xna {
 		else
 			path = path / "linux/" / std::format("{}_gl.bin", file);
 #endif
-		
+
 		auto fileStream = FileStream(path, FileMode::Open);		
+
 		std::vector<uint8_t> buffer(fileStream.Length());
 
 		fileStream.Read(buffer, 0, buffer.size());
@@ -692,7 +693,7 @@ namespace Xna {
 		}
 
 		static bgfx::VertexLayout ms_layout;
-	};	
+	};
 
 	struct Sprite {
 		float x, y, width, height;
@@ -739,7 +740,7 @@ namespace Xna {
 		void immediateFlush(Sprite const& sprite);
 		void sortSprites();
 		void updateSpriteVerticesDirect(SpriteVertex* target, Sprite const& s);
-		
+
 		void applyViewTransform(uint16_t viewId) const {
 			float width = 800.0f;
 			float height = 600.0f;
@@ -755,7 +756,7 @@ namespace Xna {
 			const Matrix proj = Matrix::CreateOrthographicOffCenter(0.0f, width, height, 0.0f, 0.0f, 1.0f);
 
 			bgfx::setViewTransform(viewId, &view.M11, &proj.M11);
-		}		
+		}
 
 		bool m_beginCalled{ false };
 		uint32_t m_currentSpriteCount{ 0 };
@@ -847,7 +848,7 @@ namespace Xna {
 //////////////////////////////////////////////////////////////////
 namespace Xna {
 	struct BgfxEffectParameterImpl final : EffectParameter::Impl {
-		~BgfxEffectParameterImpl() override {			
+		~BgfxEffectParameterImpl() override {
 			if (bgfx::isValid(m_uniformHandle)) {
 				bgfx::destroy(m_uniformHandle);
 			}

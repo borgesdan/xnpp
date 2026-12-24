@@ -230,7 +230,7 @@ namespace Xna {
 		XNPP_CORE_ASSERT(_stream.is_open() && _stream.good(), "Invalid stream");
 
 		if (!_stream.is_open() || !_stream.good())
-			return -1;
+			return 0;
 
 		// 1. Salvamos a posição atual
 		auto currentPosition = _stream.tellg();
