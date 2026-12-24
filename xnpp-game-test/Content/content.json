@@ -1,0 +1,10 @@
+{
+  "ItemGroups": {
+    "CompileItems": [
+      {
+        "Include": "model/paladin.fbx"
+      }
+    ],
+    "NoneItems": []
+  }
+}

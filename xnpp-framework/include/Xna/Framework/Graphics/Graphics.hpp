@@ -1140,7 +1140,7 @@ namespace Xna {
 
 		template<typename T>
 		void SetData(std::span<const T> data, size_t startIndex, size_t elementCount, SetDataOptions options) {
-			SetDataInternal(0, data.data(), startIndex, elementCount, VertexDeclaration().VertexStride90, options);
+			SetDataInternal(0, data.data(), startIndex, elementCount, VertexDeclaration().VertexStride(), options);
 		}
 
 		template<typename T>
