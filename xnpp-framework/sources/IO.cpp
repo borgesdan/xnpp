@@ -178,7 +178,7 @@ namespace Xna {
 		switch (mode)
 		{
 		case FileMode::Open:
-			XNPP_CORE_ASSERT(exists, "O arquivo não existe.");
+			XNPP_CORE_ASSERT(exists, "O arquivo '{0}' não existe.", path.string());
 
 			flags |= std::fstream::in | std::fstream::out;
 			break;
@@ -209,7 +209,7 @@ namespace Xna {
 			break;
 
 		case FileMode::Truncate:
-			XNPP_CORE_ASSERT(exists, "O arquivo não existe.");
+			XNPP_CORE_ASSERT(exists, "O arquivo '{0}' não existe.", path.string());
 
 			flags |= std::fstream::in | std::fstream::out | std::fstream::trunc;
 			break;
