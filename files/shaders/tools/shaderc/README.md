@@ -41,7 +41,7 @@ For Visual Studio 2022:
 `shaderc -f fs_basic_effect.sc -o fs_basic_effect_vk.bin --type f --platform linux -p spirv --varyingdef varying.def.sc --bin2c fs_basic_effect_bytes`
 
 ### Linux (OpenGL GLSL 450)
-`shaderc -f vs_basic_effect.sc -o vs_basic_effect_gl.bin --type v --platform linux -p 450 --varyingdef varying.def.sc --bin2c vs_basic_effect_bytes`
+`shaderc -f vs_basic_effect.sc -o vs_basic_effect_gl.bin --type v --platform linux -p 450 --varyingdef varying.def.sc`
 
 `shaderc -f fs_basic_effect.sc -o fs_basic_effect_gl.bin --type f --platform linux -p 450 --varyingdef varying.def.sc --bin2c fs_basic_effect_bytes`
 
