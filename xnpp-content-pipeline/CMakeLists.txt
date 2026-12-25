@@ -72,7 +72,6 @@ endif()
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
 find_package(Freetype REQUIRED)
-find_package(Freetype REQUIRED)
 find_package(assimp CONFIG REQUIRED)
 
 target_include_directories(xnpp-content-pipeline

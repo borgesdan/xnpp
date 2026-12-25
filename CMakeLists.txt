@@ -10,7 +10,6 @@ project("XnppFramework" VERSION 0.1.0 LANGUAGES C CXX)
 
 option(XNPP_BUILD_LIB "Build Xnpp library" ON)
 option(XNPP_BUILD_CONTENT_PIPELINE "Build Xnpp Content Pipeline" ON)
-option(XNPP_BUILD_CONTENT_CLI "Build Xnpp Content Pipeline CLI" ON)
 option(XNPP_BUILD_GAME_TEST "Build Xnpp Game Test" ON)
 
 include(GNUInstallDirs)
@@ -23,9 +22,6 @@ endif()
 
 if (XNPP_BUILD_CONTENT_PIPELINE)
 	add_subdirectory("xnpp-content-pipeline")
-endif()
-
-if (XNPP_BUILD_CONTENT_CLI)
 	add_subdirectory("xnpp-content-cli")
 endif()
 
