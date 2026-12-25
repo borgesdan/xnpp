@@ -28,3 +28,6 @@
 
 //Graphics
 #include "Framework/Graphics/Graphics.hpp"
+
+//Log
+#include "Log.hpp"

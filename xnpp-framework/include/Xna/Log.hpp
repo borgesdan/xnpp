@@ -73,7 +73,7 @@ namespace Xna {
 }
 
 // ========================================================================
-// Macros para uso interno da Engine (Core)
+// Macros for internal Engine (Core) use
 // ========================================================================
 #define XNPP_ENGINE_TRACE(...)    ::Xna::Log::GetCoreLogger()->Trace(__VA_ARGS__)
 #define XNPP_ENGINE_INFO(...)     ::Xna::Log::GetCoreLogger()->Info(__VA_ARGS__)
@@ -82,7 +82,7 @@ namespace Xna {
 #define XNPP_ENGINE_CRITICAL(...) ::Xna::Log::GetCoreLogger()->Critical(__VA_ARGS__)
 
 // ========================================================================
-// Macros para uso do Jogo (Client)
+// Macros for In-Game Use (Client)
 // ========================================================================
 #define XNPP_CLIENT_TRACE(...)    ::Xna::Log::GetClientLogger()->Trace(__VA_ARGS__)
 #define XNPP_CLIENT_INFO(...)     ::Xna::Log::GetClientLogger()->Info(__VA_ARGS__)

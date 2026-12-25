@@ -63,6 +63,8 @@ namespace Xna {
 		s_ClientLogger = std::make_unique<SpdlogAdapter>(std::move(clientSpd));
 
 		s_IsInitialized = true;
+
+		XNPP_ENGINE_INFO("Log initialized.");
 	}
 
 	void Log::Shutdown() {
