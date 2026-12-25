@@ -2,10 +2,8 @@
 set(PROJECT_INCLUDES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 set(XNPP_FRAMEWORK_SRC        
-    "sources/Game/GraphicsDeviceManager.cpp"     
-    "sources/Game/SdlGame.cpp"
-    "sources/Game/Game.cpp"
-    "sources/Graphics/BgfxGraphics.cpp"
+    "sources/Game/GraphicsDeviceManager.cpp"    
+    "sources/Game/Game.cpp"    
     "sources/Graphics/Graphics.cpp"
     "sources/Input/Input.cpp"
     "sources/App.cpp"
@@ -13,38 +11,42 @@ set(XNPP_FRAMEWORK_SRC
     "sources/Type.cpp"
     "sources/TitleContainer.cpp"
     "sources/Log.cpp" 
-    "sources/Content.cpp"        
-    "sources/MaAudioEngine.cpp" 
+    "sources/Content.cpp"
     "sources/Media/Media.cpp"
+    "sources/Audio/Audio.cpp"     
+)
+
+set(XNPP_PLATFORM_SRC
+    "sources/Game/SdlGame.cpp"
     "sources/Input/SdlInput.cpp" 
+    "sources/Graphics/BgfxGraphics.cpp"
+    "sources/MaAudioEngine.cpp" 
     "sources/Audio/MaAudio.cpp" 
-    "sources/Audio/Audio.cpp" 
-    "sources/Media/MaMedia.cpp")
+    "sources/Media/MaMedia.cpp"
+)
 
 add_library(xnpp
         ${XNPP_FRAMEWORK_SRC}
         ${XNPP_PLATFORM_SRC}
 )
 
-# Lógica mágica de exportação/importação:
+# Export/import logic:
 if(BUILD_SHARED_LIBS)
-    # Se for DLL, dizemos APENAS para o xnpp exportar os símbolos.
-    # Os consumidores não recebem essa macro e caem no 'dllimport'.
+    # If it’s a DLL, we tell only xnpp to export the symbols.
+    # Consumers do not receive this macro and fall back to 'dllimport'.
     target_compile_definitions(xnpp PRIVATE XNPP_EXPORT_DLL)
+    message(STATUS "xnpp: building as SHARED library (XNPP_EXPORT_DLL)")
 else()
-    # Se for ESTÁTICO, nós desligamos o import/export.
-    # Usamos PUBLIC para que qualquer target que faça link com xnpp 
-    # (como seus .exe) também herde a macro XNPP_STATIC automaticamente!
+    # If it is STATIC, we disable import/export.
+    # We use PUBLIC so that any target that links to xnpp can be included.
     target_compile_definitions(xnpp PUBLIC XNPP_STATIC)
+    message(STATUS "xnpp: building as STATIC library (XNPP_STATIC)")
 endif()
 
 target_compile_features(xnpp PUBLIC cxx_std_20)
 
-#SDL3
 find_package(SDL3 CONFIG REQUIRED)
-#bgfx
 find_package(bgfx CONFIG REQUIRED)
-#log
 find_package(spdlog CONFIG REQUIRED)
 
 target_link_libraries(xnpp   
@@ -58,13 +60,6 @@ target_link_libraries(xnpp
         miniaudio
         stb
 )
-
-if(WIN32)
-    target_link_libraries(xnpp
-        PRIVATE
-            dxgi.lib
-    )
-endif()
 
 target_include_directories(xnpp
     PUBLIC

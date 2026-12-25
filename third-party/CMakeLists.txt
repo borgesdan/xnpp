@@ -1,13 +1,12 @@
 # ==========================================
-# 1. miniaudio (Biblioteca estática)
+# miniaudio
 # ==========================================
 add_library(miniaudio STATIC
-    miniaudio/miniaudio_libvorbis.c
-    miniaudio/miniaudio_impl.cpp
+    "miniaudio/miniaudio_libvorbis.c"
+    "miniaudio/miniaudio_impl.cpp"
 )
 
-# Ao atualizar o baseline do vcpkg o CMake tem algum problema para encontrar OggConfig.cmake e OggTargets.cmake
-# Aqui definimos explicitamente o diretório da configuração principal:
+# When updating the vcpkg baseline, CMake has trouble finding OggConfig.cmake and OggTargets.cmake.
 set(Ogg_DIR
     "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/ogg"
 )
@@ -24,7 +23,7 @@ target_include_directories(miniaudio PUBLIC
 )
 
 # ==========================================
-# 2. stb (Biblioteca estática com implementação única)
+# stb
 # ==========================================
 add_library(stb STATIC
     stb/stb_impl.cpp
@@ -36,7 +35,7 @@ target_include_directories(stb PUBLIC
 )
 
 # ==========================================
-# 3. Silenciar warnings de código de terceiros
+# Silence warnings from third-party code
 # ==========================================
 foreach(target miniaudio stb)
     if(MSVC)
@@ -47,7 +46,7 @@ foreach(target miniaudio stb)
 endforeach()
 
 # ==========================================
-# 4. Exportação de alvos (para xnppTargets)
+# Targets
 # ==========================================
 install(TARGETS miniaudio stb
     EXPORT xnppTargets

@@ -24,3 +24,11 @@ add_custom_command(TARGET GameTest POST_BUILD
         $<TARGET_FILE:xnpp>
         $<TARGET_FILE_DIR:GameTest>
 )
+
+# Configuration to hide the console in Release mode on Windows
+if(WIN32)
+    target_link_options(GameTest PRIVATE
+        $<$<AND:$<CXX_COMPILER_ID:MSVC>,$<NOT:$<CONFIG:Debug>>>:/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup>
+        $<$<AND:$<NOT:$<CXX_COMPILER_ID:MSVC>>,$<NOT:$<CONFIG:Debug>>>:-mwindows>
+    )
+endif()
