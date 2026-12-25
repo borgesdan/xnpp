@@ -31,19 +31,25 @@ For Visual Studio 2022:
 # Usage Examples
 
 ### Windows (Direct3D 11 / Shader Model 5.0)
-`shaderc -f vs_basic_effect.sc -o vs_basic_effect_dx11.bin --type v --platform windows -p s_5_0 --varyingdef varying.def.sc --bin2c vs_basic_effect_bytes`
+`shaderc -f vs_basic_effect.sc -o vs_basic_effect_dx11.bin --type v --platform windows -p s_5_0 --varyingdef varying.def.sc`
 
-`shaderc -f fs_basic_effect.sc -o fs_basic_effect_dx11.bin --type f --platform windows -p s_5_0 --varyingdef varying.def.sc --bin2c fs_basic_effect_bytes`
+`shaderc -f fs_basic_effect.sc -o fs_basic_effect_dx11.bin --type f --platform windows -p s_5_0 --varyingdef varying.def.sc`
 
 ### Linux (Vulkan SPIR-V)
-`shaderc -f vs_basic_effect.sc -o vs_basic_effect_vk.bin --type v --platform linux -p spirv --varyingdef varying.def.sc --bin2c vs_basic_effect_bytes`
+`shaderc -f vs_basic_effect.sc -o vs_basic_effect_vk.bin --type v --platform linux -p spirv --varyingdef varying.def.sc`
 
-`shaderc -f fs_basic_effect.sc -o fs_basic_effect_vk.bin --type f --platform linux -p spirv --varyingdef varying.def.sc --bin2c fs_basic_effect_bytes`
+`shaderc -f fs_basic_effect.sc -o fs_basic_effect_vk.bin --type f --platform linux -p spirv --varyingdef varying.def.sc`
 
 ### Linux (OpenGL GLSL 450)
 `shaderc -f vs_basic_effect.sc -o vs_basic_effect_gl.bin --type v --platform linux -p 450 --varyingdef varying.def.sc`
 
-`shaderc -f fs_basic_effect.sc -o fs_basic_effect_gl.bin --type f --platform linux -p 450 --varyingdef varying.def.sc --bin2c fs_basic_effect_bytes`
+`shaderc -f fs_basic_effect.sc -o fs_basic_effect_gl.bin --type f --platform linux -p 450 --varyingdef varying.def.sc`
+
+### Powershell
+`.\shaderc.exe -f ..\..\src\sprite\vs_sprite.sc -o ..\..\..\engine\shaders\vs_sprite_vk.bin --type v --platform linux -p spirv --varyingdef ..\..\src\sprite\varying.def.sc`
+
+### .h files
+`shaderc -f vs_basic_effect.sc -o vs_basic_effect_gl.h --type v --platform linux -p 450 --varyingdef varying.def.sc --bin2c vs_basic_effect_bytes`
 
 Linux Profiles
 

@@ -26,7 +26,7 @@ if (XNPP_BUILD_CONTENT_PIPELINE)
 endif()
 
 if(XNPP_BUILD_GAME_TEST)
-add_subdirectory("xnpp-game-test")
+	add_subdirectory("xnpp-game-test")
 endif()
 
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/files/engine"
