@@ -16,8 +16,8 @@ namespace Xna {
         }
     };
 
-    // Se T já for referência (&) ou ponteiro (*), mantém como está.
-    // Caso contrário, assume const T& por padrão.
+    // If T is already a reference (&) or a pointer (*), keep it as is.
+    // Otherwise, assume const T& by default.
     template<typename T>
     using EventArgParam = std::conditional_t<
         std::is_reference_v<T> || std::is_pointer_v<T>,
@@ -45,7 +45,7 @@ namespace Xna {
     class IEventInvoker {
     public:
         virtual ~IEventInvoker() = default;
-        // Usa EventArgParam<TEventArgs> em vez de const TEventArgs& fixo
+        // Uses EventArgParam<TEventArgs> instead of a fixed const TEventArgs&
         virtual void Invoke(void* sender, EventArgParam<TEventArgs> args) = 0;
     };
 
@@ -57,8 +57,8 @@ namespace Xna {
 
         Event() = default;
 
-        // std::mutex não é copiável
-        // Bloqueamos explicitamente para documentação.
+        // std::mutex is not copyable
+        // We lock it explicitly for documentation purposes.
         Event(const Event&) = delete;
         Event& operator=(const Event&) = delete;
 
@@ -73,7 +73,7 @@ namespace Xna {
             if (this != &other) {
                 std::unique_lock<std::mutex> lockThis(m_mutex, std::defer_lock);
                 std::unique_lock<std::mutex> lockOther(other.m_mutex, std::defer_lock);
-                std::lock(lockThis, lockOther); // Evita deadlocks ao mover
+                std::lock(lockThis, lockOther); // Prevents deadlocks during movement
 
                 m_handlers = std::move(other.m_handlers);
                 m_nextId = other.m_nextId;

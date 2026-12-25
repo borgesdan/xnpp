@@ -129,7 +129,7 @@ namespace Xna {
 				+ (milliseconds * MicrosecondsPerMillisecond)
 				+ microseconds;
 
-			XNPP_CORE_ASSERT(((totalMicroseconds > MaxMicroseconds) || (totalMicroseconds < MinMicroseconds)), "TimeSpan overflowed because the duration is too long.");
+			XNPP_CORE_ASSERT(!((totalMicroseconds > MaxMicroseconds) || (totalMicroseconds < MinMicroseconds)), "TimeSpan overflowed because the duration is too long.");
 
 			return totalMicroseconds * TicksPerMicrosecond;
 		}
@@ -200,8 +200,7 @@ namespace Xna {
 
 		[[nodiscard]] constexpr TimeSpan operator-() const noexcept {
 			XNPP_CORE_ASSERT(_ticks != MinTicks, "The negation of TimeSpan.MinValue cannot be represented as a TimeSpan because the absolute value of TimeSpan.MinValue exceeds the value of TimeSpan.MaxValue.");
-
-			return TimeSpan(_ticks);
+			return TimeSpan(-_ticks);
 		}
 
 		[[nodiscard]] friend constexpr TimeSpan operator-(TimeSpan const& t1, TimeSpan const t2) noexcept {
@@ -217,12 +216,10 @@ namespace Xna {
 			return *this;
 		}
 
-		[[nodiscard]] friend constexpr TimeSpan operator+(TimeSpan const& t1, TimeSpan const t2) noexcept {
-			auto result = t1._ticks + t2._ticks;
-			auto t1Sign = t1._ticks >> 63;
-
+		[[nodiscard]] friend constexpr TimeSpan operator+(TimeSpan const& t1, TimeSpan const& t2) noexcept {
+			const auto result = static_cast<int64_t>(static_cast<uint64_t>(t1._ticks) + static_cast<uint64_t>(t2._ticks));
+			const auto t1Sign = t1._ticks >> 63;
 			XNPP_CORE_ASSERT(!((t1Sign == (t2._ticks >> 63)) && (t1Sign != (result >> 63))), "TimeSpan overflowed because the duration is too long.");
-
 			return TimeSpan(result);
 		}
 
@@ -275,11 +272,11 @@ namespace Xna {
 			return IntervalFromDoubleTicks(value * scale);
 		}
 
-		[[nodiscard]] static constexpr TimeSpan IntervalFromDoubleTicks(double ticks) noexcept {
-			XNPP_CORE_ASSERT(!((ticks > MaxTicks) || (ticks < MinTicks)), "TimeSpan overflowed because the duration is too long.");
+		[[nodiscard]] static constexpr TimeSpan IntervalFromDoubleTicks(double ticks) noexcept {			
+			XNPP_CORE_ASSERT(ticks == ticks, "TimeSpan cannot be NaN.");
+			XNPP_CORE_ASSERT(!((ticks > static_cast<double>(MaxTicks)) || (ticks < static_cast<double>(MinTicks))), "TimeSpan overflowed because the duration is too long.");
 
-			if (ticks == MaxTicks)
-			{
+			if (ticks >= static_cast<double>(MaxTicks)) {
 				return MaxValue();
 			}
 
