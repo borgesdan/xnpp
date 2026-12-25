@@ -7,11 +7,16 @@
 #include <cstddef>
 #include <filesystem>
 #include <string>
+#include <string_view>
+#include <memory>
 #include <Xna/Macros/Api.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
 
+//////////////////////////////////////////////////////////////////
+// STREAM														//
+//////////////////////////////////////////////////////////////////
 namespace Xna {
-	// Provides seek reference points.  To seek to the end of a stream, call stream.Seek(0, SeekOrigin.End).
+	// Provides seek reference points. To seek to the end of a stream, call stream.Seek(0, SeekOrigin::End).
 	enum class SeekOrigin
 	{
 		// These constants match Win32's FILE_BEGIN, FILE_CURRENT, and FILE_END
@@ -19,10 +24,6 @@ namespace Xna {
 		Current = 1,
 		End = 2,
 	};
-
-	//////////////////////////////////////////////////////////////////
-	// STREAM														//
-	//////////////////////////////////////////////////////////////////
 
 	struct XNPP_API Stream {
 		virtual ~Stream() = default;
@@ -37,50 +38,57 @@ namespace Xna {
 		[[nodiscard]] virtual int64_t Position() const = 0;
 		virtual void Position(int64_t value) = 0;
 		virtual int64_t Seek(int64_t offset, SeekOrigin origin) = 0;
-		int64_t Read(std::span<uint8_t> buffer) { return Read(buffer, 0, buffer.size()); }
+		int64_t Read(std::span<uint8_t> buffer) { return Read(buffer, 0, static_cast<int64_t>(buffer.size())); }
 		virtual int64_t Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) = 0;
 		virtual int64_t ReadByte();
 
 		int64_t ReadExactly(std::span<uint8_t> buffer) {
-			return ReadAtLeastCore(buffer, buffer.size());
+			return ReadAtLeastCore(buffer, static_cast<int64_t>(buffer.size()));
 		}
 
 		int64_t ReadAtLeast(std::span<uint8_t> buffer, int64_t minimumBytes) {
-			return  ReadAtLeastCore(buffer, minimumBytes);
+			return ReadAtLeastCore(buffer, minimumBytes);
 		}
 
-		void Write(std::span<const uint8_t> buffer) { Write(buffer, 0, buffer.size()); }
+		void Write(std::span<const uint8_t> buffer) { Write(buffer, 0, static_cast<int64_t>(buffer.size())); }
 		virtual void Write(std::span<const uint8_t> buffer, int64_t offset, int64_t count) = 0;
 		virtual void WriteByte(uint8_t value) = 0;
 
 		int64_t ReadAtLeastCore(std::span<uint8_t> buffer, int64_t minimumBytes);
 	};
+}
 
-	//////////////////////////////////////////////////////////////////
-	// MEMORY STREAM												//
-	//////////////////////////////////////////////////////////////////
-
+//////////////////////////////////////////////////////////////////
+// MEMORY STREAM												//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
 	class XNPP_API MemoryStream final : public Stream {
 	public:
 		~MemoryStream() override = default;
 
 		MemoryStream() noexcept : MemoryStream(0) {}
 
-		MemoryStream(int64_t capacity) noexcept : _capacity(capacity), _isOpen(true) {}
+		explicit MemoryStream(int64_t capacity);
 
-		MemoryStream(std::vector<uint8_t> buffer) noexcept
-			: _buffer(std::move(buffer)), _isOpen(true), _length(static_cast<int64_t>(_buffer.size())), _capacity(static_cast<int64_t>(_buffer.size())) {}
+		explicit MemoryStream(std::vector<uint8_t> buffer) noexcept
+			: _buffer(std::move(buffer)), _origin(0), _position(0),
+			_length(static_cast<int64_t>(_buffer.size())),
+			_capacity(static_cast<int64_t>(_buffer.size())), _isOpen(true) {}
 
 		constexpr void Flush() noexcept override {}
 
-		constexpr void Close() noexcept override {
+		void Close() noexcept override {
 			_isOpen = false;
 			_buffer.clear();
+			_origin = 0;
+			_position = 0;
+			_length = 0;
+			_capacity = 0;
 		}
 
 		[[nodiscard]] constexpr bool CanRead() const noexcept override { return _isOpen; }
 		[[nodiscard]] constexpr bool CanSeek() const noexcept override { return _isOpen; }
-		[[nodiscard]] constexpr bool CanWrite() const noexcept override { return true; }
+		[[nodiscard]] constexpr bool CanWrite() const noexcept override { return _isOpen; }
 		[[nodiscard]] constexpr int64_t Length() const noexcept override { return _length - _origin; }
 		[[nodiscard]] constexpr int64_t Position() const noexcept override { return _position - _origin; }
 
@@ -90,10 +98,10 @@ namespace Xna {
 		void Position(int64_t value) noexcept override;
 		void Capacity(int64_t value);
 		int64_t Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) override;
-		int64_t ReadByte() override { return _position >= _length ? -1 : _buffer[static_cast<size_t>(_position++)]; }
+		int64_t ReadByte() override;
 		int64_t Seek(int64_t offset, SeekOrigin loc) noexcept override;
-		void SetLength(int64_t value) noexcept override;
-		void Write(std::span< const uint8_t> buffer, int64_t offset, int64_t count) override;
+		void SetLength(int64_t value) override;
+		void Write(std::span<const uint8_t> buffer, int64_t offset, int64_t count) override;
 		void WriteByte(uint8_t value) override;
 		[[nodiscard]] std::vector<uint8_t> CloseAndMove();
 
@@ -109,17 +117,12 @@ namespace Xna {
 		int64_t _capacity{ 0 };
 		bool _isOpen{ false };
 	};
+}
 
-	//////////////////////////////////////////////////////////////////
-	// FILE STREAM													//
-	//////////////////////////////////////////////////////////////////
-
-	// Contains constants for specifying how the OS should open a file.
-	// These will control whether you overwrite a file, open an existing
-	// file, or some combination thereof.
-	// To append to a file, use Append (which maps to OpenOrCreate then we seek
-	// to the end of the file).  To truncate a file or create it if it doesn't
-	// exist, use Create.
+//////////////////////////////////////////////////////////////////
+// FILE STREAM													//
+//////////////////////////////////////////////////////////////////
+namespace Xna {
 	enum class FileMode
 	{
 		// Creates a new file. An exception is raised if the file already exists.
@@ -134,9 +137,16 @@ namespace Xna {
 		// size is zero bytes. The calling process must open the file with at least
 		// WRITE access. An exception is raised if the file does not exist.
 		Truncate = 5,
-		// Opens the file if it exists and seeks to the end.  Otherwise,
+		// Opens the file if it exists and seeks to the end. Otherwise,
 		// creates a new file.
 		Append = 6,
+	};
+
+	enum class FileAccess
+	{
+		Read = 1,
+		Write = 2,
+		ReadWrite = 3,
 	};
 
 	class XNPP_API FileStream final : public Stream {
@@ -144,33 +154,33 @@ namespace Xna {
 		~FileStream() override = default;
 
 		FileStream(std::filesystem::path const& path, FileMode mode);
+		FileStream(std::filesystem::path const& path, FileMode mode, FileAccess access);
 
-		void Flush() override { _stream.flush(); }
-		void Close() override { _stream.close(); }
+		void Flush() override { if (_stream.is_open()) _stream.flush(); }
+		void Close() override { if (_stream.is_open()) _stream.close(); }
 
-		[[nodiscard]] constexpr bool CanRead() const noexcept override { return true; }
-		[[nodiscard]] constexpr bool CanWrite() const noexcept override { return true; }
-		[[nodiscard]] constexpr bool CanSeek() const noexcept override { return true; }
+		[[nodiscard]] bool CanRead() const noexcept override;
+		[[nodiscard]] bool CanWrite() const noexcept override;
+		[[nodiscard]] bool CanSeek() const noexcept override;
 
 		[[nodiscard]] int64_t Length() const override;
 		[[nodiscard]] int64_t Position() const override;
 		void Position(int64_t value) override;
 		int64_t Seek(int64_t offset, SeekOrigin origin) override;
 
-		void SetLength(int64_t value) override {}
+		void SetLength(int64_t value) override;
 		int64_t Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) override;
 		int64_t ReadByte() override;
 
-		void Write(std::span<const uint8_t> buffer, int64_t offset, int64_t count) override {
-			_stream.write(reinterpret_cast<const char*>(buffer.data()), buffer.size());
-		}
-
-		void WriteByte(uint8_t value) override {
-			_stream.put(static_cast<char>(value));
-		}
+		void Write(std::span<const uint8_t> buffer, int64_t offset, int64_t count) override;
+		void WriteByte(uint8_t value) override;
 
 	private:
 		mutable std::fstream _stream;
+		std::filesystem::path _path;
+		bool _canRead{ false };
+		bool _canWrite{ false };
+		bool _canSeek{ false };
 	};
 
 	//////////////////////////////////////////////////////////////////
@@ -180,25 +190,23 @@ namespace Xna {
 	class XNPP_API BinaryReader {
 	public:
 		BinaryReader() = default;
-
-		// Desabilita cópia
+				
 		BinaryReader(const BinaryReader&) = delete;
-		BinaryReader& operator=(const BinaryReader&) = delete;
-		// Habilita movimentação
+		BinaryReader& operator=(const BinaryReader&) = delete;		
 		BinaryReader(BinaryReader&&) noexcept = default;
 		BinaryReader& operator=(BinaryReader&&) noexcept = default;
 
-		// Construtor Observador: Aceita um ponteiro bruto (ou referência). 
-		// O BinaryReader APENAS LÊ. Ele não fecha o stream e não deleta o ponteiro.
+		// Observer constructor: Accepts a raw pointer.
+		// The BinaryReader only reads. It does not close the stream and does not delete the pointer.
 		explicit BinaryReader(Stream* stream) : _stream(stream) {}
 
-		// Construtor Dono: Exige a transferência de posse via std::move.
-		// O BinaryReader toma posse. Ele FECHA e DELETA o stream ao ser destruído.
+		// Owning constructor: Requires transfer of ownership via std::move.
+		// The BinaryReader takes ownership. It closes and deletes the stream upon destruction.
 		explicit BinaryReader(std::unique_ptr<Stream> stream) : _ownedStream(std::move(stream)) {
 			_stream = _ownedStream.get();
 		}
 
-		virtual ~BinaryReader() { if (_ownedStream) _ownedStream->Close(); }
+		virtual ~BinaryReader();
 
 		Stream* BaseStream() const { return GetStream(); }
 
@@ -233,7 +241,7 @@ namespace Xna {
 		virtual std::vector<char> ReadChars(int32_t count);
 		virtual int32_t Read(std::span<uint8_t> buffer);
 		virtual std::vector<uint8_t> ReadBytes(int32_t count);
-		virtual void ReadExactly(std::span<uint8_t> buffer) { auto _ = GetStream()->ReadExactly(buffer); }
+		virtual void ReadExactly(std::span<uint8_t> buffer) { auto _ = GetStream()->ReadExactly(buffer); (void)_; }
 		int32_t Read7BitEncodedInt();
 		int64_t Read7BitEncodedInt64();
 		virtual void FillBuffer(size_t numBytes);
@@ -246,7 +254,7 @@ namespace Xna {
 			return _ownedStream.get();
 		}
 		uint8_t InternalReadByte();
-		void InternalRead(std::span<std::uint8_t> buffer) { GetStream()->ReadExactly(buffer); }
+		void InternalRead(std::span<std::uint8_t> buffer) { auto _ = GetStream()->ReadExactly(buffer); (void)_; }
 		int32_t InternalReadChars(char* buffer, int32_t bufferLength);
 
 	protected:
@@ -255,10 +263,7 @@ namespace Xna {
 		static constexpr int MaxCharBytesSize = 128;
 
 	private:
-		// Ponteiro bruto usado para acesso rápido (sempre aponta para o stream válido)
-		Stream* _stream{ nullptr };
-
-		// Ponteiro inteligente usado APENAS se o BinaryReader for dono do Stream
+		Stream* _stream{ nullptr };	
 		std::unique_ptr<Stream> _ownedStream{ nullptr };
 	};
 
@@ -270,10 +275,14 @@ namespace Xna {
 	public:
 		BinaryWriter() = default;
 
-		// Construtor Observador: Não toma posse do stream
-		explicit BinaryWriter(Stream* stream) : _outStream(stream) {}
+		BinaryWriter(const BinaryWriter&) = delete;
+		BinaryWriter& operator=(const BinaryWriter&) = delete;
+		BinaryWriter(BinaryWriter&&) noexcept = default;
+		BinaryWriter& operator=(BinaryWriter&&) noexcept = default;
 
-		// Construtor Dono: Toma posse e fecha o stream automaticamente
+		// Observer constructor: Does not take ownership of the stream
+		explicit BinaryWriter(Stream* stream) : _outStream(stream) {}
+		// Owning Constructor: Takes ownership and automatically closes the stream
 		explicit BinaryWriter(std::unique_ptr<Stream> stream) : _ownedStream(std::move(stream)) {
 			_outStream = _ownedStream.get();
 		}
@@ -281,7 +290,7 @@ namespace Xna {
 		virtual ~BinaryWriter();
 
 		virtual void Close();
-		virtual void Flush() { OutStream()->Flush(); }
+		virtual void Flush() { if (OutStream()) OutStream()->Flush(); }
 		virtual int64_t Seek(int32_t offset, SeekOrigin origin) { return OutStream()->Seek(offset, origin); }
 
 		virtual void Write(std::span<const uint8_t> buffer);
@@ -302,7 +311,7 @@ namespace Xna {
 		virtual void Write7BitEncodedInt(int32_t value);
 		virtual void Write7BitEncodedInt(int64_t value);
 
-		Stream* OutStream() { return _outStream; }
+		Stream* OutStream() const { return _outStream; }
 
 		void OutStream(std::unique_ptr<Stream> outStream)
 		{

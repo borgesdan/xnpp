@@ -9,17 +9,26 @@ namespace Xna {
 		uint8_t oneByteArray = 0;
 		auto span = std::span{ &oneByteArray, 1 };
 
-		auto r = Read(span, 0, 1);
+		const auto r = Read(span, 0, 1);
 
-		return r == 0 ? -1 : oneByteArray;
+		return r <= 0 ? -1 : static_cast<int64_t>(oneByteArray);
 	}
 
 	int64_t Stream::ReadAtLeastCore(std::span<uint8_t> buffer, int64_t minimumBytes) {
-		int32_t totalRead = 0;
+		XNPP_CORE_ASSERT(minimumBytes >= 0, "minimumBytes must be non-negative.");
+		XNPP_CORE_ASSERT(static_cast<size_t>(minimumBytes) <= buffer.size(), "minimumBytes exceeds buffer size.");
+
+		if (minimumBytes <= 0)
+			return 0;
+
+		int64_t totalRead = 0;
 		while (totalRead < minimumBytes)
 		{
-			const auto read = Read(buffer, 0, minimumBytes);
+			const auto read = Read(buffer, totalRead, minimumBytes - totalRead);
 			XNPP_CORE_ASSERT(read > 0, "Unable to read beyond the end of the stream.");
+
+			if (read <= 0)
+				break;
 
 			totalRead += read;
 		}
@@ -34,6 +43,16 @@ namespace Xna {
 namespace Xna {
 	static constexpr int64_t MemStreamMaxLength = std::numeric_limits<int64_t>::max();
 
+	MemoryStream::MemoryStream(int64_t capacity)
+		: _origin(0), _position(0), _length(0), _capacity(0), _isOpen(true)
+	{
+		XNPP_CORE_ASSERT(capacity >= 0, "Capacity must be non-negative.");
+		if (capacity > 0) {
+			_buffer.resize(static_cast<size_t>(capacity));
+			_capacity = capacity;
+		}
+	}
+
 	bool MemoryStream::EnsureCapacity(int64_t value) {
 		XNPP_CORE_ASSERT(value >= 0, "Invalid value");
 
@@ -41,14 +60,16 @@ namespace Xna {
 		{
 			auto newCapacity = std::max(value, int64_t(256));
 
-			if (newCapacity < _capacity * 2)
-				newCapacity = _capacity * 2;
-
-			if ((_capacity * 2) > MemStreamMaxLength)
+			if (_capacity <= MemStreamMaxLength / 2) {
+				const auto doubled = _capacity * 2;
+				if (newCapacity < doubled)
+					newCapacity = doubled;
+			}
+			else {
 				newCapacity = std::max(value, MemStreamMaxLength);
+			}
 
 			Capacity(newCapacity);
-
 			return true;
 		}
 
@@ -56,76 +77,109 @@ namespace Xna {
 	}
 
 	void MemoryStream::Capacity(int64_t value) {
-		XNPP_CORE_ASSERT(value >= Length(), "Capacity was less than the current size.");
+		XNPP_CORE_ASSERT(value >= _length, "Capacity was less than the current size.");
 
 		if (value != _capacity)
 		{
-			_buffer.resize(value);
+			_buffer.resize(static_cast<size_t>(value));
 			_capacity = value;
 		}
 	}
 
 	void MemoryStream::Position(int64_t value) noexcept {
-		XNPP_CORE_ASSERT(value <= (MemStreamMaxLength - _origin), "Stream length must be non-negative and less than 2^31 - 1 - origin.");
-		_position = static_cast<int64_t>(_origin + value);
+		XNPP_CORE_ASSERT(value >= 0 && value <= (MemStreamMaxLength - _origin), "Stream position must be non-negative and within bounds.");
+		_position = _origin + value;
 	}
 
 	int64_t MemoryStream::Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) {
 		XNPP_CORE_ASSERT(_isOpen, "Stream is closed.");
 		if (!_isOpen) return -1;
 
-		if (_position >= static_cast<int64_t>(_buffer.size()))
+		XNPP_CORE_ASSERT(offset >= 0 && count >= 0, "Offset and count must be non-negative.");
+		XNPP_CORE_ASSERT(static_cast<size_t>(offset + count) <= buffer.size(), "Offset and count exceed buffer size.");
+
+		if (offset < 0 || count <= 0 || static_cast<size_t>(offset + count) > buffer.size())
 			return 0;
 
-		auto available_in_buffer = _buffer.size() - _position;
-		auto n = std::min(buffer.size(), available_in_buffer);
-
-		if (n == 0)
+		if (_position >= _length)
 			return 0;
 
-		std::copy_n(_buffer.begin() + _position, n, buffer.begin());
+		const auto availableInStream = _length - _position;
+		const auto n = std::min(count, availableInStream);
+
+		if (n <= 0)
+			return 0;
+
+		std::copy_n(
+			_buffer.begin() + static_cast<std::ptrdiff_t>(_position),
+			static_cast<size_t>(n),
+			buffer.begin() + static_cast<std::ptrdiff_t>(offset)
+		);
 
 		_position += n;
 
-		return static_cast<int64_t>(n);
+		return n;
+	}
+
+	int64_t MemoryStream::ReadByte() {
+		XNPP_CORE_ASSERT(_isOpen, "Stream is closed.");
+		if (!_isOpen || _position >= _length)
+			return -1;
+
+		return static_cast<int64_t>(_buffer[static_cast<size_t>(_position++)]);
 	}
 
 	int64_t MemoryStream::Seek(int64_t offset, SeekOrigin loc) noexcept {
-		int64_t _loc = 0;
+		int64_t refLoc = 0;
 
 		switch (loc)
 		{
 		case SeekOrigin::Begin:
-			_loc = _origin;
+			refLoc = _origin;
 			break;
 		case SeekOrigin::Current:
-			_loc = _position;
+			refLoc = _position;
 			break;
 		case SeekOrigin::End:
-			_loc = _length;
+			refLoc = _length;
 			break;
 		default:
 			return -1;
 		}
 
-		return SeekCore(offset, _loc);
+		return SeekCore(offset, refLoc);
 	}
 
 	int64_t MemoryStream::SeekCore(int64_t offset, int64_t loc) {
-		XNPP_CORE_ASSERT(offset <= (MemStreamMaxLength - loc), "Stream length must be non-negative and less than 2^31 - 1 - origin.");
-		auto tempPosition = loc + offset;
+		XNPP_CORE_ASSERT(offset <= (MemStreamMaxLength - loc), "Stream position overflow.");
+		const auto tempPosition = loc + offset;
 
-		XNPP_CORE_ASSERT(!((loc + offset) < _origin || tempPosition < _origin), "An attempt was made to move the position before the beginning of the stream.");
+		XNPP_CORE_ASSERT(tempPosition >= _origin, "An attempt was made to move the position before the beginning of the stream.");
+
+		if (tempPosition < _origin)
+			return -1;
 
 		_position = tempPosition;
 
 		return _position - _origin;
 	}
 
-	void MemoryStream::SetLength(int64_t value) noexcept {
-		_buffer.resize(value);
-		_length = value;
+	void MemoryStream::SetLength(int64_t value) {
+		XNPP_CORE_ASSERT(_isOpen, "Stream is closed.");
+		XNPP_CORE_ASSERT(value >= 0, "Length must be non-negative.");
 
+		if (!_isOpen || value < 0)
+			return;
+
+		const auto newLength = _origin + value;
+		if (newLength > _capacity) {
+			EnsureCapacity(newLength);
+		}
+		else if (newLength > static_cast<int64_t>(_buffer.size())) {
+			_buffer.resize(static_cast<size_t>(newLength));
+		}
+
+		_length = newLength;
 		if (_position > _length)
 			_position = _length;
 	}
@@ -134,14 +188,24 @@ namespace Xna {
 		XNPP_CORE_ASSERT(_isOpen, "Stream is closed.");
 		if (!_isOpen || buffer.empty() || count <= 0) return;
 
-		size_t space_needed = static_cast<size_t>(_position) + static_cast<size_t>(count);
+		XNPP_CORE_ASSERT(offset >= 0 && static_cast<size_t>(offset + count) <= buffer.size(), "Offset and count exceed buffer size.");
+		if (offset < 0 || static_cast<size_t>(offset + count) > buffer.size()) return;
 
-		if (space_needed > _buffer.size())
-			_buffer.resize(space_needed);
+		const auto endPos = _position + count;
+		if (endPos > _capacity) {
+			[[maybe_unused]] const auto grown = EnsureCapacity(endPos);
+		}
+		else if (static_cast<size_t>(endPos) > _buffer.size()) {
+			_buffer.resize(static_cast<size_t>(endPos));
+		}
 
-		std::copy_n(buffer.begin() + offset, count, _buffer.begin() + _position);
+		std::copy_n(
+			buffer.begin() + static_cast<std::ptrdiff_t>(offset),
+			static_cast<size_t>(count),
+			_buffer.begin() + static_cast<std::ptrdiff_t>(_position)
+		);
 
-		_position += count;
+		_position = endPos;
 		if (_position > _length)
 			_length = _position;
 	}
@@ -150,136 +214,179 @@ namespace Xna {
 		XNPP_CORE_ASSERT(_isOpen, "Stream is closed.");
 		if (!_isOpen) return;
 
-		if (static_cast<size_t>(_position) >= _buffer.size())
-			_buffer.resize(static_cast<size_t>(_position) + 1);
+		const auto endPos = _position + 1;
+		if (endPos > _capacity) {
+			[[maybe_unused]] const auto grown = EnsureCapacity(endPos);
+		}
+		else if (static_cast<size_t>(endPos) > _buffer.size()) {
+			_buffer.resize(static_cast<size_t>(endPos));
+		}
 
 		_buffer[static_cast<size_t>(_position)] = value;
-		_position++;
+		_position = endPos;
 		if (_position > _length)
 			_length = _position;
 	}
 
 	std::vector<uint8_t> MemoryStream::CloseAndMove() {
+		if (_length < static_cast<int64_t>(_buffer.size())) {
+			_buffer.resize(static_cast<size_t>(_length));
+		}
 		auto buffer = std::move(_buffer);
 		Close();
-		return std::move(buffer);
+		return buffer;
 	}
-
 }
-	//////////////////////////////////////////////////////////////////
-	// FILE STREAM													//
-	//////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////
+// FILE STREAM													//
+//////////////////////////////////////////////////////////////////
 namespace Xna {
-	FileStream::FileStream(std::filesystem::path const& path, FileMode mode) {
-		// 1. Iniciamos apenas como binário. Os modos in/out serão adicionados sob demanda.
-		auto flags = std::fstream::binary;
+	FileStream::FileStream(std::filesystem::path const& path, FileMode mode)
+		: FileStream(path, mode, mode == FileMode::Append ? FileAccess::Write : FileAccess::ReadWrite)
+	{}
+
+	FileStream::FileStream(std::filesystem::path const& path, FileMode mode, FileAccess access)
+		: _path(path)
+	{
+		auto flags = std::ios_base::binary;
 		const auto exists = std::filesystem::exists(path);
+
+		_canRead = (access == FileAccess::Read || access == FileAccess::ReadWrite);
+		_canWrite = (access == FileAccess::Write || access == FileAccess::ReadWrite);
+		_canSeek = (mode != FileMode::Append);
 
 		switch (mode)
 		{
 		case FileMode::Open:
-			XNPP_CORE_ASSERT(exists, std::format("O arquivo {} nao existe.", path.string()));
-
-			flags |= std::fstream::in | std::fstream::out;
+			XNPP_CORE_ASSERT(exists, std::format("The file {} does not exist.", path.string()));
+			if (_canRead) flags |= std::ios_base::in;
+			if (_canWrite) flags |= std::ios_base::out;
 			break;
 
 		case FileMode::OpenOrCreate:
-			// Se existir, apenas abre (in | out).
-			// Se NÃO existir, precisa do trunc para criar o arquivo no C++ (in | out | trunc).
-			if (!exists)
-				flags |= std::fstream::trunc;
-
-			flags |= std::fstream::in | std::fstream::out;
+			if (!exists && _canWrite)
+				flags |= std::ios_base::trunc;
+			if (_canRead) flags |= std::ios_base::in;
+			if (_canWrite) flags |= std::ios_base::out;
 			break;
 
 		case FileMode::Create:
-			// Diferente do OpenOrCreate: o Create SEMPRE destrói os dados antigos.
-			flags |= std::fstream::in | std::fstream::out | std::fstream::trunc;
+			XNPP_CORE_ASSERT(_canWrite, "FileMode::Create requires Write or ReadWrite access.");
+			if (_canRead) flags |= std::ios_base::in;
+			flags |= std::ios_base::out | std::ios_base::trunc;
 			break;
 
 		case FileMode::CreateNew:
-			XNPP_CORE_ASSERT(!exists, "O arquivo já existe.");
-			flags |= std::fstream::in | std::fstream::out | std::fstream::trunc;
+			XNPP_CORE_ASSERT(!exists, std::format("The file '{}' already exists.", path.string()));
+			XNPP_CORE_ASSERT(_canWrite, "FileMode::CreateNew requires Write or ReadWrite access.");
+			if (_canRead) flags |= std::ios_base::in;
+			flags |= std::ios_base::out | std::ios_base::trunc;
 			break;
 
 		case FileMode::Append:
-			// O Append no C# só permite escrita.
-			// std::fstream::out | std::fstream::app cria o arquivo automaticamente se não existir.
-			flags |= std::fstream::out | std::fstream::app;
+			flags |= std::ios_base::out | std::ios_base::app;
+			_canRead = false;
+			_canWrite = true;
 			break;
 
 		case FileMode::Truncate:
-			XNPP_CORE_ASSERT(exists, std::format("O arquivo {} nao existe.", path.string()));
-
-			flags |= std::fstream::in | std::fstream::out | std::fstream::trunc;
+			XNPP_CORE_ASSERT(exists, std::format("The file {} does not exist.", path.string()));
+			XNPP_CORE_ASSERT(_canWrite, "FileMode::Truncate requires Write or ReadWrite access.");
+			if (_canRead) flags |= std::ios_base::in;
+			flags |= std::ios_base::out | std::ios_base::trunc;
 			break;
 
 		default:
-			XNPP_CORE_ASSERT(false, "Opção inválida");
-
-			return;
+			XNPP_ENGINE_TRACE("FileMode is invalid; FileMode::Open will be used by default.");
+			XNPP_CORE_ASSERT(exists, std::format("The file {} does not exist.", path.string()));
+			if (_canRead) flags |= std::ios_base::in;
+			if (_canWrite) flags |= std::ios_base::out;
+			break;
 		}
 
-		_stream = std::fstream();
 		_stream.open(path, flags);
 
-		XNPP_CORE_ASSERT(_stream.good(), "Estado inválido da stream.");
+		XNPP_CORE_ASSERT(_stream.is_open() && !_stream.fail(), std::format("Failed to open file: {}", path.string()));
+	}
+
+	bool FileStream::CanRead() const noexcept {
+		return _stream.is_open() && _canRead && !_stream.bad();
+	}
+
+	bool FileStream::CanWrite() const noexcept {
+		return _stream.is_open() && _canWrite && !_stream.bad();
+	}
+
+	bool FileStream::CanSeek() const noexcept {
+		return _stream.is_open() && _canSeek && !_stream.bad();
 	}
 
 	int64_t FileStream::Length() const {
-		XNPP_CORE_ASSERT(_stream.is_open() && _stream.good(), "Invalid stream");
+		XNPP_CORE_ASSERT(_stream.is_open() && !_stream.bad(), "Invalid stream");
 
-		if (!_stream.is_open() || !_stream.good())
+		if (!_stream.is_open() || _stream.bad())
 			return 0;
 
-		// 1. Salvamos a posição atual
-		auto currentPosition = _stream.tellg();
+		const auto prevState = _stream.rdstate();
+		_stream.clear();
 
-		// 2. Movemos o ponteiro para o final do arquivo
-		_stream.seekg(0, std::ios::end);
-
-		// 3. A posição no final do arquivo é, por definição, o seu tamanho
-		auto length = _stream.tellg();
-
-		// 4. Restauramos o ponteiro para a posição original onde estava
-		_stream.seekg(currentPosition);
-
-		return static_cast<int64_t>(length);
+		if (_canRead) {
+			const auto currentPos = _stream.tellg();
+			_stream.seekg(0, std::ios::end);
+			const auto length = _stream.tellg();
+			_stream.seekg(currentPos);
+			_stream.setstate(prevState);
+			return static_cast<int64_t>(length);
+		}
+		else {
+			const auto currentPos = _stream.tellp();
+			_stream.seekp(0, std::ios::end);
+			const auto length = _stream.tellp();
+			_stream.seekp(currentPos);
+			_stream.setstate(prevState);
+			return static_cast<int64_t>(length);
+		}
 	}
 
 	int64_t FileStream::Position() const {
-		XNPP_CORE_ASSERT(_stream.is_open() && _stream.good(), "Invalid stream");
+		XNPP_CORE_ASSERT(_stream.is_open() && !_stream.bad(), "Invalid stream");
 
-		if (!_stream.is_open() || !_stream.good())
+		if (!_stream.is_open() || _stream.bad())
 			return -1;
 
-		return static_cast<int64_t>(_stream.tellg());
+		const auto prevState = _stream.rdstate();
+		_stream.clear();
+
+		const auto pos = _canRead ? _stream.tellg() : _stream.tellp();
+		_stream.setstate(prevState);
+
+		return static_cast<int64_t>(pos);
 	}
 
 	void FileStream::Position(int64_t value) {
-		XNPP_CORE_ASSERT(_stream.is_open() && _stream.good(), "Invalid stream");
+		XNPP_CORE_ASSERT(_stream.is_open() && !_stream.bad(), "Invalid stream");
 
-		// Limpa eventuais flags de erro (como EOF) antes de mover o ponteiro
+		if (!_stream.is_open() || _stream.bad())
+			return;
+
 		_stream.clear();
 
-		// Move os ponteiros de leitura (g) e escrita (p) para a posição absoluta
-		_stream.seekg(value, std::ios::beg);
-		_stream.seekp(value, std::ios::beg);
+		if (_canRead)
+			_stream.seekg(static_cast<std::streamoff>(value), std::ios::beg);
+		if (_canWrite)
+			_stream.seekp(static_cast<std::streamoff>(value), std::ios::beg);
 	}
 
 	int64_t FileStream::Seek(int64_t offset, SeekOrigin origin) {
-		XNPP_CORE_ASSERT(_stream.is_open() && _stream.good(), "Invalid stream");
+		XNPP_CORE_ASSERT(_stream.is_open() && !_stream.bad(), "Invalid stream");
 
-		if (!_stream.is_open() || !_stream.good())
+		if (!_stream.is_open() || _stream.bad() || !_canSeek)
 			return -1;
 
-		// 1. Limpa as flags de erro da stream. 
-		// Isso é OBRIGATÓRIO, pois se a stream estiver com a flag EOF (End Of File) 
-		// ou failbit ativada, as operações seekg/seekp não farão absolutamente nada.
 		_stream.clear();
 
-		// 2. Mapeia o SeekOrigin para a direção nativa do C++
-		std::ios_base::seekdir dir;
+		std::ios_base::seekdir dir = std::ios_base::beg;
 		switch (origin) {
 		case SeekOrigin::Begin:
 			dir = std::ios_base::beg;
@@ -291,90 +398,114 @@ namespace Xna {
 			dir = std::ios_base::end;
 			break;
 		default:
-			return -1; // Origem desconhecida
-		}
-
-		// O std::streamoff é o tipo nativo com sinal feito exatamente para offsets
-		auto cpp_offset = static_cast<std::streamoff>(offset);
-
-		// 3. Movemos ambos os ponteiros: leitura (g = get) e escrita (p = put).
-		// Em std::fstream eles costumam apontar para a mesma posição física, 
-		// mas mover os dois garante compatibilidade absoluta entre compiladores.
-		_stream.seekg(cpp_offset, dir);
-		_stream.seekp(cpp_offset, dir);
-
-		// 4. Validação após o movimento
-		// Se tentarmos voltar antes do byte 0 do arquivo, a stream falhará.
-		if (_stream.fail()) {
 			return -1;
 		}
 
-		// 5. Retorna a nova posição absoluta
-		return static_cast<int64_t>(_stream.tellg());
+		const auto cppOffset = static_cast<std::streamoff>(offset);
+
+		if (_canRead)
+			_stream.seekg(cppOffset, dir);
+		if (_canWrite)
+			_stream.seekp(cppOffset, dir);
+
+		if (_stream.fail())
+			return -1;
+
+		return static_cast<int64_t>(_canRead ? _stream.tellg() : _stream.tellp());
+	}
+
+	void FileStream::SetLength(int64_t value) {
+		XNPP_CORE_ASSERT(_stream.is_open() && _canWrite, "Stream is not open or not writable.");
+		XNPP_CORE_ASSERT(value >= 0, "Length must be non-negative.");
+
+		if (!_stream.is_open() || !_canWrite || value < 0)
+			return;
+
+		_stream.flush();
+		std::error_code ec;
+		std::filesystem::resize_file(_path, static_cast<std::uintmax_t>(value), ec);
+		XNPP_CORE_ASSERT(!ec, std::format("Failed to resize file '{}': {}", _path.string(), ec.message()));
+
+		if (Position() > value) {
+			Position(value);
+		}
 	}
 
 	int64_t FileStream::Read(std::span<uint8_t> buffer, int64_t offset, int64_t count) {
-		XNPP_CORE_ASSERT(_stream.is_open() && _stream.good(), "Invalid stream");
+		XNPP_CORE_ASSERT(_stream.is_open() && _canRead && !_stream.bad(), "Invalid stream");
 
-		if (!_stream.is_open() || !_stream.good())
+		if (!_stream.is_open() || !_canRead || _stream.bad())
 			return -1;
 
-		if (buffer.empty())
+		XNPP_CORE_ASSERT(offset >= 0 && count >= 0, "Offset and count must be non-negative.");
+		XNPP_CORE_ASSERT(static_cast<size_t>(offset + count) <= buffer.size(), "Offset and count exceed buffer size.");
+
+		if (buffer.empty() || count == 0 || offset < 0 || static_cast<size_t>(offset + count) > buffer.size())
 			return 0;
 
-		// O fstream exige um ponteiro do tipo char* (ou equivalente).
-		// O reinterpret_cast é a forma correta e segura em C++ para transitar 
-		// entre uint8_t* e char* para leitura de memória bruta.
-		_stream.read(reinterpret_cast<char*>(buffer.data()), buffer.size());
+		_stream.read(reinterpret_cast<char*>(buffer.data() + offset), static_cast<std::streamsize>(count));
 
-		// gcount() retorna a quantidade exata de bytes que a stream conseguiu extrair 
-		// do arquivo antes de parar, independentemente de ter dado erro ou chegado no EOF.
-		auto bytesRead = _stream.gcount();
+		const auto bytesRead = _stream.gcount();
 
-		// Se a stream estiver 'bad', ocorreu um erro severo
 		if (_stream.bad())
 			return -1;
-
-		// Nota sobre o EOF em C++: Se o fstream::read tentar ler 10 bytes, mas só existirem
-		// 4 restantes no arquivo, ele lerá os 4, definirá bytesRead = 4, e ligará as flags
-		// 'eofbit' e 'failbit'. Isso é perfeitamente normal e esperado. Retornamos os 4.
-		// Se ele já estava no fim do arquivo antes de ler, retornará 0 (EOF clássico).
 
 		return static_cast<int64_t>(bytesRead);
 	}
 
 	int64_t FileStream::ReadByte() {
-		XNPP_CORE_ASSERT(_stream.is_open() && _stream.good(), "Invalid stream");
+		XNPP_CORE_ASSERT(_stream.is_open() && _canRead && !_stream.bad(), "Invalid stream");
 
-		if (!_stream.is_open() || !_stream.good())
+		if (!_stream.is_open() || !_canRead || _stream.bad())
 			return -1;
 
-		// fstream::get() lê um único caractere e o retorna como 'int'.
-		// Ele converte o byte internamente de 'unsigned char' para 'int' (0 a 255).
-		int byteLido = _stream.get();
+		const int byteRead = _stream.get();
 
-		// std::char_traits<char>::eof() (que geralmente equivale a -1) é o retorno padrão 
-		// caso não consiga ler devido ao fim do arquivo.
-		if (byteLido == std::char_traits<char>::eof()) {
-			return -1; // -1 indica Fim de Arquivo (EOF)
+		if (byteRead == std::char_traits<char>::eof()) {
+			return -1;
 		}
 
-		// Se leu com sucesso, o valor está entre 0 e 255.
-		return static_cast<int32_t>(byteLido);
+		return static_cast<int64_t>(byteRead);
 	}
 
+	void FileStream::Write(std::span<const uint8_t> buffer, int64_t offset, int64_t count) {
+		XNPP_CORE_ASSERT(_stream.is_open() && _canWrite && !_stream.bad(), "Invalid stream");
+
+		if (!_stream.is_open() || !_canWrite || _stream.bad())
+			return;
+
+		XNPP_CORE_ASSERT(offset >= 0 && count >= 0, "Offset and count must be non-negative.");
+		XNPP_CORE_ASSERT(static_cast<size_t>(offset + count) <= buffer.size(), "Offset and count exceed buffer size.");
+
+		if (buffer.empty() || count <= 0 || offset < 0 || static_cast<size_t>(offset + count) > buffer.size())
+			return;
+
+		_stream.write(reinterpret_cast<const char*>(buffer.data() + offset), static_cast<std::streamsize>(count));
+	}
+
+	void FileStream::WriteByte(uint8_t value) {
+		XNPP_CORE_ASSERT(_stream.is_open() && _canWrite && !_stream.bad(), "Invalid stream");
+
+		if (!_stream.is_open() || !_canWrite || _stream.bad())
+			return;
+
+		_stream.put(static_cast<char>(value));
+	}
 }
 
 //////////////////////////////////////////////////////////////////
 // BINARY READER												//
-//////////////////////////////////////////////////////////////////			
+//////////////////////////////////////////////////////////////////
 namespace Xna {
-	void BinaryReader::Close() {
-		// Se o usuário chamar Close explicitamente, nós fechamos o stream subjacente. 
-		if (_stream) {
-			_stream->Close();
+	BinaryReader::~BinaryReader() {
+		if (_ownedStream) {
+			_ownedStream->Close();
 		}
+		_stream = nullptr;
+		_ownedStream = nullptr;
+	}
 
+	void BinaryReader::Close() {
 		if (_ownedStream) {
 			_ownedStream->Close();
 		}
@@ -384,7 +515,7 @@ namespace Xna {
 	}
 
 	int32_t BinaryReader::PeekChar() {
-		if (!GetStream()->CanSeek()) {
+		if (!GetStream() || !GetStream()->CanSeek()) {
 			return -1;
 		}
 
@@ -407,18 +538,18 @@ namespace Xna {
 		else {
 			const auto b = GetStream()->ReadByte();
 
-			XNPP_CORE_ASSERT(b != -1, "ReadByte() retornou -1");
+			XNPP_CORE_ASSERT(b != -1, "ReadByte() returned -1");
 
 			if (b == -1) return -1;
 
-			return b;
+			return static_cast<int32_t>(b);
 		}
 	}
 
 	uint8_t BinaryReader::InternalReadByte() {
 		const auto b = GetStream()->ReadByte();
 
-		XNPP_CORE_ASSERT(b != -1, "ReadByte() retornou -1");
+		XNPP_CORE_ASSERT(b != -1, "ReadByte() returned -1");
 
 		if (b == -1) return 0;
 
@@ -428,7 +559,7 @@ namespace Xna {
 	char BinaryReader::ReadChar(bool twoBytes) {
 		const auto value = Read(twoBytes);
 
-		XNPP_CORE_ASSERT(value != -1, "Read() retornou -1");
+		XNPP_CORE_ASSERT(value != -1, "Read() returned -1");
 
 		if (value == -1) return 0;
 
@@ -438,27 +569,21 @@ namespace Xna {
 	std::string BinaryReader::ReadString() {
 		const auto stringLength = Read7BitEncodedInt();
 
-		XNPP_CORE_ASSERT(stringLength >= 0, "Read7BitEncodedInt() retornou um tamanho negativo para uma string.");
+		XNPP_CORE_ASSERT(stringLength >= 0, "Read7BitEncodedInt() returned a negative length for a string.");
 
 		if (stringLength < 1) return {};
 
-		// 1. Otimização Crítica: Alocamos a string com o tamanho exato preenchida com zeros.
-		// Isso faz uma única alocação de memória e elimina a necessidade do std::vector.
-		std::string result(stringLength, '\0');
+		std::string result(static_cast<size_t>(stringLength), '\0');
 
-		// 2. Lemos diretamente para o buffer interno da string.
-		// Convertendo o ponteiro char* da string para uint8_t* exigido pela sua Stream.
 		auto bufferSpan = std::span{
 			reinterpret_cast<uint8_t*>(result.data()),
 			static_cast<size_t>(stringLength)
 		};
 
-		// Lemos de uma vez (ou utilizando a função apropriada do seu IStream para ler o bloco inteiro)
-		const auto bytesRead = GetStream()->Read(bufferSpan);
+		const auto bytesRead = GetStream()->ReadAtLeast(bufferSpan, stringLength);
 
 		if (bytesRead < stringLength) {
-			// Ajustamos a string para o tamanho que realmente conseguimos ler
-			result.resize(std::max(int64_t(0), bytesRead));
+			result.resize(static_cast<size_t>(std::max(int64_t(0), bytesRead)));
 		}
 
 		return result;
@@ -480,21 +605,20 @@ namespace Xna {
 	}
 
 	int32_t BinaryReader::InternalReadChars(char* buffer, int32_t bufferLength) {
-		int totalCharsRead = 0;
-		auto charBytes = std::vector<uint8_t>(MaxCharBytesSize);
+		int32_t totalCharsRead = 0;
+		std::vector<uint8_t> charBytes(MaxCharBytesSize);
 
 		while (bufferLength > 0) {
 			int32_t numBytes = std::min(bufferLength, MaxCharBytesSize);
 
-			numBytes = GetStream()->Read(std::span{ charBytes }.subspan(0, numBytes));
+			numBytes = static_cast<int32_t>(GetStream()->Read(std::span{ charBytes }.subspan(0, static_cast<size_t>(numBytes))));
 
 			if (numBytes <= 0) {
 				break;
 			}
 
-			// Copia diretamente da span de bytes para o buffer final sem string intermediária
 			const auto chars = reinterpret_cast<const char*>(charBytes.data());
-			std::copy_n(chars, numBytes, buffer + totalCharsRead);
+			std::copy_n(chars, static_cast<size_t>(numBytes), buffer + totalCharsRead);
 
 			bufferLength -= numBytes;
 			totalCharsRead += numBytes;
@@ -506,28 +630,28 @@ namespace Xna {
 	std::vector<char> BinaryReader::ReadChars(int32_t count) {
 		if (count <= 0) return {};
 
-		auto chars = std::vector<char>(count);
-		const auto n = InternalReadChars(chars.data(), static_cast<int32_t>(chars.size()));
+		std::vector<char> chars(static_cast<size_t>(count));
+		const auto n = InternalReadChars(chars.data(), count);
 
 		if (n != count) {
-			chars.resize(n); // Mais eficiente que criar um novo vector e copiar
+			chars.resize(static_cast<size_t>(std::max(0, n)));
 		}
 
 		return chars;
 	}
 
 	int32_t BinaryReader::Read(std::span<std::uint8_t> buffer) {
-		return GetStream()->Read(buffer);
+		return static_cast<int32_t>(GetStream()->Read(buffer));
 	}
 
 	std::vector<uint8_t> BinaryReader::ReadBytes(int32_t count) {
 		if (count <= 0) return {};
 
-		auto result = std::vector<uint8_t>(count);
+		std::vector<uint8_t> result(static_cast<size_t>(count));
 		const auto numRead = GetStream()->ReadAtLeast(std::span{ result }, count);
 
-		if (numRead != result.size()) {
-			result.resize(numRead);
+		if (static_cast<size_t>(numRead) != result.size()) {
+			result.resize(static_cast<size_t>(std::max(int64_t(0), numRead)));
 		}
 
 		return result;
@@ -535,13 +659,13 @@ namespace Xna {
 
 	int32_t BinaryReader::Read7BitEncodedInt() {
 		uint32_t result = 0;
-		uint8_t byteReadJustNow;
+		uint8_t byteReadJustNow = 0;
 		constexpr int32_t MaxBytesWithoutOverflow = 4;
 
 		for (int32_t shift = 0; shift < MaxBytesWithoutOverflow * 7; shift += 7) {
 			byteReadJustNow = ReadByte();
 
-			result |= (byteReadJustNow & 0x7Fu) << shift;
+			result |= static_cast<uint32_t>(byteReadJustNow & 0x7Fu) << shift;
 
 			if (byteReadJustNow <= 0x7Fu) return static_cast<int32_t>(result);
 		}
@@ -555,12 +679,11 @@ namespace Xna {
 
 	int64_t BinaryReader::Read7BitEncodedInt64() {
 		uint64_t result = 0;
-		uint8_t byteReadJustNow;
+		uint8_t byteReadJustNow = 0;
 		constexpr int32_t MaxBytesWithoutOverflow = 9;
 
 		for (int32_t shift = 0; shift < MaxBytesWithoutOverflow * 7; shift += 7) {
 			byteReadJustNow = ReadByte();
-
 
 			result |= static_cast<uint64_t>(byteReadJustNow & 0x7Ful) << shift;
 
@@ -581,7 +704,7 @@ namespace Xna {
 		_auxBuffer.resize(std::max(minBufferSize, numBytes));
 
 		if (numBytes == 1) {
-			int n = GetStream()->ReadByte();
+			const auto n = GetStream()->ReadByte();
 
 			if (n == -1) return;
 
@@ -591,12 +714,11 @@ namespace Xna {
 
 		size_t bytesRead = 0;
 		do {
-			// Correção da sub-faixa: subspan(offset, count)
-			int n = GetStream()->Read(std::span{ _auxBuffer }.subspan(bytesRead, numBytes - bytesRead));
+			const auto n = GetStream()->Read(std::span{ _auxBuffer }.subspan(bytesRead, numBytes - bytesRead));
 
 			if (n <= 0) return;
 
-			bytesRead += n;
+			bytesRead += static_cast<size_t>(n);
 		} while (bytesRead < numBytes);
 	}
 
@@ -607,19 +729,12 @@ namespace Xna {
 	}
 
 	double BinaryReader::ReadDouble() {
-		FillBuffer(8);
-
-		uint64_t tmpBuffer = ReadUInt64();
-
-		// Evita undefined behavior causado por *(double*)&tmpBuffer
+		const uint64_t tmpBuffer = ReadUInt64();
 		return std::bit_cast<double>(tmpBuffer);
 	}
 
 	float BinaryReader::ReadSingle() {
-		FillBuffer(4);
-
-		uint32_t tmpBuffer = ReadUInt32();
-
+		const uint32_t tmpBuffer = ReadUInt32();
 		return std::bit_cast<float>(tmpBuffer);
 	}
 
@@ -661,27 +776,31 @@ namespace Xna {
 
 //////////////////////////////////////////////////////////////////
 // BINARY WRITER												//
-//////////////////////////////////////////////////////////////////		
+//////////////////////////////////////////////////////////////////
 namespace Xna {
 	BinaryWriter::~BinaryWriter() {
-		Close();
+		if (_ownedStream) {
+			_ownedStream->Flush();
+			_ownedStream->Close();
+		}
+		_outStream = nullptr;
+		_ownedStream = nullptr;
 	}
 
 	void BinaryWriter::Close() {
-		if (_outStream) {
-			_outStream->Flush();
-			_outStream->Close();
+		if (_ownedStream) {
+			_ownedStream->Flush();
+			_ownedStream->Close();
 		}
 
 		_outStream = nullptr;
 		_ownedStream = nullptr;
 	}
 
-	void BinaryWriter::Write(std::span<const uint8_t> buffer)
-	{
+	void BinaryWriter::Write(std::span<const uint8_t> buffer) {
 		if (OutStream())
 			OutStream()->Write(buffer);
-	}	
+	}
 
 	void BinaryWriter::Write(uint8_t value) {
 		Write(std::span{ &value, 1 });
@@ -748,7 +867,6 @@ namespace Xna {
 	}
 
 	void BinaryWriter::Write(float value) {
-		// std::bit_cast transforma os bytes do float num uint32_t com zero-overhead
 		Write(std::bit_cast<uint32_t>(value));
 	}
 
@@ -757,7 +875,6 @@ namespace Xna {
 	}
 
 	void BinaryWriter::Write(std::string_view value) {
-		// O C# tipicamente espera o tamanho da string como um int32_t codificado
 		Write7BitEncodedInt(static_cast<int32_t>(value.size()));
 
 		if (!value.empty()) {
@@ -776,7 +893,7 @@ namespace Xna {
 	}
 
 	void BinaryWriter::Write7BitEncodedInt(int64_t value) {
-		auto uValue = static_cast<uint64_t>(value); // Correção do cast original para 64 bits
+		auto uValue = static_cast<uint64_t>(value);
 		while (uValue > 0x7Fu) {
 			Write(static_cast<uint8_t>(uValue | ~0x7Fu));
 			uValue >>= 7;
