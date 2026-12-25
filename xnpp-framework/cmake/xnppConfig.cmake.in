@@ -2,12 +2,10 @@
 
 include(CMakeFindDependencyMacro)
 
-# Salva o caminho da pasta engine antes que outros find_package()
-# sobrescrevam PACKAGE_PREFIX_DIR.
+# Save the path to the engine folder before other find_package() calls overwrite PACKAGE_PREFIX_DIR.
 set(XNPP_ENGINE_DIR "${PACKAGE_PREFIX_DIR}/share/xnpp/engine")
 
-# Resolve Ogg no diretório principal do vcpkg,
-# evitando a configuração incompleta de Debug.
+# Fixes Ogg in the vcpkg root directory, preventing an incomplete Debug configuration.
 set(Ogg_DIR "${PACKAGE_PREFIX_DIR}/share/ogg")
 
 find_dependency(spdlog CONFIG REQUIRED)
@@ -27,7 +25,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/xnppTargets.cmake")
 
 check_required_components(xnpp)
 
-# Função para copiar pasta engine/shaders
+# Function to copy the engine/shaders folder
 function(xnpp_copy_engine_files TARGET_NAME)
     # Permite passar um subdiretório de destino opcional como 2º argumento (ex: "assets/engine")
     if(ARGC GREATER 1)
@@ -50,11 +48,11 @@ function(xnpp_copy_engine_files TARGET_NAME)
     )
 endfunction()
 
-# Função para build do content pipeline
-# Arg1 é o projeto alvo (obrigatório)
-# Arg2 é o diretório do Content Pipeline (usar "" para o diretório padrão)
-# Arg3 é a plataforma, Windows, Linux, Mac, CrossDesktop (usar "" para plataforma padrão)
-# Arg4 é o projeto do content-cli customizado, para extensão do Content Pipeline (usar "" para o pipeline padrão)
+# Function for building the content pipeline
+# Arg1 is the target project (required)
+# Arg2 is the Content Pipeline directory (use "" for the default directory)
+# Arg3 is the platform: Windows, Linux, Mac, or CrossDesktop (use "" for the default platform)
+# Arg4 is the custom content-cli project for extending the Content Pipeline (use "" for the default pipeline)
 function(xnpp_build_content TARGET_NAME)
     xnpp_copy_engine_files(${TARGET_NAME})
 
@@ -71,7 +69,7 @@ function(xnpp_build_content TARGET_NAME)
         return()
     endif()
 
-    # Usa CLI customizado (4º argumento) ou o xnpp-content-cli padrão
+    # Uses a custom CLI (4th argument) or the default xnpp-content-cli
     if(ARGC GREATER 3 AND NOT "${ARGV3}" STREQUAL "")
         set(CUSTOM_CLI_TARGET "${ARGV3}")
         add_dependencies(${TARGET_NAME} ${CUSTOM_CLI_TARGET})
