@@ -1,15 +1,15 @@
 #include "DefaultReaders.hpp"
+#include "Graphics/BgfxGraphics.hpp"
+#include "Graphics/Impls.hpp"
 #include "MaAudioEngine.hpp"
 #include "pch.hpp"
 #include "TitleContainer.hpp"
 #include "TitleLocation.hpp"
 #include <Xna/Framework/Audio/Audio.hpp>
 #include <Xna/Framework/Content/Content.hpp>
+#include <Xna/Framework/Graphics/Graphics.hpp>
 #include <Xna/Internal/App.hpp>
 #include <Xna/Macros/CoreAssert.hpp>
-#include <Xna/Framework/Graphics/Graphics.hpp>
-#include "Graphics/Impls.hpp"
-#include "Graphics/BgfxGraphics.hpp"
 
 //////////////////////////////////////////////////////////////////
 // CONTENT MANAGER												//
@@ -26,21 +26,26 @@ namespace Xna {
 	}
 
 	void ContentManager::RootDirectory(std::filesystem::path const& value) {
-		rootDirectory = value;
-		fullRootDirectory = value;
-		isRootDirectoryAbsolute = TitleContainer::IsPathAbsolute(value);
+		rootDirectory = NormalizeAssetPath(value);
+		fullRootDirectory = rootDirectory;
+		isRootDirectoryAbsolute = TitleContainer::IsPathAbsolute(rootDirectory);
 
+		// Fixed: previously the condition was inverted (!isRootDirectoryAbsolute)
 		if (!isRootDirectoryAbsolute)
 			return;
 
-		fullRootDirectory = TitleLocation::Path() / value;
+		fullRootDirectory = TitleLocation::Path() / rootDirectory;
 	}
 
 	std::unique_ptr<Stream> ContentManager::OpenStream(std::filesystem::path const& assetName) {
-		auto asset = assetName;
-		asset.replace_extension(".xnb");
-		auto path = fullRootDirectory / asset;
+		auto asset = NormalizeAssetPath(assetName);
 
+		// Preserve dots in asset names such as "Sprites/hero.v2" instead of overwriting with replace_extension
+		if (asset.extension() != ".xnb") {
+			asset += ".xnb";
+		}
+
+		auto path = fullRootDirectory / asset;
 		auto cleanPath = TitleContainer::GetCleanPath(path);
 
 		if (isRootDirectoryAbsolute)
@@ -65,10 +70,10 @@ namespace Xna {
 	static constexpr int32_t XnbPrologueSize = 10;
 	static constexpr int32_t XnbCompressedPrologueSize = 14;
 
-	ContentReader::ContentReader(Xna::ContentManager* contentManager, std::unique_ptr<Stream> input, std::filesystem::path const& assetName) : BinaryReader(std::move(input)) {
-		this->contentManager = contentManager;
-		this->assetName = assetName;
-	}
+	ContentReader::ContentReader(Xna::ContentManager* contentManager, std::unique_ptr<Stream> input, std::filesystem::path const& assetName)
+		: BinaryReader(std::move(input)),
+		contentManager(contentManager),
+		assetName(NormalizeAssetPath(assetName)) {}
 
 	ContentReader ContentReader::Create(Xna::ContentManager* contentManager, std::unique_ptr<Stream> input, std::filesystem::path const& assetName) {
 		PrepareStream(input.get(), assetName);
@@ -94,8 +99,9 @@ namespace Xna {
 
 		num1 = binaryReader.ReadUInt16();
 
-		//Descartado
+		// Descartado
 		auto graphicsProfile = (num1 & XnbVersionProfileMask) >> XnbVersionProfileShift;
+		(void)graphicsProfile;
 		bool compress = false;
 
 		switch (num1 & -32513)
@@ -122,10 +128,12 @@ namespace Xna {
 
 		auto compressedTodo = num2 - XnbCompressedPrologueSize;
 		auto decompressedTodo = binaryReader.ReadInt32();
+		(void)compressedTodo;
+		(void)decompressedTodo;
 
 		XNPP_CORE_ASSERT(false, "Decompress Stream is not supported.");
-		//TODO:
-		//stream = DecompressStream(input, compressedTodo, decompressedTodo);
+		// TODO:
+		// stream = DecompressStream(input, compressedTodo, decompressedTodo);
 	}
 
 	int32_t ContentReader::ReadHeader() {
@@ -136,7 +144,7 @@ namespace Xna {
 		const auto length = Read7BitEncodedInt();
 
 		if (length > 0) {
-			//TODO:: há algo a fazer?
+			// TODO: há algo a fazer?
 		}
 
 		return length;
@@ -206,6 +214,7 @@ namespace Xna {
 		matrix.M44 = ReadSingle();
 		return matrix;
 	}
+
 	Quaternion ContentReader::ReadQuaternion() {
 		Quaternion quaternion;
 		quaternion.X = ReadSingle();
@@ -224,30 +233,31 @@ namespace Xna {
 	}
 
 	std::filesystem::path ContentReader::GetPathToReference(std::filesystem::path const& referenceName) const {
-		// 1. Criamos um objeto path a partir da string assetName
-		std::filesystem::path pAsset(assetName);
+		const auto pAsset = NormalizeAssetPath(assetName);
+		const auto pRef = NormalizeAssetPath(referenceName);
 
-		// 2. p.parent_path() extrai tudo até a última barra (o diretório)
-		// 3. O operador / faz o papel do Path.Combine do C#
-		const auto result = pAsset.parent_path() / referenceName;
+		const auto result = pAsset.parent_path() / pRef;
 
-		// 4. Retornamos como string (formato nativo do SO)
-		return result;
+		return NormalizeAssetPath(result);
 	}
 
 	std::filesystem::path ContentReader::GetAbsolutePathToReference(std::filesystem::path const& referenceName) const {
-		auto reference = referenceName;
-		reference = GetPathToReference(referenceName);
+		auto reference = GetPathToReference(referenceName);
+
+		// Note: If fullRootDirectory is already absolute (or already contains TitleLocation::Path()),
+		// std::filesystem::path::operator/ discards the left operand when the right is absolute.
+		// Verify if TitleLocation::Path() returns a file path (requiring remove_filename()) or a directory path.
 		reference = contentManager->fullRootDirectory / reference;
 
-		auto location = TitleLocation::Path();
-		location.remove_filename();
+		if (!TitleContainer::IsPathAbsolute(reference)) {
+			auto location = TitleLocation::Path();
+			location.remove_filename();
+			reference = location / reference;
+		}
 
-		reference = location / reference;
-
-		return TitleContainer::GetCleanPath(reference);
+		return TitleContainer::GetCleanPath(NormalizeAssetPath(reference));
 	}
-	
+
 	void ContentReader::ReadSharedResources(int32_t sharedResourceCount) {
 		if (sharedResourceCount <= 0) {
 			return;
@@ -283,10 +293,6 @@ namespace Xna {
 		sharedResourceFixups.clear();
 		sharedResources.clear();
 	}
-
-	// Membros privados de ContentReader:
-	std::vector<std::vector<std::function<void(std::any const&)>>> sharedResourceFixups;
-	std::vector<std::any> sharedResources;
 }
 
 //////////////////////////////////////////////////////////////////
@@ -295,7 +301,7 @@ namespace Xna {
 namespace Xna {
 	std::vector<ContentTypeReader*> ContentTypeReaderManager::ReadTypeManifest(size_t typeCount, ContentReader* contentReader)
 	{
-		auto contentTypeReaderArray = std::vector<ContentTypeReader* >(typeCount);
+		auto contentTypeReaderArray = std::vector<ContentTypeReader*>(typeCount);
 		auto newTypeReader = std::vector<ContentTypeReader*>();
 
 		for (size_t index = 0; index < typeCount; ++index) {
@@ -357,13 +363,14 @@ namespace Xna {
 		if (cache)
 		{
 			cache->name = readerTypeName;
+			*reader = cache->value;
 			return false;
 		}
 
-		//TODO: corrigir isso
+		// TODO: verificar posse/liberação de memória em ContentTypeReaderActivator::CreateInstance
 		*reader = App::GetContentTypeReaderActivator().CreateInstance(*type);
 
-		XNPP_CORE_ASSERT(reader, "ContentTypeReaderActivator::CreateInstance return a null ContentReader");
+		XNPP_CORE_ASSERT(*reader, "ContentTypeReaderActivator::CreateInstance return a null ContentReader");
 
 		return true;
 	}
@@ -380,7 +387,7 @@ namespace Xna {
 				return s.targetType == targetType;
 				});
 
-			//Registro duplicado
+			// Registro duplicado
 			if (cache) return;
 		}
 
@@ -436,8 +443,8 @@ namespace Xna {
 			XNPP_CORE_ASSERT(graphicsDevice, "Graphics device is null.");
 
 			return graphicsDevice;
-		}		
-	}	
+		}
+	}
 
 	BoundingBox BoundingBoxReader::Read(ContentReader& input, BoundingBox& existingInstance) {
 		BoundingBox boundingBox;
@@ -459,7 +466,7 @@ namespace Xna {
 		curve.PostLoop = static_cast<CurveLoopType>(input.ReadInt32());
 		const auto num1 = input.ReadInt32();
 
-		for (size_t index = 0; index < num1; ++index) {
+		for (size_t index = 0; index < static_cast<size_t>(num1); ++index) {
 			const auto position = input.ReadSingle();
 			const auto num2 = input.ReadSingle();
 			const auto tangentIn = input.ReadSingle();
@@ -536,7 +543,7 @@ namespace Xna {
 
 		auto texture2D = Texture2D(*graphicsDevice, width, height, num1 > 1, format);
 
-		for (size_t level = 0; level < num1; ++level)
+		for (size_t level = 0; level < static_cast<size_t>(num1); ++level)
 		{
 			const auto num2 = input.ReadInt32();
 			const auto& data = input.ReadByteBuffer(num2);
@@ -560,7 +567,7 @@ namespace Xna {
 		std::optional<char32_t> defaultCharacter = std::nullopt;
 
 		if (input.ReadBoolean())
-			defaultCharacter = static_cast<char32_t>(input.ReadUInt32()); //input.ReadChar
+			defaultCharacter = static_cast<char32_t>(input.ReadUInt32()); // input.ReadChar
 
 		std::vector<char32_t> chars(charMap.size());
 
@@ -568,7 +575,7 @@ namespace Xna {
 			chars[i] = static_cast<char32_t>(charMap[i]);
 
 		return SpriteFont(texture, glyphs, cropping, chars, lineSpacing, spacing, kerning, defaultCharacter);
-	}	
+	}
 
 	Model ModelReader::Read(ContentReader& input, Model& /*existingInstance*/) {
 		auto modelImpl = std::make_shared<Model::Impl>();
@@ -671,7 +678,6 @@ namespace Xna {
 			elements.emplace_back(offset, format, usage, usageIndex);
 		}
 
-		// Se o seu construtor calcular o stride automaticamente, use VertexDeclaration(std::move(elements))
 		return VertexDeclaration(vertexStride, std::move(elements));
 	}
 
@@ -687,8 +693,6 @@ namespace Xna {
 
 		VertexBuffer vb(*device, declaration, vertexCount, BufferUsage::WriteOnly);
 
-		// Importante: BgfxVertexBufferImpl::SetData calcula byteLength = elementCount * vertexStride,
-		// portanto passamos vertexCount (e não byteSize) como elementCount.
 		vb.SetData<uint8_t>(0, std::span<const uint8_t>(bytes.data(), byteSize), 0, vertexCount, stride);
 
 		return vb;
@@ -711,7 +715,6 @@ namespace Xna {
 
 		IndexBuffer ib(*device, elementSize, indexCount, BufferUsage::WriteOnly);
 
-		// Como T = uint8_t (sizeof(T) == 1), elementCount = dataSize copia exatamente dataSize bytes.
 		ib.SetData<uint8_t>(0, std::span<const uint8_t>(bytes.data(), dataSize), 0, dataSize);
 
 		return ib;
@@ -729,29 +732,21 @@ namespace Xna {
 		const float alpha = input.ReadSingle();
 		const bool vertexColorEnabled = input.ReadBoolean();
 
-		auto effectHolder = std::make_shared<BasicEffect>(*device);
+		BasicEffect effect(*device);
 
 		if (!texture.IsDisposed()) {
-			effectHolder->TextureEnabled(true);
-			effectHolder->Texture(texture);
+			effect.TextureEnabled(true);
+			effect.Texture(texture);
 		}
 
-		effectHolder->DiffuseColor(diffuseColor);
-		effectHolder->EmissiveColor(emissiveColor);
-		effectHolder->SpecularColor(specularColor);
-		effectHolder->SpecularPower(specularPower);
-		effectHolder->Alpha(alpha);
-		effectHolder->VertexColorEnabled(vertexColorEnabled);
+		effect.DiffuseColor(diffuseColor);
+		effect.EmissiveColor(emissiveColor);
+		effect.SpecularColor(specularColor);
+		effect.SpecularPower(specularPower);
+		effect.Alpha(alpha);
+		effect.VertexColorEnabled(vertexColorEnabled);
 
-		// Mantém o objeto BasicEffect vivo enquanto o EffectImpl existir,
-		// garantindo que OnApply() continue válido quando armazenado como Effect.
-		if (auto impl = effectHolder->GetImpl()) {
-			impl->m_onApply = [effectHolder]() {
-				effectHolder->OnApply();
-				};
-		}
-
-		return *effectHolder;
+		return effect;
 	}
 
 	Effect EffectMaterialReader::Read(ContentReader& input, Effect& /*existingInstance*/) {

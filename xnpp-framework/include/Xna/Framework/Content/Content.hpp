@@ -8,9 +8,13 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 #include <Xna/CSharp/IO.hpp>
 #include <Xna/CSharp/Type.hpp>
@@ -24,9 +28,17 @@ namespace Xna {
 	class ContentTypeReader;
 	class ContentTypeReaderManager;
 
-	// Define se o asset deve ser retornado como std::shared_ptr<T> e armazenado em cache.
-	// Por padrão, classes abstratas (ex: SoundEffect) viram std::shared_ptr<T>.
-	// Para migrar classes concretas no futuro (ex: Texture2D), basta especializar esta struct:
+	// Normalizes path separators ('\' -> '/') for cross-platform (Linux/Windows) compatibility
+	// and resolves redundant segments like '.' or '..' lexically.
+	inline std::filesystem::path NormalizeAssetPath(std::filesystem::path const& path) {
+		std::string s = path.string();
+		std::replace(s.begin(), s.end(), '\\', '/');
+		return std::filesystem::path(s).lexically_normal();
+	}
+
+	// Defines whether the asset should be returned as an std::shared_ptr<T> and cached.
+	// By default, abstract classes (e.g., SoundEffect) are treated as std::shared_ptr<T>.
+	// To migrate concrete classes in the future (e.g., Texture2D), simply specialize this struct:
 	// template <> struct AssetTraits<Texture2D> { static constexpr bool IsReferenceAsset = true; using ReturnType = std::shared_ptr<Texture2D>; };
 	template <typename T>
 	struct AssetTraits {
@@ -64,32 +76,33 @@ namespace Xna {
 		const std::filesystem::path& RootDirectory() const noexcept { return rootDirectory; }
 		void RootDirectory(std::filesystem::path const& value);
 
-		// Libera todas as referências em cache gerenciadas por este ContentManager
 		virtual void Unload() {
 			loadedAssets.clear();
 		}
 
-		// Carrega um asset processado pelo Content Pipeline com suporte a cache e tipos polimórficos
 		template <typename T>
 		AssetReturn_t<T> Load(std::filesystem::path const& assetName, bool addCache = true, bool reloadFile = false) {
 			XNPP_CORE_ASSERT(!assetName.empty(), "Asset name is empty.");
+			XNPP_ENGINE_TRACE("Load asset '{0}'", assetName.string());
+
+			const auto normalizedAssetName = NormalizeAssetPath(assetName);
 
 			using ReturnT = AssetReturn_t<T>;
 			constexpr bool isCachedType = AssetTraits<T>::IsReferenceAsset || is_shared_ptr<T>::value;
 
 			if constexpr (isCachedType) {
 				if (!reloadFile) {
-					if (auto it = loadedAssets.find(assetName); it != loadedAssets.end()) {
+					if (auto it = loadedAssets.find(normalizedAssetName); it != loadedAssets.end()) {
 						return std::static_pointer_cast<typename UnwrapSmartPtr<ReturnT>::type>(it->second);
 					}
 				}
 			}
 
-			ReturnT asset = ReadAsset<ReturnT>(assetName);
+			ReturnT asset = ReadAsset<ReturnT>(normalizedAssetName);
 
 			if constexpr (isCachedType) {
 				if (addCache && asset) {
-					loadedAssets[assetName] = asset;
+					loadedAssets[normalizedAssetName] = asset;
 				}
 			}
 
@@ -164,7 +177,11 @@ namespace Xna {
 		template <typename T>
 		[[nodiscard]] AssetReturn_t<T> ReadExternalReference() {
 			const auto referenceName = ReadString();
-			return referenceName.empty() ? ReturnDefaultOrNull<AssetReturn_t<T>>() : contentManager->Load<T>(referenceName);
+			if (referenceName.empty()) {
+				return ReturnDefaultOrNull<AssetReturn_t<T>>();
+			}
+
+			return contentManager->Load<T>(referenceName);
 		}
 
 		[[nodiscard]] Vector2 ReadVector2();
@@ -201,12 +218,11 @@ namespace Xna {
 			return asset;
 		}
 
-		// 1. Na seção public de ContentReader (logo abaixo de ReadExternalReference):
 		template <typename T, typename FixupFunc>
 		void ReadSharedResource(FixupFunc&& fixup) {
 			const auto index = Read7BitEncodedInt();
 			if (index == 0) {
-				return; // Referência nula no formato XNB
+				return;
 			}
 
 			const auto resourceIndex = static_cast<size_t>(index - 1);
@@ -290,7 +306,7 @@ namespace Xna {
 	template <typename T>
 	class ContentTypeReaderT : public ContentTypeReader {
 	protected:
-		// Desembrulha std::shared_ptr<U> para registrar o Type de U no manifesto XNB
+		// Unwraps std::shared_ptr<U> to register the Type of U in the XNB manifest
 		ContentTypeReaderT()
 			: ContentTypeReader(Typeof<typename UnwrapSmartPtr<T>::type>()) {}
 
@@ -300,9 +316,7 @@ namespace Xna {
 			T instance = ReturnDefaultOrNull<T>();
 
 			if (existingInstance.has_value()) {
-				if (existingInstance.type() != typeid(T)) {
-					throw std::runtime_error("BadXnbWrongType");
-				}
+				XNPP_CORE_ASSERT(existingInstance.type() == typeid(T), "Wrong xnb type.");
 				instance = std::any_cast<T>(existingInstance);
 			}
 
@@ -445,7 +459,7 @@ namespace Xna {
 }
 
 //////////////////////////////////////////////////////////////////
-// TEMPLATE READERS			                                     //
+// TEMPLATE READERS                                             //
 //////////////////////////////////////////////////////////////////
 namespace Xna {
 	template <typename T>
@@ -459,14 +473,14 @@ namespace Xna {
 			const auto length = input.ReadInt32();
 			std::vector<T> objArray(static_cast<size_t>(length));
 
-			for (size_t index = 0; index < length; ++index)
+			for (size_t index = 0; index < static_cast<size_t>(length); ++index)
 				objArray[index] = input.ReadObject<T>(*elementReader);
 
 			return objArray;
 		}
 
 	private:
-		ContentTypeReader* elementReader;
+		ContentTypeReader* elementReader{ nullptr };
 	};
 
 	template <typename Key, typename Value>
@@ -491,8 +505,8 @@ namespace Xna {
 		}
 
 	private:
-		ContentTypeReader* keyReader;
-		ContentTypeReader* valueReader;
+		ContentTypeReader* keyReader{ nullptr };
+		ContentTypeReader* valueReader{ nullptr };
 	};
 
 	template <typename T>
@@ -513,7 +527,7 @@ namespace Xna {
 		}
 
 	private:
-		ContentTypeReader* elementReader;
+		ContentTypeReader* elementReader{ nullptr };
 
 	public:
 		bool CanDeserializeIntoExistingObject() const override { return true; }
@@ -534,6 +548,6 @@ namespace Xna {
 		}
 
 	private:
-		ContentTypeReader* underlyingTypeReader;
+		ContentTypeReader* underlyingTypeReader{ nullptr };
 	};
 }

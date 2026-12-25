@@ -73,7 +73,7 @@ public:
 		}
 		std::cout << "Meshes carregadas: " << m_model.Meshes().size() << "\n";
 
-		//MediaPlayer::Play(song);
+		MediaPlayer::Play(song);
 
 		base::LoadContent();
 	}
