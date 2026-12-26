@@ -555,6 +555,6 @@ namespace Xna {
 
 		struct Implementation;
 	private:
-		std::shared_ptr<Implementation> impl = nullptr;
+		std::unique_ptr<Implementation> impl = nullptr;
 	};
 }
