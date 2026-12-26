@@ -251,9 +251,13 @@ namespace Xna {
 		}
 
 		void Resume() noexcept {
+			if (suspendCount <= 0)
+				return;
+
 			--suspendCount;
 			if (suspendCount > 0)
 				return;
+
 			timeLostToSuspension += GameClock::Counter() - suspendStartTime;
 			suspendStartTime = 0;
 		}
@@ -379,8 +383,8 @@ namespace Xna {
 		std::vector<IDrawable*> currentlyDrawingComponents;
 
 		// Ponteiros observadores
-		IGraphicsDeviceManager* graphicsDeviceManager;
-		IGraphicsDeviceService* graphicsDeviceService;
+		IGraphicsDeviceManager* graphicsDeviceManager{ nullptr };
+		IGraphicsDeviceService* graphicsDeviceService{ nullptr };
 
 		std::unique_ptr<GameHost> host;
 		std::unique_ptr<ContentManager> content;
@@ -388,18 +392,18 @@ namespace Xna {
 	};
 
 	Game::Game() {
-		Log::Init();		
+		Log::Init();
 
 		impl = std::make_unique<Implementation>();
 		impl->gameServices = std::make_unique<GameServiceContainer>();
 		impl->content = std::make_unique<ContentManager>(impl->gameServices.get());
 		impl->host = std::make_unique<GameHost>();
 
-		XNPP_ENGINE_INFO("Game engine criado.");
+		XNPP_ENGINE_INFO("Game engine created.");
 	}
 
 	Game::~Game() {
-		XNPP_ENGINE_INFO("Desligando o jogo.");
+		XNPP_ENGINE_INFO("Closing the game.");
 
 		App::ShutdownSubSystems();
 		Log::Shutdown();
@@ -419,12 +423,11 @@ namespace Xna {
 	void Game::OnExiting(void* sender, EventArgs args) { impl->Exiting.Invoke(this, args); }
 
 	void Game::Run() {
-		XNPP_ENGINE_INFO("Função Game::Run() chamada.");
+		XNPP_ENGINE_INFO("Game::Run() function called.");
 
 		App::InitSubSystems();
 		App::RegisterContentTypeReaders();
 
-		BeginRun();
 		EnsureHost();
 
 		impl->gameComponents.ComponentAdded().Add([this](void* sender, GameComponentCollectionEventArgs const& e) {
@@ -435,13 +438,14 @@ namespace Xna {
 			GameComponentRemoved(sender, e);
 			});
 
-		XNPP_ENGINE_INFO("Executando laço de jogo.");
 		RunGame();
 	}
 
 	void Game::InternalRunGame() {
 		Initialize();
 		impl->isRun = true;
+		impl->inRun = true;
+		impl->endRunRequired = true;
 		BeginRun();
 		impl->gameTime.ElapsedGameTime = TimeSpan::Zero();
 		impl->gameTime.TotalGameTime = impl->totalGameTime;
@@ -453,7 +457,8 @@ namespace Xna {
 	void Game::RunGame() {
 		impl->graphicsDeviceManager = impl->gameServices->GetService<IGraphicsDeviceManager>();
 
-		XNPP_CORE_ASSERT(impl->graphicsDeviceManager != nullptr, "No IGraphicsDeviceManager was found in the GameServiceContainer. Please add one before calling Game::Run().");
+		if (!impl->graphicsDeviceManager)
+			XNPP_ENGINE_WARN("No IGraphicsDeviceManager was found in the GameServiceContainer. Please add one before calling Game::Run().");
 
 		if (impl->host)
 			impl->host->Run();
@@ -474,8 +479,11 @@ namespace Xna {
 		if (ShouldExit())
 			return;
 
-		if (!impl->isActive)
-			std::this_thread::sleep_for(std::chrono::seconds((static_cast<long long>(impl->inactiveSleepTime.TotalMilliseconds()))));
+		if (!impl->isActive) {
+			const auto sleepMs = static_cast<long long>(impl->inactiveSleepTime.TotalMilliseconds());
+			if (sleepMs > 0)
+				std::this_thread::sleep_for(std::chrono::milliseconds(sleepMs));
+		}
 
 		impl->clock.Step();
 
@@ -495,18 +503,21 @@ namespace Xna {
 
 		if (impl->isFixedTimeStep)
 		{
-			const auto _ticks = timeSpan1.Ticks();
 			const auto _elapsedTicks = impl->targetElapsedTime.Ticks();
+			if (_elapsedTicks <= 0)
+				return;
+
+			const auto _ticks = timeSpan1.Ticks();
 			const auto _absTicks = std::abs(_ticks - _elapsedTicks);
-			const auto _elapsedTicks6 = impl->targetElapsedTime.Ticks() >> 6;
+			const auto _elapsedTicks6 = _elapsedTicks >> 6;
 
 			if (_absTicks < _elapsedTicks6)
 				timeSpan1 = impl->targetElapsedTime;
 
 			impl->accumulatedElapsedGameTime = impl->accumulatedElapsedGameTime.Add(timeSpan1);
 
-			auto num = impl->accumulatedElapsedGameTime.Ticks() / impl->targetElapsedTime.Ticks();
-			impl->accumulatedElapsedGameTime = TimeSpan::FromTicks(impl->accumulatedElapsedGameTime.Ticks() % impl->targetElapsedTime.Ticks());
+			auto num = impl->accumulatedElapsedGameTime.Ticks() / _elapsedTicks;
+			impl->accumulatedElapsedGameTime = TimeSpan::FromTicks(impl->accumulatedElapsedGameTime.Ticks() % _elapsedTicks);
 
 			impl->lastFrameElapsedGameTime = TimeSpan::Zero();
 
@@ -529,8 +540,6 @@ namespace Xna {
 			}
 
 			impl->drawRunningSlowly = impl->updatesSinceRunningSlowly2 < 20;
-
-			//TODO: no Xna existe o FrameworkDispatcher que remove as instâncias do pool de SoundEffect e realizar outras operações aqui			
 
 			while (num > 0L && !ShouldExit())
 			{
@@ -640,7 +649,6 @@ namespace Xna {
 		}
 		impl->notYetInitialized.clear();
 
-		//TODO: this.graphicsDeviceService.GraphicsDevice == null
 		if (impl->graphicsDeviceService == nullptr)
 			return;
 
@@ -717,10 +725,12 @@ namespace Xna {
 		if (impl->isActive)
 			return;
 
-		if (impl->graphicsDeviceManager != nullptr)
-			impl->graphicsDeviceManager->CreateDevice();
+		if (!impl->inRun) {
+			if (impl->graphicsDeviceManager != nullptr)
+				impl->graphicsDeviceManager->CreateDevice();
 
-		InternalRunGame();
+			InternalRunGame();
+		}
 
 		impl->isActive = true;
 		OnActivated(this, EventArgs::Empty());
@@ -730,7 +740,10 @@ namespace Xna {
 		impl->graphicsDeviceService = Services()->GetService<IGraphicsDeviceService>();
 
 		if (impl->graphicsDeviceService == nullptr)
+		{
+			XNPP_ENGINE_WARN("No IGraphicsDeviceService was found in the GameServiceContainer. Please add one before calling Game::Run().");
 			return;
+		}
 
 		impl->graphicsDeviceService->DeviceCreated().Add([this](void* sender, EventArgs const& args) {
 			DeviceCreated(sender, args);
@@ -748,16 +761,13 @@ namespace Xna {
 	TimeSpan Game::InactiveSleepTime() const noexcept { return impl->inactiveSleepTime; }
 
 	void Game::InactiveSleepTime(TimeSpan value) noexcept {
-		if (!(value < TimeSpan::Zero()))
-			impl->inactiveSleepTime = TimeSpan::Zero();
-		else
-			impl->inactiveSleepTime = value;
+		impl->inactiveSleepTime = (value < TimeSpan::Zero()) ? TimeSpan::Zero() : value;
 	}
 
 	TimeSpan Game::TargetElapsedTime() const noexcept { return impl->targetElapsedTime; }
 
 	void Game::TargetElapsedTime(TimeSpan value) noexcept {
-		XNPP_CORE_ASSERT(value >= TimeSpan::Zero(), "value < TimeSpan::Zero()");
+		XNPP_CORE_ASSERT(value > TimeSpan::Zero(), "value <= TimeSpan::Zero()");
 
 		impl->targetElapsedTime = value;
 	}
@@ -778,8 +788,7 @@ namespace Xna {
 	}
 
 	bool Game::IsActive() const noexcept {
-		//TODO:
-		return true;
+		return impl->isActive;
 	}
 
 	Xna::GraphicsDevice* Game::GraphicsDevice() const noexcept {
@@ -787,7 +796,7 @@ namespace Xna {
 			impl->graphicsDeviceService = Services()->GetService<IGraphicsDeviceService>();
 
 		if (!impl->graphicsDeviceService) {
-			XNPP_ENGINE_WARN("Game::GraphicsDevice() chamado mas não há um IGraphicsDeviceService registrado nos serviços, o retorno será nulo.");
+			XNPP_ENGINE_WARN("Game::GraphicsDevice() was called, but no IGraphicsDeviceService is registered in the services; it will return null.");
 			return nullptr;
 		}
 
@@ -849,29 +858,28 @@ namespace Xna {
 	}
 
 	void Game::GameComponentRemoved(void* sender, GameComponentCollectionEventArgs e) {
-		if (!impl->inRun)
-		{
-			auto it = std::find(impl->notYetInitialized.begin(), impl->notYetInitialized.end(), e.GameComponent());
-			impl->notYetInitialized.erase(it);
-		}
 		const auto gc = e.GameComponent();
-		const auto updateable = dynamic_cast<IUpdateable*>(gc);
 
-		if (updateable) {
+		if (!impl->inRun) {
+			auto it = std::find(impl->notYetInitialized.begin(), impl->notYetInitialized.end(), gc);
+			if (it != impl->notYetInitialized.end())
+				impl->notYetInitialized.erase(it);
+		}
+
+		if (const auto updateable = dynamic_cast<IUpdateable*>(gc)) {
 			auto it = std::find(impl->updateableComponents.begin(), impl->updateableComponents.end(), updateable);
-			impl->updateableComponents.erase(it);
+			if (it != impl->updateableComponents.end())
+				impl->updateableComponents.erase(it);
 			//TODO: não implementado
 			//gameComponent1.UpdateOrderChanged -= new EventHandler<EventArgs>(this.UpdateableUpdateOrderChanged);
 		}
 
-		const auto drawable = dynamic_cast<IDrawable*>(gc);
-
-		if (!drawable)
-			return;
-
-		auto it = std::find(impl->drawableComponents.begin(), impl->drawableComponents.end(), drawable);
-		impl->drawableComponents.erase(it);
-		//TODO: não implementado
-		//gameComponent2.DrawOrderChanged -= new EventHandler<EventArgs>(this.DrawableDrawOrderChanged);
+		if (const auto drawable = dynamic_cast<IDrawable*>(gc)) {
+			auto it = std::find(impl->drawableComponents.begin(), impl->drawableComponents.end(), drawable);
+			if (it != impl->drawableComponents.end())
+				impl->drawableComponents.erase(it);
+			//TODO: não implementado
+			//gameComponent2.DrawOrderChanged -= new EventHandler<EventArgs>(this.DrawableDrawOrderChanged);
+		}
 	}
 }
