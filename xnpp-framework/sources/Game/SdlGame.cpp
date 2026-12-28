@@ -163,7 +163,7 @@ namespace Xna {
 	}
 
 	GameWindowStyle SdlGameWindowImpl::GetStyle() const {
-		if (m_window)
+		if (!m_window)
 			return GameWindowStyle::Windowed;
 
 		SDL_WindowFlags flags = SDL_GetWindowFlags(m_window);
@@ -253,7 +253,7 @@ namespace Xna {
 			m_title.c_str(),
 			GraphicsDeviceManager::DefaultBackBufferWidth,
 			GraphicsDeviceManager::DefaultBackBufferHeight,
-			SDL_WINDOW_RESIZABLE
+			NULL
 		);
 
 		XNPP_CORE_ASSERT(m_window, SDL_GetError());
@@ -335,9 +335,13 @@ namespace Xna {
 					break;
 
 				case SDL_EVENT_WINDOW_FOCUS_GAINED:
+				case SDL_EVENT_WINDOW_RESTORED:
+					m_resume.Invoke(this, EventArgs::Empty());
 					break;
 
 				case SDL_EVENT_WINDOW_FOCUS_LOST:
+				case SDL_EVENT_WINDOW_MINIMIZED:
+					m_suspend.Invoke(this, EventArgs::Empty());
 					break;
 
 				case SDL_EVENT_MOUSE_WHEEL:

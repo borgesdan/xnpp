@@ -198,6 +198,11 @@ namespace Xna {
 			return TimeSpan(value);
 		}
 
+		[[nodiscard]] static constexpr TimeSpan FrameRateToTimeSpan(int fps) noexcept {
+			constexpr int64_t TicksPerSecond = 10'000'000LL;
+			return TimeSpan::FromTicks((TicksPerSecond + fps / 2) / fps);
+		}
+
 		[[nodiscard]] constexpr TimeSpan operator-() const noexcept {
 			XNPP_CORE_ASSERT(_ticks != MinTicks, "The negation of TimeSpan.MinValue cannot be represented as a TimeSpan because the absolute value of TimeSpan.MinValue exceeds the value of TimeSpan.MaxValue.");
 			return TimeSpan(-_ticks);
@@ -259,7 +264,7 @@ namespace Xna {
 
 		[[nodiscard]] constexpr bool operator>=(TimeSpan const& other) const noexcept {
 			return _ticks >= other._ticks;
-		}
+		}		
 
 	private:
 
@@ -281,6 +286,6 @@ namespace Xna {
 			}
 
 			return TimeSpan(static_cast<int64_t>(ticks));
-		}
+		}		
 	};
 }
