@@ -6,6 +6,7 @@
 #include <Xna/Macros/Api.hpp>
 #include "Xna/ContentPipeline/ContentItem.hpp"
 #include "Xna/ContentPipeline/Graphics/GeometryContent.hpp"
+#include "Xna/ContentPipeline/Graphics/AnimationContent.hpp"
 
 namespace Xna::Pipeline {
 	struct XNPP_API NodeContent : public ContentItem {
@@ -14,6 +15,7 @@ namespace Xna::Pipeline {
 		Matrix Transform{ Matrix::Identity() };
 		NodeContent* Parent{ nullptr };
 		std::vector<std::shared_ptr<NodeContent>> Children;
+		AnimationContentDictionary Animations;
 
 		[[nodiscard]] Matrix AbsoluteTransform() const noexcept {
 			Matrix result = Transform;

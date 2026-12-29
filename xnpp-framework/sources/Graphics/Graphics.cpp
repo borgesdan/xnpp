@@ -934,9 +934,36 @@ namespace Xna {
 		std::memcpy(m_impl->m_floatData.data(), &value.M11, 16 * sizeof(float));
 		m_impl->m_dirty = true;
 	}
-
+	
 	void EffectParameter::SetValue(Texture2D const& value) {
 		m_impl->m_texture2D = value;
+		m_impl->m_dirty = true;
+	}
+
+	void EffectParameter::SetValue(std::span<const Matrix> value) {
+		if (value.empty()) {
+			m_impl->m_floatData.clear();
+			m_impl->m_dirty = true;
+			return;
+		}
+
+		m_impl->m_floatData.resize(value.size() * 16);
+		for (size_t i = 0; i < value.size(); ++i) {
+			std::memcpy(
+				m_impl->m_floatData.data() + (i * 16),
+				&value[i].M11,
+				16 * sizeof(float));
+		}
+		m_impl->m_dirty = true;
+	}
+	
+	void EffectParameter::SetValue(Texture3D const& value) {
+		m_impl->m_texture3D = value;
+		m_impl->m_dirty = true;
+	}
+	
+	void EffectParameter::SetValue(TextureCube const& value) {
+		m_impl->m_textureCube = value;
 		m_impl->m_dirty = true;
 	}
 
@@ -1834,5 +1861,290 @@ namespace Xna {
 		}
 
 		state.m_dirty = false;
+	}
+}
+
+//////////////////////////////////////////////////////////////////
+// SKINNED EFFECT                                               //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct SkinnedEffect::State final : public Effect::Impl {
+		~State() override = default;
+
+		uint32_t m_dirtyFlags{ DirtyFlagsAll };
+
+		int32_t m_weightsPerVertex{ 4 };
+		std::array<Matrix, MaxBones> m_bones{};
+
+		Matrix m_world{ Matrix::Identity() };
+		Matrix m_view{ Matrix::Identity() };
+		Matrix m_projection{ Matrix::Identity() };
+		Matrix m_worldView{ Matrix::Identity() };
+
+		Vector3 m_diffuseColor{ Vector3::One() };
+		Vector3 m_emissiveColor{ Vector3::Zero() };
+		Vector3 m_specularColor{ Vector3::One() };
+		float m_specularPower{ 16.0f };
+		float m_alpha{ 1.0f };
+
+		Texture2D m_texture{};
+
+		Vector3 m_ambientLightColor{ Vector3::Zero() };
+		DirectionalLight m_light0{};
+		DirectionalLight m_light1{};
+		DirectionalLight m_light2{};
+	};
+
+	void SkinnedEffect::BindOnApply() {
+		if (!m_state) {
+			return;
+		}
+
+		// weak_ptr evita referência circular entre m_state e a closure m_onApply
+		std::weak_ptr<State> weakState = m_state;
+		m_state->m_onApply = [weakState]() {
+			if (auto state = weakState.lock()) {
+				ApplyState(*state);
+			}
+			};
+	}
+
+	SkinnedEffect::SkinnedEffect(GraphicsDevice& graphicsDevice)
+		: Effect(
+			std::make_shared<State>(),
+			graphicsDevice,
+			GetPlatformShaderByte("engine/shaders", "vs_skinned"),
+			GetPlatformShaderByte("engine/shaders", "fs_skinned")) {
+		m_state = std::static_pointer_cast<State>(m_impl);
+		m_state->m_bones.fill(Matrix::Identity());
+
+		m_state->m_light0.Enabled(true);
+		m_state->m_light0.Direction(Vector3(0.0f, -1.0f, 0.0f));
+		m_state->m_light0.DiffuseColor(Vector3::One());
+		m_state->m_light0.SpecularColor(Vector3::Zero());
+
+		BindOnApply();
+	}
+
+	SkinnedEffect::SkinnedEffect(std::shared_ptr<State> state) noexcept
+		: Effect(state), m_state(std::move(state)) {}
+
+	std::optional<SkinnedEffect> SkinnedEffect::TryCast(const Effect& effect) noexcept {
+		auto& impl = effect.GetSharedImpl();
+		if (auto state = std::dynamic_pointer_cast<State>(impl)) {
+			return SkinnedEffect(std::move(state));
+		}
+		return std::nullopt;
+	}
+
+	// --- Ossos ---
+	int32_t SkinnedEffect::WeightsPerVertex() const noexcept { return m_state->m_weightsPerVertex; }
+	void SkinnedEffect::WeightsPerVertex(int32_t value) noexcept {
+		m_state->m_weightsPerVertex = std::clamp(value, 1, 4);
+	}
+
+	void SkinnedEffect::SetBoneTransforms(std::span<const Matrix> boneTransforms) {
+		if (boneTransforms.size() > MaxBones) {
+			throw std::out_of_range("boneTransforms exceeds SkinnedEffect::MaxBones (72).");
+		}
+		std::copy(boneTransforms.begin(), boneTransforms.end(), m_state->m_bones.begin());
+		m_state->m_dirtyFlags |= DirtyBones;
+	}
+
+	std::vector<Matrix> SkinnedEffect::GetBoneTransforms(size_t count) const {
+		if (count > MaxBones) {
+			throw std::out_of_range("count exceeds SkinnedEffect::MaxBones (72).");
+		}
+		return std::vector<Matrix>(m_state->m_bones.begin(), m_state->m_bones.begin() + count);
+	}
+
+	// --- Matrizes (IEffectMatrices) ---
+	const Matrix& SkinnedEffect::World() const noexcept { return m_state->m_world; }
+	void SkinnedEffect::World(Matrix const& value) noexcept {
+		m_state->m_world = value;
+		m_state->m_dirtyFlags |= DirtyWorld | DirtyWorldViewProj;
+	}
+
+	const Matrix& SkinnedEffect::View() const noexcept { return m_state->m_view; }
+	void SkinnedEffect::View(Matrix const& value) noexcept {
+		m_state->m_view = value;
+		m_state->m_dirtyFlags |= DirtyWorldViewProj;
+	}
+
+	const Matrix& SkinnedEffect::Projection() const noexcept { return m_state->m_projection; }
+	void SkinnedEffect::Projection(Matrix const& value) noexcept {
+		m_state->m_projection = value;
+		m_state->m_dirtyFlags |= DirtyWorldViewProj;
+	}
+
+	// --- Material & Cor ---
+	Vector3 SkinnedEffect::DiffuseColor() const noexcept { return m_state->m_diffuseColor; }
+	void SkinnedEffect::DiffuseColor(Vector3 const& value) noexcept {
+		m_state->m_diffuseColor = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	Vector3 SkinnedEffect::EmissiveColor() const noexcept { return m_state->m_emissiveColor; }
+	void SkinnedEffect::EmissiveColor(Vector3 const& value) noexcept {
+		m_state->m_emissiveColor = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	Vector3 SkinnedEffect::SpecularColor() const noexcept { return m_state->m_specularColor; }
+	void SkinnedEffect::SpecularColor(Vector3 const& value) noexcept {
+		m_state->m_specularColor = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	float SkinnedEffect::SpecularPower() const noexcept { return m_state->m_specularPower; }
+	void SkinnedEffect::SpecularPower(float value) noexcept {
+		m_state->m_specularPower = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	float SkinnedEffect::Alpha() const noexcept { return m_state->m_alpha; }
+	void SkinnedEffect::Alpha(float value) noexcept {
+		m_state->m_alpha = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	// --- Textura ---
+	const Texture2D& SkinnedEffect::Texture() const noexcept { return m_state->m_texture; }
+	void SkinnedEffect::Texture(Texture2D const& value) {
+		m_state->m_texture = value;
+		if (auto* param = m_state->m_parameters["s_texColor"]) {
+			const_cast<EffectParameter*>(param)->SetValue(value);
+		}
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	// --- Iluminação (IEffectLights) ---
+	Vector3 SkinnedEffect::AmbientLightColor() const noexcept { return m_state->m_ambientLightColor; }
+	void SkinnedEffect::AmbientLightColor(Vector3 const& value) noexcept {
+		m_state->m_ambientLightColor = value;
+		m_state->m_dirtyFlags |= DirtyMaterialColor;
+	}
+
+	DirectionalLight& SkinnedEffect::DirectionalLight0() noexcept {
+		m_state->m_dirtyFlags |= DirtyLights;
+		return m_state->m_light0;
+	}
+	const DirectionalLight& SkinnedEffect::DirectionalLight0() const noexcept {
+		return m_state->m_light0;
+	}
+
+	DirectionalLight& SkinnedEffect::DirectionalLight1() noexcept {
+		m_state->m_dirtyFlags |= DirtyLights;
+		return m_state->m_light1;
+	}
+	const DirectionalLight& SkinnedEffect::DirectionalLight1() const noexcept {
+		return m_state->m_light1;
+	}
+
+	DirectionalLight& SkinnedEffect::DirectionalLight2() noexcept {
+		m_state->m_dirtyFlags |= DirtyLights;
+		return m_state->m_light2;
+	}
+	const DirectionalLight& SkinnedEffect::DirectionalLight2() const noexcept {
+		return m_state->m_light2;
+	}
+
+	void SkinnedEffect::EnableDefaultLighting() {
+		AmbientLightColor(Vector3(0.05333332f, 0.09882354f, 0.1819608f));
+
+		m_state->m_light0.Enabled(true);
+		m_state->m_light0.Direction(Vector3(-0.5265408f, -0.5735765f, -0.6275069f));
+		m_state->m_light0.DiffuseColor(Vector3(1.0f, 0.9607844f, 0.8078432f));
+		m_state->m_light0.SpecularColor(Vector3(1.0f, 0.9607844f, 0.8078432f));
+
+		m_state->m_light1.Enabled(true);
+		m_state->m_light1.Direction(Vector3(0.7198464f, 0.3420201f, 0.6040227f));
+		m_state->m_light1.DiffuseColor(Vector3(0.9647059f, 0.7607844f, 0.4078432f));
+		m_state->m_light1.SpecularColor(Vector3::Zero());
+
+		m_state->m_light2.Enabled(true);
+		m_state->m_light2.Direction(Vector3(0.4545195f, -0.7660444f, 0.4545195f));
+		m_state->m_light2.DiffuseColor(Vector3(0.3231373f, 0.3607844f, 0.3937255f));
+		m_state->m_light2.SpecularColor(Vector3(0.3231373f, 0.3607844f, 0.3937255f));
+
+		m_state->m_dirtyFlags |= DirtyLights;
+	}
+
+	void SkinnedEffect::OnApply() {
+		if (m_state) {
+			ApplyState(*m_state);
+		}
+	}
+
+	void SkinnedEffect::ApplyState(State& state) {
+		auto setParam = [&state](std::string_view name, auto const& val) {
+			if (const auto* p = state.m_parameters[name]) {
+				const_cast<EffectParameter*>(p)->SetValue(val);
+			}
+			};
+
+		// 1. WorldViewProj
+		if (state.m_dirtyFlags & DirtyWorldViewProj) {
+			state.m_worldView = Matrix::Multiply(state.m_world, state.m_view);
+			const Matrix worldViewProj = Matrix::Multiply(state.m_worldView, state.m_projection);
+			setParam("u_worldViewProj", worldViewProj);
+			state.m_dirtyFlags &= ~DirtyWorldViewProj;
+		}
+
+		// 2. World
+		if (state.m_dirtyFlags & DirtyWorld) {
+			setParam("u_world", state.m_world);
+			state.m_dirtyFlags &= ~DirtyWorld;
+		}
+
+		// 3. Ossos (array de 72 matrizes no vs_skinned.sc)
+		if (state.m_dirtyFlags & DirtyBones) {
+			setParam("u_bones", std::span<const Matrix>(state.m_bones));
+			state.m_dirtyFlags &= ~DirtyBones;
+		}
+
+		// 4. Material e flags (alinhado com fs_skinned.sc)
+		if (state.m_dirtyFlags & DirtyMaterialColor) {
+			setParam("u_diffuseColor", Vector4(
+				state.m_diffuseColor.X * state.m_alpha,
+				state.m_diffuseColor.Y * state.m_alpha,
+				state.m_diffuseColor.Z * state.m_alpha,
+				state.m_alpha));
+
+			setParam("u_emissiveColor", Vector4(
+				state.m_emissiveColor.X * state.m_alpha,
+				state.m_emissiveColor.Y * state.m_alpha,
+				state.m_emissiveColor.Z * state.m_alpha,
+				0.0f));
+
+			setParam("u_ambientColor", Vector4(
+				state.m_ambientLightColor.X,
+				state.m_ambientLightColor.Y,
+				state.m_ambientLightColor.Z,
+				0.0f));
+
+			setParam("u_flags", Vector4(
+				!state.m_texture.IsDisposed() ? 1.0f : 0.0f,
+				static_cast<float>(state.m_weightsPerVertex),
+				0.0f,
+				0.0f));
+
+			state.m_dirtyFlags &= ~DirtyMaterialColor;
+		}
+
+		// 5. Luz principal (alinhado com fs_skinned.sc)
+		if (state.m_dirtyFlags & DirtyLights) {
+			if (state.m_light0.Enabled()) {
+				const auto dir = state.m_light0.Direction();
+				const auto col = state.m_light0.DiffuseColor();
+				setParam("u_lightDir", Vector4(dir.X, dir.Y, dir.Z, 0.0f));
+				setParam("u_lightColor", Vector4(col.X, col.Y, col.Z, 0.0f));
+			}
+			else {
+				setParam("u_lightDir", Vector4::Zero());
+				setParam("u_lightColor", Vector4::Zero());
+			}
+			state.m_dirtyFlags &= ~DirtyLights;
+		}
 	}
 }

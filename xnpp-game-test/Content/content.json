@@ -2,7 +2,7 @@
   "ItemGroups": {
     "CompileItems": [
       {
-        "Include": "model/paladin.fbx"
+        "Include": "ybot/model.fbx"
       }
     ],
     "NoneItems": []

@@ -4,12 +4,11 @@
 #include "Xna/ContentPipeline/Importers/WavImporter.hpp"
 #include "Xna/ContentPipeline/Importers/WmaImporter.hpp"
 #include "Xna/ContentPipeline/Importers/OggImporter.hpp"
-
 #include "Xna/ContentPipeline/Processors/TextureProcessor.hpp"
 #include "Xna/ContentPipeline/Processors/FontDescriptionProcessor.hpp"
 #include "Xna/ContentPipeline/Processors/SoundEffectProcessor.hpp"
 #include "Xna/ContentPipeline/Processors/SongProcessor.hpp"
-
+#include "Xna/ContentPipeline/Processors/SkinnedModelProcessor.hpp"
 #include "Xna/ContentPipeline/Serialization/Compiler/Writers/TextureWriter.hpp"
 #include "Xna/ContentPipeline/Serialization/Compiler/Writers/Texture2DWriter.hpp"
 #include "Xna/ContentPipeline/Serialization/Compiler/Writers/SpriteFontWriter.hpp"
@@ -25,6 +24,8 @@
 #include <Xna/ContentPipeline/Importers/ModelImporter.hpp>
 #include <Xna/ContentPipeline/Processors/ModelProcessor.hpp>
 #include <Xna/ContentPipeline/Serialization/Compiler/Writers/ModelWriter.hpp>
+#include <Xna/ContentPipeline/Serialization/Compiler/Writers/SkinnedMaterialWriter.hpp>
+#include <Xna/ContentPipeline/Serialization/Compiler/Writers/SkinningDataWriter.hpp>
 
 namespace Xna::Pipeline {
 	void App::RegisterImporters() {
@@ -35,12 +36,13 @@ namespace Xna::Pipeline {
 		App::GetImporterRegistry().Add(OggImporter(), "OggImporter");
 		App::GetImporterRegistry().Add(ModelImporter(), "ModelImporter");
 	}
-	void App::RegisterProcessors() {		
+	void App::RegisterProcessors() {
 		App::GetProcessorRegistry().Add(Texture2DProcessor(), "Texture2DProcessor");
 		App::GetProcessorRegistry().Add(FontDescriptionProcessor(), "FontDescriptionProcessor");
 		App::GetProcessorRegistry().Add(SoundEffectProcessor(), "SoundEffectProcessor");
 		App::GetProcessorRegistry().Add(SongProcessor(), "SongProcessor");
 		App::GetProcessorRegistry().Add(ModelProcessor(), "ModelProcessor");
+		App::GetProcessorRegistry().Add(SkinnedModelProcessor(), "SkinnedModelProcessor");
 	}
 	void App::RegisterWriters() {
 		App::GetWriterRegistry().Add(RectangleWriter(), "RectangleWriter");
@@ -70,6 +72,8 @@ namespace Xna::Pipeline {
 		App::GetWriterRegistry().Add(IndexBufferWriter(), "IndexBufferWriter");
 		App::GetWriterRegistry().Add(BasicMaterialWriter(), "BasicMaterialWriter");
 		App::GetWriterRegistry().Add(EffectMaterialWriter(), "EffectMaterialWriter");
+		App::GetWriterRegistry().Add(SkinnedMaterialWriter(), "SkinnedMaterialWriter");
+		App::GetWriterRegistry().Add(SkinnedMaterialWriter(), "SkinningDataWriter");
 		App::GetWriterRegistry().Add(ModelWriter(), "ModelWriter");
 	}
 

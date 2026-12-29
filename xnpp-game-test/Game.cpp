@@ -61,18 +61,19 @@ public:
 
 		CreateColoredCubeBuffers(device);		
 
-		m_model = Content()->Load<Model>("model/paladin");
+		//m_model = Content()->Load<Model>("model/paladin");
+		m_model = Content()->Load<Model>("ybot/model");
 		m_boneTransforms.resize(m_model.Bones().size());
 		m_model.CopyAbsoluteBoneTransformsTo(m_boneTransforms);
 
 		std::cout << "Bones carregados: " << m_model.Bones().size() << "\n";
-		for (const auto& bone : m_model.Bones()) {
+		/*for (const auto& bone : m_model.Bones()) {
 			const ModelBone parent = bone.Parent();
 			std::cout << "  [" << bone.Index() << "] " << bone.Name()
 				<< " (Parent: " << (parent ? parent.Name() : "Root") << ")\n";
-		}
+		}*/
 		std::cout << "Meshes carregadas: " << m_model.Meshes().size() << "\n";
-
+		
 		MediaPlayer::Play(song);
 
 		base::LoadContent();

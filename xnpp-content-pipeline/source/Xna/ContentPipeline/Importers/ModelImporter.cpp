@@ -4,6 +4,7 @@
 #include <assimp/scene.h>
 #include <stdexcept>
 #include <unordered_set>
+#include <fstream>
 
 namespace Xna::Pipeline {
 	namespace {
@@ -25,10 +26,97 @@ namespace Xna::Pipeline {
 			return Vector3(c.r, c.g, c.b);
 		}
 
+		std::filesystem::path ExtractEmbeddedTexture(
+			const aiTexture* embedded,
+			const std::string& baseName,
+			const std::filesystem::path& outputDir) {
+
+			std::filesystem::create_directories(outputDir);
+
+			// Caso 1: imagem comprimida (PNG, JPG, etc.)
+			if (embedded->mHeight == 0) {
+				std::string ext = embedded->achFormatHint[0] != '\0'
+					? std::string(".") + embedded->achFormatHint
+					: ".png";
+
+				std::filesystem::path outPath = outputDir / (baseName + ext);
+				std::ofstream out(outPath, std::ios::binary);
+				if (!out.is_open()) {
+					throw std::runtime_error("Failed to create embedded texture file: " + outPath.string());
+				}
+
+				out.write(
+					reinterpret_cast<const char*>(embedded->pcData),
+					static_cast<std::streamsize>(embedded->mWidth)
+				);
+
+				return outPath.lexically_normal();
+			}
+
+			// Caso 2: pixels brutos (BGRA), salvos como TGA 32-bit sem compressão
+			std::filesystem::path outPath = outputDir / (baseName + ".tga");
+			std::ofstream out(outPath, std::ios::binary);
+			if (!out.is_open()) {
+				throw std::runtime_error("Failed to create embedded texture file: " + outPath.string());
+			}
+
+			const uint16_t width = static_cast<uint16_t>(embedded->mWidth);
+			const uint16_t height = static_cast<uint16_t>(embedded->mHeight);
+
+			uint8_t header[18] = {};
+			header[2] = 2; // Uncompressed true-color
+			header[12] = static_cast<uint8_t>(width & 0xFF);
+			header[13] = static_cast<uint8_t>((width >> 8) & 0xFF);
+			header[14] = static_cast<uint8_t>(height & 0xFF);
+			header[15] = static_cast<uint8_t>((height >> 8) & 0xFF);
+			header[16] = 32;   // 32 bpp (BGRA)
+			header[17] = 0x28; // Top-left origin + 8-bit alpha
+
+			out.write(reinterpret_cast<const char*>(header), sizeof(header));
+			out.write(
+				reinterpret_cast<const char*>(embedded->pcData),
+				static_cast<std::streamsize>(embedded->mWidth) * embedded->mHeight * sizeof(aiTexel)
+			);
+
+			return outPath.lexically_normal();
+		}
+
+		const aiTexture* FindEmbeddedTexture(const aiScene* scene, const char* texPathStr) {
+			if (!scene || !texPathStr || texPathStr[0] == '\0') {
+				return nullptr;
+			}
+
+			// 1. Tenta a busca nativa do Assimp (resolve "*0" e caminhos exatos)
+			if (const aiTexture* tex = scene->GetEmbeddedTexture(texPathStr)) {
+				return tex;
+			}
+
+			// 2. Fallback: compara apenas o nome do arquivo (ignora o "../../../../home/app/...")
+			const std::string targetName = std::filesystem::path(texPathStr).filename().string();
+			if (targetName.empty()) {
+				return nullptr;
+			}
+
+			for (unsigned int i = 0; i < scene->mNumTextures; ++i) {
+				const aiTexture* tex = scene->mTextures[i];
+				const std::string embeddedName = std::filesystem::path(tex->mFilename.C_Str()).filename().string();
+				if (embeddedName == targetName) {
+					return tex;
+				}
+			}
+
+			return nullptr;
+		}
+
+
 		std::shared_ptr<BasicMaterialContent> ConvertMaterial(
+			const aiScene* scene,
 			const aiMaterial* aiMat,
 			const std::filesystem::path& modelDir,
-			const ContentIdentity& identity) {
+			const std::filesystem::path& modelStem,
+			const std::filesystem::path& embeddedDir,
+			const ContentIdentity& identity,
+			std::unordered_map<const aiTexture*, std::filesystem::path>& extractedCache) {
 
 			auto mat = std::make_shared<BasicMaterialContent>();
 			mat->Identity = identity;
@@ -64,10 +152,41 @@ namespace Xna::Pipeline {
 			}
 
 			aiString texPath;
-			if (aiMat->GetTexture(aiTextureType_DIFFUSE, 0, &texPath) == AI_SUCCESS && texPath.length > 0) {
-				std::filesystem::path relTex(texPath.C_Str());
-				std::filesystem::path resolved = relTex.is_absolute() ? relTex : (modelDir / relTex);
-				mat->Texture(ExternalReference<TextureContent>(resolved.lexically_normal()));
+			const bool hasTex =
+				aiMat->GetTexture(aiTextureType_DIFFUSE, 0, &texPath) == AI_SUCCESS ||
+				aiMat->GetTexture(aiTextureType_BASE_COLOR, 0, &texPath) == AI_SUCCESS;
+
+			if (hasTex && texPath.length > 0) {
+				std::filesystem::path resolved;
+
+				if (const aiTexture* embedded = FindEmbeddedTexture(scene, texPath.C_Str())) {
+					if (auto it = extractedCache.find(embedded); it != extractedCache.end()) {
+						resolved = it->second;
+					}
+					else {
+						const std::string baseName =
+							modelStem.string() + "_tex" + std::to_string(extractedCache.size());
+						resolved = ExtractEmbeddedTexture(embedded, baseName, embeddedDir);
+						extractedCache.emplace(embedded, resolved);
+					}
+				}
+				else {
+					std::filesystem::path relTex(texPath.C_Str());
+					resolved = relTex.is_absolute() ? relTex : (modelDir / relTex);
+
+					if (!std::filesystem::exists(resolved)) {
+						const std::filesystem::path byName = modelDir / relTex.filename();
+						if (std::filesystem::exists(byName)) {
+							resolved = byName;
+						}
+					}
+
+					resolved = resolved.lexically_normal();
+				}
+
+				if (!resolved.empty()) {
+					mat->Texture(ExternalReference<TextureContent>(resolved));
+				}
 			}
 
 			return mat;
@@ -183,9 +302,9 @@ namespace Xna::Pipeline {
 
 			return node;
 		}
-	}
+	}	
 
-	std::shared_ptr<NodeContent> ModelImporter::ImportT(std::filesystem::path const& filename, ContentImporterContext& /*context*/) {
+	std::shared_ptr<NodeContent> ModelImporter::ImportT(std::filesystem::path const& filename, ContentImporterContext& context) {
 		Assimp::Importer importer;
 
 		// XNA utiliza UV com origem no topo-esquerdo (FlipUVs) e triângulos CCW.
@@ -203,11 +322,18 @@ namespace Xna::Pipeline {
 
 		const ContentIdentity identity(filename, "ModelImporter");
 		const std::filesystem::path modelDir = filename.parent_path();
+		const std::filesystem::path modelStem = filename.stem();
+
+		const std::filesystem::path embeddedDir = context.IntermediateDirectory() / modelDir / "embedded_textures";
+
+		std::unordered_map<const aiTexture*, std::filesystem::path> extractedCache;
 
 		std::vector<std::shared_ptr<BasicMaterialContent>> materials;
 		materials.reserve(scene->mNumMaterials);
 		for (unsigned int i = 0; i < scene->mNumMaterials; ++i) {
-			materials.push_back(ConvertMaterial(scene->mMaterials[i], modelDir, identity));
+			materials.push_back(
+				ConvertMaterial(scene, scene->mMaterials[i], modelDir, modelStem, embeddedDir, identity, extractedCache)
+			);
 		}
 
 		std::unordered_set<std::string> boneNames;

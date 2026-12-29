@@ -66,4 +66,31 @@ namespace Xna::Pipeline {
 			}
 		}
 	};
+
+	struct XNPP_API SkinnedMaterialContent final : public MaterialContent {
+		static constexpr const char* TextureKey = "Texture";
+
+		std::optional<Vector3> DiffuseColor{ Vector3::One() };
+		std::optional<Vector3> EmissiveColor{ Vector3::Zero() };
+		std::optional<Vector3> SpecularColor{ Vector3::Zero() };
+		std::optional<float> SpecularPower{ 16.0f };
+		std::optional<float> Alpha{ 1.0f };
+		int32_t WeightsPerVertex{ 4 };
+
+		[[nodiscard]] ExternalReference<TextureContent> Texture() const {
+			if (auto it = Textures.find(TextureKey); it != Textures.end()) {
+				return it->second;
+			}
+			return {};
+		}
+
+		void Texture(ExternalReference<TextureContent> const& value) {
+			if (value.Filename().empty()) {
+				Textures.erase(TextureKey);
+			}
+			else {
+				Textures[TextureKey] = value;
+			}
+		}
+	};
 }

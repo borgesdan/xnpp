@@ -20,6 +20,9 @@ namespace Xna::Pipeline {
 		bool SwapWindingOrder{ true };
 
 		void ApplyParameters(OpaqueDataDictionary const& parameters) override;
-		ModelContent ProcessT(std::shared_ptr<NodeContent>& input, ContentProcessorContext& context) override;
+		virtual ModelContent ProcessT(std::shared_ptr<NodeContent>& input, ContentProcessorContext& context) override;
+
+	protected:
+		virtual std::shared_ptr<MaterialContent> ConvertMaterial(const std::shared_ptr<MaterialContent>& material, ContentProcessorContext& context);
 	};
 }

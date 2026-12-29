@@ -256,4 +256,14 @@ namespace Xna {
 	protected:
 		Effect Read(ContentReader& input, Effect& /*existingInstance*/) override;
 	};
+
+	class SkinnedEffectReader final : public ContentTypeReaderT<Effect> {
+	protected:
+		Effect Read(ContentReader& input, Effect& /*existingInstance*/) override;
+	};
+
+	class SkinningDataReader final : public ContentTypeReaderT<SkinningData> {
+	protected:
+		SkinningData Read(ContentReader& input, SkinningData& /*existingInstance*/) override;
+	};
 }

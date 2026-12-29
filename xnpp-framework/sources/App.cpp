@@ -90,6 +90,8 @@ namespace Xna {
 		activator.Add(IndexBufferReader(), "IndexBufferReader");
 		activator.Add(BasicEffectReader(), "BasicEffectReader");
 		activator.Add(EffectMaterialReader(), "EffectMaterialReader");
+		activator.Add(SkinnedEffectReader(), "SkinnedEffectReader");
+		activator.Add(SkinningDataReader(), "SkinningDataReader");
 		activator.Add(ListReader<bool>(), "ListReader<bool>");
 		activator.Add(ListReader<char>(), "ListReader<char>");
 		activator.Add(ListReader<float>(), "ListReader<float>");
