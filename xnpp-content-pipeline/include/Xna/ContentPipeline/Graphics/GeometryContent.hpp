@@ -10,14 +10,14 @@
 #include "Xna/ContentPipeline/Graphics/MaterialContent.hpp"
 
 namespace Xna::Pipeline {
-	struct MeshContent;
-
-	struct BoneWeightData {
-		uint8_t Indices[4]{ 0, 0, 0, 0 };
-		float Weights[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
-	};
+	struct MeshContent;	
 
 	struct XNPP_API VertexContent {
+		struct BoneWeightData {
+			uint8_t Indices[4]{ 0, 0, 0, 0 };
+			float Weights[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+		};
+
 		std::vector<Vector3> Positions;
 		std::vector<Vector3> Normals;
 		std::vector<Vector2> TextureCoordinates;

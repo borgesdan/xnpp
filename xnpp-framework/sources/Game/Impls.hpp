@@ -57,8 +57,8 @@ namespace Xna {
 		}
 
 		virtual void Run() {
-			XNPP_CORE_ASSERT(!m_doneRun, "A função Run já foi chamada anteriormente.");
-			XNPP_ENGINE_INFO("Executando Host.");
+			XNPP_CORE_ASSERT(!m_doneRun, "The GameHost::Run function has already been called previously.");
+			XNPP_ENGINE_INFO("Running Host.");
 
 			m_window.Activated().Add([this](void* sender, EventArgs args) {
 				m_activated.Invoke(this, EventArgs::Empty());

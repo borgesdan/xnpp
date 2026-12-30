@@ -397,9 +397,7 @@ namespace Xna {
 		impl = std::make_unique<Implementation>();
 		impl->gameServices = std::make_unique<GameServiceContainer>();
 		impl->content = std::make_unique<ContentManager>(impl->gameServices.get());
-		impl->host = std::make_unique<GameHost>();
-
-		XNPP_ENGINE_INFO("Game engine created.");
+		impl->host = std::make_unique<GameHost>();		
 	}
 
 	Game::~Game() {

@@ -1,13 +1,22 @@
+#include "Xna/ContentPipeline/Graphics/AnimationContent.hpp"
+#include "Xna/ContentPipeline/Graphics/MeshHelper.hpp"
 #include "Xna/ContentPipeline/Importers/ModelImporter.hpp"
+#include <algorithm>
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
-#include <stdexcept>
-#include <unordered_set>
 #include <fstream>
+#include <set>
+#include <stdexcept>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace Xna::Pipeline {
 	namespace {
+		Quaternion ToXnaQuaternion(const aiQuaternion& q) noexcept {
+			return Quaternion(q.x, q.y, q.z, q.w);
+		}
+
 		// Assimp usa matrizes column-major; XNA usa matrizes row-major (transposta).
 		Matrix ToXnaMatrix(const aiMatrix4x4& m) noexcept {
 			return Matrix(
@@ -25,6 +34,151 @@ namespace Xna::Pipeline {
 		Vector3 ToXnaColor3(const aiColor3D& c) noexcept {
 			return Vector3(c.r, c.g, c.b);
 		}
+
+		// Constrói o mapa nome -> índice seguindo a mesma pré-ordem de MeshHelper::FlattenSkeleton
+		void BuildBoneIndexMap(
+			const aiNode* node,
+			const std::unordered_set<std::string>& boneNames,
+			bool insideSkeleton,
+			std::unordered_map<std::string, uint8_t>& outMap) {
+
+			const std::string name = node->mName.C_Str();
+			const bool isBone = boneNames.contains(name);
+
+			if (isBone) {
+				if (!outMap.contains(name) && outMap.size() < 255) {
+					outMap[name] = static_cast<uint8_t>(outMap.size());
+				}
+				insideSkeleton = true;
+			}
+
+			for (unsigned int i = 0; i < node->mNumChildren; ++i) {
+				BuildBoneIndexMap(node->mChildren[i], boneNames, insideSkeleton, outMap);
+			}
+		}
+
+		void AddBoneWeight(VertexContent::BoneWeightData& data, uint8_t boneIndex, float weight) {
+			if (weight <= 0.0f) {
+				return;
+			}
+
+			// Procura slot vazio primeiro
+			for (int i = 0; i < 4; ++i) {
+				if (data.Weights[i] == 0.0f) {
+					data.Indices[i] = boneIndex;
+					data.Weights[i] = weight;
+					return;
+				}
+			}
+
+			// Se os 4 slots já estiverem cheios, substitui o menor peso
+			int minIdx = 0;
+			for (int i = 1; i < 4; ++i) {
+				if (data.Weights[i] < data.Weights[minIdx]) {
+					minIdx = i;
+				}
+			}
+			if (weight > data.Weights[minIdx]) {
+				data.Indices[minIdx] = boneIndex;
+				data.Weights[minIdx] = weight;
+			}
+		}
+
+		void NormalizeBoneWeights(std::vector<VertexContent::BoneWeightData>& weights) {
+			for (auto& bw : weights) {
+				const float sum = bw.Weights[0] + bw.Weights[1] + bw.Weights[2] + bw.Weights[3];
+				if (sum > 0.0f) {
+					const float inv = 1.0f / sum;
+					for (int i = 0; i < 4; ++i) {
+						bw.Weights[i] *= inv;
+					}
+				}
+				else {
+					bw.Indices[0] = 0;
+					bw.Weights[0] = 1.0f;
+				}
+			}
+		}
+
+		Vector3 SampleVectorKey(const aiVectorKey* keys, unsigned int count, double time) {
+			if (count == 0) return Vector3::Zero();
+			if (count == 1 || time <= keys[0].mTime) return ToXnaVector3(keys[0].mValue);
+			if (time >= keys[count - 1].mTime) return ToXnaVector3(keys[count - 1].mValue);
+
+			for (unsigned int i = 0; i + 1 < count; ++i) {
+				if (time < keys[i + 1].mTime) {
+					const double span = keys[i + 1].mTime - keys[i].mTime;
+					const float t = (span > 0.0) ? static_cast<float>((time - keys[i].mTime) / span) : 0.0f;
+					return Vector3::Lerp(ToXnaVector3(keys[i].mValue), ToXnaVector3(keys[i + 1].mValue), t);
+				}
+			}
+			return ToXnaVector3(keys[count - 1].mValue);
+		}
+
+		Quaternion SampleQuatKey(const aiQuatKey* keys, unsigned int count, double time) {
+			if (count == 0) return Quaternion::Identity();
+			if (count == 1 || time <= keys[0].mTime) return ToXnaQuaternion(keys[0].mValue);
+			if (time >= keys[count - 1].mTime) return ToXnaQuaternion(keys[count - 1].mValue);
+
+			for (unsigned int i = 0; i + 1 < count; ++i) {
+				if (time < keys[i + 1].mTime) {
+					const double span = keys[i + 1].mTime - keys[i].mTime;
+					const float t = (span > 0.0) ? static_cast<float>((time - keys[i].mTime) / span) : 0.0f;
+					return Quaternion::Slerp(ToXnaQuaternion(keys[i].mValue), ToXnaQuaternion(keys[i + 1].mValue), t);
+				}
+			}
+			return ToXnaQuaternion(keys[count - 1].mValue);
+		}
+
+		AnimationContentDictionary ExtractAnimations(const aiScene* scene) {
+			AnimationContentDictionary result;
+			constexpr double XnaTicksPerSecond = 10'000'000.0;
+
+			for (unsigned int a = 0; a < scene->mNumAnimations; ++a) {
+				const aiAnimation* srcAnim = scene->mAnimations[a];
+				const double ticksPerSecond = (srcAnim->mTicksPerSecond != 0.0) ? srcAnim->mTicksPerSecond : 25.0;
+
+				auto anim = std::make_shared<AnimationContent>();
+				anim->Name = srcAnim->mName.length > 0
+					? srcAnim->mName.C_Str()
+					: ("Take_" + std::to_string(a));
+				anim->DurationTicks = static_cast<int64_t>((srcAnim->mDuration / ticksPerSecond) * XnaTicksPerSecond);
+
+				for (unsigned int c = 0; c < srcAnim->mNumChannels; ++c) {
+					const aiNodeAnim* channel = srcAnim->mChannels[c];
+					const std::string boneName = channel->mNodeName.C_Str();
+
+					// Reúne todos os instantes únicos de posição, rotação e escala
+					std::set<double> keyTimes;
+					for (unsigned int i = 0; i < channel->mNumPositionKeys; ++i) keyTimes.insert(channel->mPositionKeys[i].mTime);
+					for (unsigned int i = 0; i < channel->mNumRotationKeys; ++i) keyTimes.insert(channel->mRotationKeys[i].mTime);
+					for (unsigned int i = 0; i < channel->mNumScalingKeys; ++i) keyTimes.insert(channel->mScalingKeys[i].mTime);
+
+					AnimationChannel outChannel;
+					outChannel.reserve(keyTimes.size());
+
+					for (double t : keyTimes) {
+						const Vector3 pos = SampleVectorKey(channel->mPositionKeys, channel->mNumPositionKeys, t);
+						const Quaternion rot = SampleQuatKey(channel->mRotationKeys, channel->mNumRotationKeys, t);
+						const Vector3 scale = SampleVectorKey(channel->mScalingKeys, channel->mNumScalingKeys, t);
+
+						const Matrix transform =
+							Matrix::CreateScale(scale) *
+							Matrix::CreateFromQuaternion(rot) *
+							Matrix::CreateTranslation(pos);
+
+						const int64_t timeTicks = static_cast<int64_t>((t / ticksPerSecond) * XnaTicksPerSecond);
+						outChannel.emplace_back(timeTicks, transform);
+					}
+
+					anim->Channels[boneName] = std::move(outChannel);
+				}
+
+				result[anim->Name] = std::move(anim);
+			}
+
+			return result;
+		}		
 
 		std::filesystem::path ExtractEmbeddedTexture(
 			const aiTexture* embedded,
@@ -206,6 +360,7 @@ namespace Xna::Pipeline {
 			const aiScene* scene,
 			const std::vector<std::shared_ptr<BasicMaterialContent>>& materials,
 			const std::unordered_set<std::string>& boneNames,
+			const std::unordered_map<std::string, uint8_t>& boneIndexMap,
 			const ContentIdentity& identity,
 			NodeContent* parent) {
 
@@ -276,6 +431,28 @@ namespace Xna::Pipeline {
 						}
 					}
 
+					if (srcMesh->HasBones()) {
+						geom->Vertices.BoneWeights.resize(srcMesh->mNumVertices);
+
+						for (unsigned int b = 0; b < srcMesh->mNumBones; ++b) {
+							const aiBone* bone = srcMesh->mBones[b];
+							auto it = boneIndexMap.find(bone->mName.C_Str());
+							if (it == boneIndexMap.end()) {
+								continue;
+							}
+
+							const uint8_t boneIndex = it->second;
+							for (unsigned int w = 0; w < bone->mNumWeights; ++w) {
+								const aiVertexWeight& vw = bone->mWeights[w];
+								if (vw.mVertexId < geom->Vertices.BoneWeights.size()) {
+									AddBoneWeight(geom->Vertices.BoneWeights[vw.mVertexId], boneIndex, vw.mWeight);
+								}
+							}
+						}
+
+						NormalizeBoneWeights(geom->Vertices.BoneWeights);
+					}
+
 					meshNode->Geometry.push_back(std::move(geom));
 				}
 
@@ -296,7 +473,7 @@ namespace Xna::Pipeline {
 			node->Children.reserve(aiNodePtr->mNumChildren);
 			for (unsigned int c = 0; c < aiNodePtr->mNumChildren; ++c) {
 				node->Children.push_back(
-					ConvertNode(aiNodePtr->mChildren[c], scene, materials, boneNames, identity, node.get())
+					ConvertNode(aiNodePtr->mChildren[c], scene, materials, boneNames, boneIndexMap, identity, node.get())
 				);
 			}
 
@@ -313,7 +490,8 @@ namespace Xna::Pipeline {
 			aiProcess_JoinIdenticalVertices |
 			aiProcess_GenSmoothNormals |
 			aiProcess_FlipUVs |
-			aiProcess_ImproveCacheLocality;
+			aiProcess_ImproveCacheLocality |
+			aiProcess_LimitBoneWeights;
 
 		const aiScene* scene = importer.ReadFile(filename.string(), flags);
 		if (!scene || !scene->mRootNode || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
@@ -339,6 +517,17 @@ namespace Xna::Pipeline {
 		std::unordered_set<std::string> boneNames;
 		CollectBoneNames(scene, boneNames);
 
-		return ConvertNode(scene->mRootNode, scene, materials, boneNames, identity, nullptr);
+		std::unordered_map<std::string, uint8_t> boneIndexMap;
+		BuildBoneIndexMap(scene->mRootNode, boneNames, false, boneIndexMap);
+
+		auto root = ConvertNode(scene->mRootNode, scene, materials, boneNames, boneIndexMap, identity, nullptr);
+
+		if (scene->mNumAnimations > 0) {
+			if (auto skeleton = MeshHelper::FindSkeleton(root)) {
+				skeleton->Animations = ExtractAnimations(scene);
+			}
+		}
+
+		return root;
 	}
 }

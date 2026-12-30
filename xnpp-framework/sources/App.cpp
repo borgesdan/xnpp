@@ -13,7 +13,7 @@ namespace Xna {
 		Mouse::Initialize();
 		GamePad::Initialize();		
 		
-		XNPP_ENGINE_TRACE("Subsistemas inicializados.");
+		XNPP_ENGINE_TRACE("Subsystems initialized.");
 	}
 
 	void App::ShutdownSubSystems() {
@@ -25,7 +25,7 @@ namespace Xna {
 		auto instance = MaAudioEngine::GetInstance();
 		instance->Shutdown();
 
-		XNPP_ENGINE_TRACE("Subsistemas desligados");
+		XNPP_ENGINE_TRACE("Subsystems shut down.");
 	}
 
 	TypeRegistry<ContentTypeReader>& App::GetContentTypeReaderActivator() {
@@ -111,7 +111,5 @@ namespace Xna {
 		activator.Add(ListReader<Vector4>(), "ListReader<Vector4>");
 		activator.Add(ListReader<Matrix>(), "ListReader<Matrix>");
 		activator.Add(ListReader<Quaternion>(), "ListReader<Quaternion>");
-
-		XNPP_ENGINE_TRACE("Content type readers registrados.");
 	}
 }

@@ -83,7 +83,7 @@ namespace Xna {
 		template <typename T>
 		AssetReturn_t<T> Load(std::filesystem::path const& assetName, bool addCache = true, bool reloadFile = false) {
 			XNPP_CORE_ASSERT(!assetName.empty(), "Asset name is empty.");
-			XNPP_ENGINE_TRACE("Load asset '{0}'", assetName.string());
+			XNPP_ENGINE_TRACE("Content Manager: Load asset '{0}'", assetName.string());
 
 			const auto normalizedAssetName = NormalizeAssetPath(assetName);
 
