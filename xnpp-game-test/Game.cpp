@@ -61,8 +61,7 @@ public:
 
 		CreateColoredCubeBuffers(device);		
 
-		//m_model = Content()->Load<Model>("model/paladin");
-		m_model = Content()->Load<Model>("ybot/model");
+		m_model = Content()->Load<Model>("erika/model");
 		m_boneTransforms.resize(m_model.Bones().size());
 		m_model.CopyAbsoluteBoneTransformsTo(m_boneTransforms);
 

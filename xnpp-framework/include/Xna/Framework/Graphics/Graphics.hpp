@@ -2963,3 +2963,46 @@ namespace Xna {
 		friend class SkinnedEffectReader;
 	};
 }
+
+//////////////////////////////////////////////////////////////////
+// MODEL ANIMATION                                              //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	class XNPP_API AnimationPlayer final {
+	public:
+		explicit AnimationPlayer(const SkinningData& skinningData);
+
+		void StartClip(const AnimationClip& clip);
+
+		void Update(int64_t timeTicks, bool relativeToCurrentTime, Matrix const& rootTransform);
+		void UpdateBoneTransforms(int64_t timeTicks, bool relativeToCurrentTime);
+		void UpdateWorldTransforms(Matrix const& rootTransform);
+		void UpdateSkinTransforms();
+
+		[[nodiscard]] std::span<const Matrix> GetBoneTransforms() const noexcept { return m_boneTransforms; }
+		[[nodiscard]] std::span<const Matrix> GetWorldTransforms() const noexcept { return m_worldTransforms; }
+		[[nodiscard]] std::span<const Matrix> GetSkinTransforms() const noexcept { return m_skinTransforms; }
+
+		[[nodiscard]] const AnimationClip* CurrentClip() const noexcept { return m_currentClipValue; }
+		[[nodiscard]] int64_t CurrentTimeTicks() const noexcept { return m_currentTimeTicks; }
+
+		[[nodiscard]] bool InterpolationEnabled() const noexcept { return m_interpolationEnabled; }
+		void InterpolationEnabled(bool value) noexcept { m_interpolationEnabled = value; }
+
+	private:
+		const SkinningData& m_skinningDataValue;
+
+		const AnimationClip* m_currentClipValue{ nullptr };
+		int64_t m_currentTimeTicks{ 0 };
+		bool m_interpolationEnabled{ true };
+
+		// Índices dos keyframes (em clip.Keyframes) agrupados por osso
+		std::vector<std::vector<size_t>> m_boneKeyframes;
+		// Cursor atual dentro de m_boneKeyframes[boneIndex]
+		std::vector<size_t> m_boneCursors;
+
+		std::vector<Matrix> m_boneTransforms;
+		std::vector<Matrix> m_worldTransforms;
+		std::vector<Matrix> m_skinTransforms;
+	};
+}

@@ -2,7 +2,7 @@
   "ItemGroups": {
     "CompileItems": [
       {
-        "Include": "ybot/model.fbx"
+        "Include": "erika/model.fbx"
       }
     ],
     "NoneItems": []

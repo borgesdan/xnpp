@@ -1944,17 +1944,14 @@ namespace Xna {
 	}
 
 	void SkinnedEffect::SetBoneTransforms(std::span<const Matrix> boneTransforms) {
-		if (boneTransforms.size() > MaxBones) {
-			throw std::out_of_range("boneTransforms exceeds SkinnedEffect::MaxBones (72).");
-		}
+		XNPP_CORE_ASSERT(boneTransforms.size() <= MaxBones, "boneTransforms exceeds SkinnedEffect::MaxBones (72).");
 		std::copy(boneTransforms.begin(), boneTransforms.end(), m_state->m_bones.begin());
 		m_state->m_dirtyFlags |= DirtyBones;
 	}
 
 	std::vector<Matrix> SkinnedEffect::GetBoneTransforms(size_t count) const {
-		if (count > MaxBones) {
-			throw std::out_of_range("count exceeds SkinnedEffect::MaxBones (72).");
-		}
+		XNPP_CORE_ASSERT(count <= MaxBones, "count exceeds SkinnedEffect::MaxBones (72).");
+
 		return std::vector<Matrix>(m_state->m_bones.begin(), m_state->m_bones.begin() + count);
 	}
 
@@ -2145,6 +2142,161 @@ namespace Xna {
 				setParam("u_lightColor", Vector4::Zero());
 			}
 			state.m_dirtyFlags &= ~DirtyLights;
+		}
+	}
+}
+
+//////////////////////////////////////////////////////////////////
+// MODEL ANIMATION                                              //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	namespace {
+		Matrix InterpolateTransform(Matrix const& a, Matrix const& b, float amount) {
+			Vector3 scaleA, scaleB;
+			Quaternion rotA, rotB;
+			Vector3 transA, transB;
+
+			if (!a.Decompose(scaleA, rotA, transA) || !b.Decompose(scaleB, rotB, transB)) {
+				return (amount < 0.5f) ? a : b;
+			}
+
+			const Vector3 scale = Vector3::Lerp(scaleA, scaleB, amount);
+			const Quaternion rot = Quaternion::Slerp(rotA, rotB, amount);
+			const Vector3 trans = Vector3::Lerp(transA, transB, amount);
+
+			return Matrix::CreateScale(scale)
+				* Matrix::CreateFromQuaternion(rot)
+				* Matrix::CreateTranslation(trans);
+		}
+	}
+
+	AnimationPlayer::AnimationPlayer(const SkinningData& skinningData)
+		: m_skinningDataValue(skinningData) {
+		const size_t boneCount = skinningData.BindPose.size();
+		
+		XNPP_CORE_ASSERT(boneCount > 0, "SkinningData has no bones.");
+
+		m_boneKeyframes.resize(boneCount);
+		m_boneCursors.assign(boneCount, 0);
+		m_boneTransforms.assign(boneCount, Matrix::Identity());
+		m_worldTransforms.assign(boneCount, Matrix::Identity());
+		m_skinTransforms.assign(boneCount, Matrix::Identity());
+	}
+
+	void AnimationPlayer::StartClip(const AnimationClip& clip) {
+		m_currentClipValue = &clip;
+		m_currentTimeTicks = 0;
+
+		const size_t boneCount = m_skinningDataValue.BindPose.size();
+		m_boneTransforms = m_skinningDataValue.BindPose;
+		std::fill(m_boneCursors.begin(), m_boneCursors.end(), 0);
+
+		for (auto& list : m_boneKeyframes) {
+			list.clear();
+		}
+
+		for (size_t i = 0; i < clip.Keyframes.size(); ++i) {
+			const int32_t bone = clip.Keyframes[i].Bone;
+			if (bone >= 0 && static_cast<size_t>(bone) < boneCount) {
+				m_boneKeyframes[bone].push_back(i);
+			}
+		}
+	}
+
+	void AnimationPlayer::Update(int64_t timeTicks, bool relativeToCurrentTime, Matrix const& rootTransform) {
+		UpdateBoneTransforms(timeTicks, relativeToCurrentTime);
+		UpdateWorldTransforms(rootTransform);
+		UpdateSkinTransforms();
+	}
+
+	void AnimationPlayer::UpdateBoneTransforms(int64_t timeTicks, bool relativeToCurrentTime) {
+		XNPP_CORE_ASSERT(m_currentClipValue, "AnimationPlayer::StartClip must be called before Update.");
+
+		const int64_t duration = m_currentClipValue->DurationTicks;
+		if (relativeToCurrentTime) {
+			timeTicks += m_currentTimeTicks;
+			if (duration > 0) {
+				while (timeTicks >= duration) {
+					timeTicks -= duration;
+				}
+			}
+		}
+
+		XNPP_CORE_ASSERT(timeTicks >= 0 || timeTicks < duration, "Animation time is out of range.");
+
+		// Se o tempo voltou (loop ou seek), reinicia os cursores
+		if (timeTicks < m_currentTimeTicks) {
+			std::fill(m_boneCursors.begin(), m_boneCursors.end(), 0);
+			m_boneTransforms = m_skinningDataValue.BindPose;
+		}
+
+		m_currentTimeTicks = timeTicks;
+
+		const auto& keyframes = m_currentClipValue->Keyframes;
+		const size_t boneCount = m_boneTransforms.size();
+
+		for (size_t bone = 0; bone < boneCount; ++bone) {
+			const auto& indices = m_boneKeyframes[bone];
+			if (indices.empty()) {
+				continue;
+			}
+
+			size_t& cursor = m_boneCursors[bone];
+			while (cursor + 1 < indices.size() && keyframes[indices[cursor + 1]].TimeTicks <= m_currentTimeTicks) {
+				++cursor;
+			}
+
+			const Keyframe& prev = keyframes[indices[cursor]];
+
+			if (!m_interpolationEnabled || cursor + 1 >= indices.size()) {
+				m_boneTransforms[bone] = prev.Transform;
+				continue;
+			}
+
+			const Keyframe& next = keyframes[indices[cursor + 1]];
+			const int64_t span = next.TimeTicks - prev.TimeTicks;
+
+			if (span <= 0) {
+				m_boneTransforms[bone] = prev.Transform;
+				continue;
+			}
+
+			const float amount = std::clamp(
+				static_cast<float>(m_currentTimeTicks - prev.TimeTicks) / static_cast<float>(span),
+				0.0f,
+				1.0f);
+
+			m_boneTransforms[bone] = InterpolateTransform(prev.Transform, next.Transform, amount);
+		}
+	}
+
+	void AnimationPlayer::UpdateWorldTransforms(Matrix const& rootTransform) {
+		const auto& hierarchy = m_skinningDataValue.SkeletonHierarchy;
+		const size_t boneCount = m_boneTransforms.size();
+
+		if (boneCount == 0) {
+			return;
+		}
+
+		m_worldTransforms[0] = Matrix::Multiply(m_boneTransforms[0], rootTransform);
+
+		for (size_t i = 1; i < boneCount; ++i) {
+			const int32_t parentBone = hierarchy[i];
+			if (parentBone >= 0 && static_cast<size_t>(parentBone) < boneCount) {
+				m_worldTransforms[i] = Matrix::Multiply(m_boneTransforms[i], m_worldTransforms[parentBone]);
+			}
+			else {
+				m_worldTransforms[i] = Matrix::Multiply(m_boneTransforms[i], rootTransform);
+			}
+		}
+	}
+
+	void AnimationPlayer::UpdateSkinTransforms() {
+		const auto& inverseBindPose = m_skinningDataValue.InverseBindPose;
+		const size_t boneCount = m_skinTransforms.size();
+
+		for (size_t i = 0; i < boneCount; ++i) {
+			m_skinTransforms[i] = Matrix::Multiply(inverseBindPose[i], m_worldTransforms[i]);
 		}
 	}
 }
