@@ -24,16 +24,16 @@ public:
 	}
 
 	void LoadContent() override {
-		auto& device = *GraphicsDevice();
+		auto device = graphics.GraphicsDevice();
 
 		spriteFont = Content()->Load<SpriteFont>("Hud");
 		song = Content()->Load<Song>("Music");
 		soundEffect = Content()->Load<SoundEffect>("GemCollected");
 
-		spriteBatch = Xna::SpriteBatch(device);
+		spriteBatch = Xna::SpriteBatch(*device);
 		blocks = Content()->Load<Texture2D>("blocks");
 
-		basicEffect.emplace(device);
+		basicEffect.emplace(*device);
 		basicEffect->TextureEnabled(true);
 		basicEffect->Texture(blocks);
 		basicEffect->VertexColorEnabled(true); // Ativa multiplicação pela cor do vértice
@@ -46,7 +46,7 @@ public:
 		basicEffect->FogStart(3.0f);  // Começa a 3 unidades da câmera
 		basicEffect->FogEnd(10.0f);   // 100% coberto por neblina a 10 unidades
 
-		const float aspectRatio = device.Viewport().AspectRatio();
+		const float aspectRatio = device->Viewport().AspectRatio();
 		basicEffect->View(Matrix::CreateLookAt(
 			Vector3(0.0f, 1.5f, 4.0f),
 			Vector3::Zero(),
@@ -59,9 +59,9 @@ public:
 			100.0f
 		));
 
-		CreateColoredCubeBuffers(device);		
+		CreateColoredCubeBuffers(*device);		
 
-		m_model = Content()->Load<Model>("erika/model");
+		m_model = Content()->Load<Model>("paladin/model");
 		m_boneTransforms.resize(m_model.Bones().size());
 		m_model.CopyAbsoluteBoneTransformsTo(m_boneTransforms);
 
@@ -73,7 +73,7 @@ public:
 		}*/
 		std::cout << "Meshes carregadas: " << m_model.Meshes().size() << "\n";
 		
-		MediaPlayer::Play(song);
+		//MediaPlayer::Play(song);
 
 		base::LoadContent();
 	}
@@ -113,14 +113,14 @@ public:
 	}
 
 	void Draw(Xna::GameTime& gameTime) override {
-		auto& device = *GraphicsDevice();
-		device.Clear(Color::CornflowerBlue());
+		auto device = graphics.GraphicsDevice();
+		device->Clear(Color::CornflowerBlue());
 
 		//Cube
 
-		device.BlendState(BlendState::Opaque());
-		device.DepthStencilState(DepthStencilState::Default());
-		device.RasterizerState(RasterizerState::CullCounterClockwise());
+		device->BlendState(BlendState::Opaque());
+		device->DepthStencilState(DepthStencilState::Default());
+		device->RasterizerState(RasterizerState::CullCounterClockwise());
 
 		// Oscila o cubo no eixo Z entre +1.5 (perto/nítido) e -6.5 (longe/imerso na neblina)
 		const float zOffset = -2.5f + std::cos(totalTime * 1.2f) * 4.0f;
@@ -132,12 +132,12 @@ public:
 
 		basicEffect->World(world);
 
-		device.SetVertexBuffer(vertexBuffer);
-		device.Indices(indexBuffer);
+		device->SetVertexBuffer(vertexBuffer);
+		device->Indices(indexBuffer);
 
 		for (auto& pass : basicEffect->CurrentTechnique().Passes()) {
 			pass.Apply();
-			device.DrawIndexedPrimitives(PrimitiveType::TriangleList, 0, 0, 24, 0, 12);
+			device->DrawIndexedPrimitives(PrimitiveType::TriangleList, 0, 0, 24, 0, 12);
 		}
 
 		//Model
