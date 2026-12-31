@@ -55,6 +55,9 @@ namespace Xna {
 		}
 
 		void Update(GameTime& gameTime) {
+			oldState = curState;
+			curState = Keyboard::GetState();
+
 			const float dt = static_cast<float>(gameTime.ElapsedGameTime.TotalSeconds());
 
 			// Liga/desliga o fog para comparar
