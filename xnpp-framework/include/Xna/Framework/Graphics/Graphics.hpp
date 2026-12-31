@@ -2940,6 +2940,19 @@ namespace Xna {
 
 		void EnableDefaultLighting();
 
+		// --- Fog (IEffectFog) ---
+		bool FogEnabled() const noexcept;
+		void FogEnabled(bool value) noexcept;
+
+		float FogStart() const noexcept;
+		void FogStart(float value) noexcept;
+
+		float FogEnd() const noexcept;
+		void FogEnd(float value) noexcept;
+
+		Vector3 FogColor() const noexcept;
+		void FogColor(Vector3 const& value) noexcept;
+
 	private:
 		void BindOnApply();
 		static void ApplyState(State& state);
@@ -2955,6 +2968,8 @@ namespace Xna {
 			DirtyMaterialColor = 1 << 2,
 			DirtyLights = 1 << 3,
 			DirtyBones = 1 << 4,
+			DirtyFog = 1 << 5,
+			DirtyFogEnable = 1 << 6,
 			DirtyFlagsAll = 0xFFFFFFFF
 		};
 

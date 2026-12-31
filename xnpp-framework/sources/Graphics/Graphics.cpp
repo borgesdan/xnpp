@@ -1894,6 +1894,11 @@ namespace Xna {
 		DirectionalLight m_light0{};
 		DirectionalLight m_light1{};
 		DirectionalLight m_light2{};
+
+		bool m_fogEnabled{ false };
+		float m_fogStart{ 0.0f };
+		float m_fogEnd{ 1.0f };
+		Vector3 m_fogColor{ Vector3::Zero() };
 	};
 
 	void SkinnedEffect::BindOnApply() {
@@ -2069,6 +2074,37 @@ namespace Xna {
 		m_state->m_dirtyFlags |= DirtyLights;
 	}
 
+	// --- Fog (IEffectFog) ---
+	bool SkinnedEffect::FogEnabled() const noexcept { return m_state->m_fogEnabled; }
+	void SkinnedEffect::FogEnabled(bool value) noexcept {
+		if (m_state->m_fogEnabled != value) {
+			m_state->m_fogEnabled = value;
+			m_state->m_dirtyFlags |= DirtyFogEnable;
+		}
+	}
+
+	float SkinnedEffect::FogStart() const noexcept { return m_state->m_fogStart; }
+	void SkinnedEffect::FogStart(float value) noexcept {
+		if (m_state->m_fogStart != value) {
+			m_state->m_fogStart = value;
+			m_state->m_dirtyFlags |= DirtyFog;
+		}
+	}
+
+	float SkinnedEffect::FogEnd() const noexcept { return m_state->m_fogEnd; }
+	void SkinnedEffect::FogEnd(float value) noexcept {
+		if (m_state->m_fogEnd != value) {
+			m_state->m_fogEnd = value;
+			m_state->m_dirtyFlags |= DirtyFog;
+		}
+	}
+
+	Vector3 SkinnedEffect::FogColor() const noexcept { return m_state->m_fogColor; }
+	void SkinnedEffect::FogColor(Vector3 const& value) noexcept {
+		m_state->m_fogColor = value;
+		m_state->m_dirtyFlags |= DirtyFog;
+	}
+
 	void SkinnedEffect::OnApply() {
 		if (m_state) {
 			ApplyState(*m_state);
@@ -2082,11 +2118,17 @@ namespace Xna {
 			}
 			};
 
-		// 1. WorldViewProj
+		// 1. WorldViewProj + u_eyePos + invalidação do Fog
 		if (state.m_dirtyFlags & DirtyWorldViewProj) {
 			state.m_worldView = Matrix::Multiply(state.m_world, state.m_view);
 			const Matrix worldViewProj = Matrix::Multiply(state.m_worldView, state.m_projection);
 			setParam("u_worldViewProj", worldViewProj);
+
+			const Matrix invView = Matrix::Invert(state.m_view);
+			setParam("u_eyePos", Vector4(invView.M41, invView.M42, invView.M43, 0.0f));
+
+			// Como u_fogVector depende de m_worldView, recalcula sempre que World/View mudar
+			state.m_dirtyFlags |= DirtyFog;
 			state.m_dirtyFlags &= ~DirtyWorldViewProj;
 		}
 
@@ -2099,10 +2141,10 @@ namespace Xna {
 		// 3. Ossos (array de 72 matrizes no vs_skinned.sc)
 		if (state.m_dirtyFlags & DirtyBones) {
 			setParam("u_bones", std::span<const Matrix>(state.m_bones));
-			state.m_dirtyFlags &= ~DirtyBones;			
+			state.m_dirtyFlags &= ~DirtyBones;
 		}
 
-		// 4. Material e flags (alinhado com fs_skinned.sc)
+		// 4. Material, specular e flags
 		if (state.m_dirtyFlags & DirtyMaterialColor) {
 			setParam("u_diffuseColor", Vector4(
 				state.m_diffuseColor.X * state.m_alpha,
@@ -2115,6 +2157,12 @@ namespace Xna {
 				state.m_emissiveColor.Y * state.m_alpha,
 				state.m_emissiveColor.Z * state.m_alpha,
 				0.0f));
+
+			setParam("u_specularColor", Vector4(
+				state.m_specularColor.X,
+				state.m_specularColor.Y,
+				state.m_specularColor.Z,
+				state.m_specularPower));
 
 			setParam("u_ambientColor", Vector4(
 				state.m_ambientLightColor.X,
@@ -2131,19 +2179,60 @@ namespace Xna {
 			state.m_dirtyFlags &= ~DirtyMaterialColor;
 		}
 
-		// 5. Luz principal (alinhado com fs_skinned.sc)
+		// 5. 3 luzes direcionais (alinhado com u_lightDir0..2, u_lightDiffuse0..2, u_lightSpecular0..2)
 		if (state.m_dirtyFlags & DirtyLights) {
-			if (state.m_light0.Enabled()) {
-				const auto dir = state.m_light0.Direction();
-				const auto col = state.m_light0.DiffuseColor();
-				setParam("u_lightDir", Vector4(dir.X, dir.Y, dir.Z, 0.0f));
-				setParam("u_lightColor", Vector4(col.X, col.Y, col.Z, 0.0f));
+			auto setLight = [&setParam](
+				std::string_view dirName,
+				std::string_view diffName,
+				std::string_view specName,
+				const DirectionalLight& light) {
+					if (light.Enabled()) {
+						const auto dir = light.Direction();
+						const auto diff = light.DiffuseColor();
+						const auto spec = light.SpecularColor();
+						setParam(dirName, Vector4(dir.X, dir.Y, dir.Z, 0.0f));
+						setParam(diffName, Vector4(diff.X, diff.Y, diff.Z, 0.0f));
+						setParam(specName, Vector4(spec.X, spec.Y, spec.Z, 0.0f));
+					}
+					else {
+						setParam(dirName, Vector4::Zero());
+						setParam(diffName, Vector4::Zero());
+						setParam(specName, Vector4::Zero());
+					}
+				};
+
+			setLight("u_lightDir0", "u_lightDiffuse0", "u_lightSpecular0", state.m_light0);
+			setLight("u_lightDir1", "u_lightDiffuse1", "u_lightSpecular1", state.m_light1);
+			setLight("u_lightDir2", "u_lightDiffuse2", "u_lightSpecular2", state.m_light2);
+
+			state.m_dirtyFlags &= ~DirtyLights;
+		}
+
+		// 6. Fog linear (padrão XNA 4.0)
+		if (state.m_dirtyFlags & (DirtyFog | DirtyFogEnable)) {
+			setParam("u_fogColor", Vector4(
+				state.m_fogColor.X,
+				state.m_fogColor.Y,
+				state.m_fogColor.Z,
+				0.0f));
+
+			if (!state.m_fogEnabled) {
+				setParam("u_fogVector", Vector4::Zero());
+			}
+			else if (state.m_fogStart == state.m_fogEnd) {
+				setParam("u_fogVector", Vector4(0.0f, 0.0f, 0.0f, 1.0f));
 			}
 			else {
-				setParam("u_lightDir", Vector4::Zero());
-				setParam("u_lightColor", Vector4::Zero());
+				const float scale = 1.0f / (state.m_fogStart - state.m_fogEnd);
+				const Matrix& wv = state.m_worldView;
+				setParam("u_fogVector", Vector4(
+					wv.M13 * scale,
+					wv.M23 * scale,
+					wv.M33 * scale,
+					(wv.M43 + state.m_fogStart) * scale));
 			}
-			state.m_dirtyFlags &= ~DirtyLights;
+
+			state.m_dirtyFlags &= ~(DirtyFog | DirtyFogEnable);
 		}
 	}
 }

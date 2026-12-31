@@ -73,6 +73,8 @@ public:
 		oldState = curState;
 		curState = Keyboard::GetState();
 
+		const float dt = static_cast<float>(gameTime.ElapsedGameTime.TotalSeconds());
+
 		if (curState.IsKeyDown(Keys::Escape) && oldState.IsKeyUp(Keys::Escape)) {
 			Exit();
 		}
@@ -81,25 +83,25 @@ public:
 			graphics.ToggleFullScreen();
 		}
 
+		// Liga/desliga o fog para comparar
+		if (curState.IsKeyDown(Keys::F) && oldState.IsKeyUp(Keys::F)) {
+			m_fogEnabled = !m_fogEnabled;
+		}
+
+		// Aproxima (+Z, em direção à câmera em z=250) / Afasta (-Z)
+		constexpr float moveSpeed = 180.0f;
+		if (curState.IsKeyDown(Keys::W) || curState.IsKeyDown(Keys::Up)) {
+			m_modelZ += moveSpeed * dt;
+		}
+		if (curState.IsKeyDown(Keys::S) || curState.IsKeyDown(Keys::Down)) {
+			m_modelZ -= moveSpeed * dt;
+		}
+		m_modelZ = std::clamp(m_modelZ, -500.0f, 150.0f);
+
 		// Atualiza a animação
 		if (m_animationPlayer) {
-			// Ajuste para o nome exato do método/campo de ticks do seu TimeSpan no xnpp
 			const int64_t elapsedTicks = gameTime.ElapsedGameTime.Ticks();
-						
-			m_animationPlayer->Update(elapsedTicks, true, Matrix::Identity());			
-
-			/*auto skinTransforms = m_animationPlayer->GetSkinTransforms();
-
-			if (skinTransforms.size() > 10) {
-				const auto& m = skinTransforms[10];
-				std::cout << "Bone 10: " << m.M11 << ", " << m.M12 << ", " << m.M41 << ", " << m.M42 << "\n";
-			}
-
-			if (const auto* clip = m_animationPlayer->CurrentClip()) {
-				std::cout << "elapsed=" << elapsedTicks
-					<< " | cur=" << m_animationPlayer->CurrentTimeTicks()
-					<< " | dur=" << clip->DurationTicks << "\n";
-			}*/
+			m_animationPlayer->Update(elapsedTicks, true, Matrix::Identity());
 		}
 
 		base::Update(gameTime);
@@ -122,12 +124,12 @@ public:
 			MathHelper::ToRadians(45.0f),
 			GraphicsDevice()->Viewport().AspectRatio(),
 			1.0f,
-			1000.0f
+			1500.0f
 		);
 
-		auto world = Matrix::CreateRotationY(static_cast<float>(gameTime.TotalGameTime.TotalSeconds()));
+		auto world = Matrix::CreateRotationY(static_cast<float>(gameTime.TotalGameTime.TotalSeconds()))
+			* Matrix::CreateTranslation(0.0f, 0.0f, m_modelZ);
 
-		// Obtém as matrizes de skinning já calculadas no Update
 		std::span<const Matrix> skinTransforms{};
 		if (m_animationPlayer) {
 			skinTransforms = m_animationPlayer->GetSkinTransforms();
@@ -136,7 +138,6 @@ public:
 		for (auto& mesh : m_model.Meshes()) {
 			for (auto& effect : mesh.Effects()) {
 				if (auto skinnedEffect = SkinnedEffect::TryCast(effect)) {
-					//XNPP_CLIENT_TRACE("Usando SkinnedEffect");
 					if (!skinTransforms.empty()) {
 						skinnedEffect->SetBoneTransforms(skinTransforms);
 					}
@@ -144,9 +145,12 @@ public:
 					skinnedEffect->View(view);
 					skinnedEffect->Projection(projection);
 					skinnedEffect->EnableDefaultLighting();
+					skinnedEffect->FogEnabled(m_fogEnabled);
+					skinnedEffect->FogColor(Vector3(0.5f, 0.6f, 0.7f));
+					skinnedEffect->FogStart(150.0f);
+					skinnedEffect->FogEnd(550.0f);
 				}
 				else if (auto basicEffect = BasicEffect::TryCast(effect)) {
-					//XNPP_CLIENT_TRACE("Usando BasicEffect");
 					basicEffect->World(m_boneTransforms[mesh.ParentBone().Index()] * world);
 					basicEffect->View(view);
 					basicEffect->Projection(projection);
@@ -172,6 +176,9 @@ private:
 
 	std::optional<SkinningData> m_skinningData;
 	std::unique_ptr<AnimationPlayer> m_animationPlayer;
+
+	float m_modelZ{ 0.0f };
+	bool m_fogEnabled{ true };
 };
 
 int main()
