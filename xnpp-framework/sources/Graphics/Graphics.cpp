@@ -2099,7 +2099,7 @@ namespace Xna {
 		// 3. Ossos (array de 72 matrizes no vs_skinned.sc)
 		if (state.m_dirtyFlags & DirtyBones) {
 			setParam("u_bones", std::span<const Matrix>(state.m_bones));
-			state.m_dirtyFlags &= ~DirtyBones;
+			state.m_dirtyFlags &= ~DirtyBones;			
 		}
 
 		// 4. Material e flags (alinhado com fs_skinned.sc)

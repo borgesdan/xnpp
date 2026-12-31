@@ -10,10 +10,10 @@ uniform mat4 u_bones[72];
 
 void main()
 {
-    int i0 = clamp(int(a_indices.x + 0.5), 0, 71);
-    int i1 = clamp(int(a_indices.y + 0.5), 0, 71);
-    int i2 = clamp(int(a_indices.z + 0.5), 0, 71);
-    int i3 = clamp(int(a_indices.w + 0.5), 0, 71);
+    int i0 = clamp(int(a_indices.x * 255.0 + 0.5), 0, 71);
+    int i1 = clamp(int(a_indices.y * 255.0 + 0.5), 0, 71);
+    int i2 = clamp(int(a_indices.z * 255.0 + 0.5), 0, 71);
+    int i3 = clamp(int(a_indices.w * 255.0 + 0.5), 0, 71);
 
     mat4 skinMatrix =
         u_bones[i0] * a_weight.x +

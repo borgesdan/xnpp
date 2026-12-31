@@ -693,7 +693,7 @@ namespace Xna {
 
 		VertexBuffer vb(*device, declaration, vertexCount, BufferUsage::WriteOnly);
 
-		vb.SetData<uint8_t>(0, std::span<const uint8_t>(bytes.data(), byteSize), 0, vertexCount, stride);
+		vb.SetData<uint8_t>(0, std::span<const uint8_t>(bytes.data(), byteSize), 0, vertexCount, stride);		
 
 		return vb;
 	}

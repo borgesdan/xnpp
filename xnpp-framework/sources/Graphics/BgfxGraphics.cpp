@@ -209,7 +209,12 @@ namespace Xna {
 					layout.add(attrib, 4, bgfx::AttribType::Uint8, true);
 					break;
 				case VertexElementFormat::Byte4:
-					layout.add(attrib, 4, bgfx::AttribType::Uint8, false);
+					layout.add(
+						attrib,
+						4,
+						bgfx::AttribType::Uint8,
+						// Solução para Uint8 não-normalizado lido como vec4 no D3D11
+						elem.VertexElementUsage == VertexElementUsage::BlendIndices);
 					break;
 				case VertexElementFormat::Short2:
 					layout.add(attrib, 2, bgfx::AttribType::Int16, false);
@@ -233,6 +238,7 @@ namespace Xna {
 			}
 
 			layout.end();
+
 			// Garante que o stride do bgfx corresponda exatamente ao stride da estrutura C++
 			layout.m_stride = static_cast<uint16_t>(declaration.VertexStride());
 			return layout;
@@ -468,6 +474,7 @@ namespace Xna {
 			XNPP_CORE_ASSERT(offsetInBytes == 0 && byteLength == totalBufferBytes, "VertexBuffer estatico exige envio completo.");
 
 			const bgfx::Memory* mem = bgfx::copy(srcPtr, static_cast<uint32_t>(byteLength));
+
 			handle = bgfx::createVertexBuffer(mem, m_bgfxLayout);
 		}
 	}
@@ -495,7 +502,22 @@ namespace Xna {
 			const auto attrib = ToBgfxAttrib(element.VertexElementUsage, element.UsageIndex);
 			const auto fmt = ToBgfxFormat(element.VertexElementFormat);
 
-			layout.add(attrib, fmt.num, fmt.type, fmt.normalized);
+			bool normalized = fmt.normalized;
+
+			// Solução para Uint8 não-normalizado lido como vec4 no D3D11
+			// VertexElementFormat::Byte4 é registrado como layout.add(attrib, 4, bgfx::AttribType::Uint8, false);
+			// Mas em varying.def.sc vec4 a_indices : BLENDINDICES;
+			// No Direct3D 11, o bgfx mapeia Uint8 com normalized = false para um formato inteiro R8G8B8A8_UINT.
+			// Quando o vertex shader declara a entrada como float4/vec4, o D3D11 não converte automaticamente UINT para FLOAT 
+			// resultando em (0, 0, 0, 0) na GPU
+			if (element.VertexElementFormat == VertexElementFormat::Byte4 &&
+				element.VertexElementUsage == VertexElementUsage::BlendIndices) {
+				normalized = true;
+			}
+			
+			layout.add(attrib, fmt.num, fmt.type, normalized);
+
+			//layout.add(attrib, fmt.num, fmt.type, fmt.normalized);
 			currentOffset += static_cast<uint16_t>(VertexElementValidator::GetTypeSize(element.VertexElementFormat));
 		}
 
