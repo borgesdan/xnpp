@@ -145,14 +145,14 @@ public:
 					skinnedEffect->Projection(projection);
 					skinnedEffect->EnableDefaultLighting();
 				}
-				//else if (auto basicEffect = BasicEffect::TryCast(effect)) {
-				//	//XNPP_CLIENT_TRACE("Usando BasicEffect");
-				//	basicEffect->World(m_boneTransforms[mesh.ParentBone().Index()] * world);
-				//	basicEffect->View(view);
-				//	basicEffect->Projection(projection);
-				//	basicEffect->EnableDefaultLighting();
-				//	basicEffect->PreferPerPixelLighting(true);
-				//}
+				else if (auto basicEffect = BasicEffect::TryCast(effect)) {
+					//XNPP_CLIENT_TRACE("Usando BasicEffect");
+					basicEffect->World(m_boneTransforms[mesh.ParentBone().Index()] * world);
+					basicEffect->View(view);
+					basicEffect->Projection(projection);
+					basicEffect->EnableDefaultLighting();
+					basicEffect->PreferPerPixelLighting(true);
+				}
 			}
 			mesh.Draw();
 		}

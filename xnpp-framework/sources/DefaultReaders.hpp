@@ -138,9 +138,8 @@ namespace Xna {
 	public:
 		ObjectReader() : ContentTypeReader(Typeof<std::any>()) {}
 	protected:
-		std::any Read(ContentReader& input, std::any& existingInstance) override {
-			throw std::runtime_error("não suportado");
-
+		std::any Read(ContentReader& input, std::any& existingInstance) override {			
+			XNPP_CORE_ASSERT(false, "Not supported.");
 			return {};
 		}
 	};

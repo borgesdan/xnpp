@@ -407,9 +407,7 @@ namespace Xna {
 		}
 
 		const auto index = static_cast<size_t>(num - 1);
-		if (index >= typeReaders.size()) {
-			throw std::runtime_error("Bad Xnb");
-		}
+		XNPP_CORE_ASSERT(!(index >= typeReaders.size()), "Bad Xnb");
 
 		auto* reader = typeReaders[index];
 		return InvokeReader<T>(*reader, existingInstance);

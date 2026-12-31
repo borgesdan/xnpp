@@ -2212,10 +2212,6 @@ namespace Xna {
 				mappedKeys += list.size();
 			}
 		}
-		std::cout << "StartClip: mappedBones=" << mappedBones
-			<< "/" << boneCount
-			<< " | mappedKeys=" << mappedKeys
-			<< "/" << clip.Keyframes.size() << "\n";
 	}
 
 	void AnimationPlayer::Update(int64_t timeTicks, bool relativeToCurrentTime, Matrix const& rootTransform) {
