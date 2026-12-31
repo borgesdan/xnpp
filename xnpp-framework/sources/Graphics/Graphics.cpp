@@ -941,14 +941,15 @@ namespace Xna {
 	}
 
 	void EffectParameter::SetValue(std::span<const Matrix> value) {
-		if (value.empty()) {
-			m_impl->m_floatData.clear();
+		if (value.empty() || m_impl->m_floatData.empty()) {
 			m_impl->m_dirty = true;
 			return;
 		}
 
-		m_impl->m_floatData.resize(value.size() * 16);
-		for (size_t i = 0; i < value.size(); ++i) {
+		const size_t maxMatrices = m_impl->m_floatData.size() / 16;
+		const size_t count = std::min(value.size(), maxMatrices);
+
+		for (size_t i = 0; i < count; ++i) {
 			std::memcpy(
 				m_impl->m_floatData.data() + (i * 16),
 				&value[i].M11,
@@ -1945,7 +1946,8 @@ namespace Xna {
 
 	void SkinnedEffect::SetBoneTransforms(std::span<const Matrix> boneTransforms) {
 		XNPP_CORE_ASSERT(boneTransforms.size() <= MaxBones, "boneTransforms exceeds SkinnedEffect::MaxBones (72).");
-		std::copy(boneTransforms.begin(), boneTransforms.end(), m_state->m_bones.begin());
+		const size_t count = std::min(boneTransforms.size(), static_cast<size_t>(MaxBones));
+		std::copy_n(boneTransforms.begin(), count, m_state->m_bones.begin());
 		m_state->m_dirtyFlags |= DirtyBones;
 	}
 
@@ -2201,6 +2203,19 @@ namespace Xna {
 				m_boneKeyframes[bone].push_back(i);
 			}
 		}
+
+		size_t mappedBones = 0;
+		size_t mappedKeys = 0;
+		for (const auto& list : m_boneKeyframes) {
+			if (!list.empty()) {
+				++mappedBones;
+				mappedKeys += list.size();
+			}
+		}
+		std::cout << "StartClip: mappedBones=" << mappedBones
+			<< "/" << boneCount
+			<< " | mappedKeys=" << mappedKeys
+			<< "/" << clip.Keyframes.size() << "\n";
 	}
 
 	void AnimationPlayer::Update(int64_t timeTicks, bool relativeToCurrentTime, Matrix const& rootTransform) {
@@ -2222,7 +2237,7 @@ namespace Xna {
 			}
 		}
 
-		XNPP_CORE_ASSERT(timeTicks >= 0 || timeTicks < duration, "Animation time is out of range.");
+		XNPP_CORE_ASSERT(timeTicks >= 0 && timeTicks < duration, "Animation time is out of range.");
 
 		// Se o tempo voltou (loop ou seek), reinicia os cursores
 		if (timeTicks < m_currentTimeTicks) {

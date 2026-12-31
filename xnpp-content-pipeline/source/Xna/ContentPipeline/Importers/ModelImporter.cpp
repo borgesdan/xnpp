@@ -492,6 +492,8 @@ namespace Xna::Pipeline {
 			aiProcess_FlipUVs |
 			aiProcess_ImproveCacheLocality |
 			aiProcess_LimitBoneWeights;
+		
+		importer.SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
 
 		const aiScene* scene = importer.ReadFile(filename.string(), flags);
 		if (!scene || !scene->mRootNode || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {

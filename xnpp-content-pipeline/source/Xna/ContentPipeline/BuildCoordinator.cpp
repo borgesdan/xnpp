@@ -218,7 +218,13 @@ namespace Xna::Pipeline {
 	void BuildCoordinator::SerializeOutputAsset(BuildItem& item, std::any const& assetData, std::filesystem::path const& outputFilename) {
 		impl->buildLogger.LogMessage(Resources::BuildLogCompiling, item.OutputFilename().string());
 		auto output = std::make_shared<FileStream>(outputFilename, FileMode::Create);
-		ContentCompiler().Compile(output, assetData, impl->settings.TargetPlatform, impl->settings.TargetProfile, impl->settings.CompressContent, impl->settings.OutputDirectory, outputFilename);
+		
+		const auto targetPlatform = impl->settings.TargetPlatform;
+		const auto profile = impl->settings.TargetProfile;
+		const auto compress = impl->settings.CompressContent;
+		const auto outDir = impl->settings.OutputDirectory;
+		
+		ContentCompiler().Compile(output, assetData, targetPlatform, profile, compress, outDir, outputFilename);
 		impl->rebuiltFiles.push_back(outputFilename);
 	}
 

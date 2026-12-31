@@ -16,6 +16,7 @@ namespace Xna::Pipeline {
 			for (const auto& [boneName, channel] : animation.Channels) {
 				auto it = boneMap.find(boneName);
 				if (it == boneMap.end()) {
+					std::cout << "Osso não rastreado: " << boneName << "\n";
 					continue;
 				}
 
@@ -120,15 +121,14 @@ namespace Xna::Pipeline {
 			bindPose.push_back(bone->Transform);
 			inverseBindPose.push_back(Matrix::Invert(bone->AbsoluteTransform()));
 
-			if (bone->Parent == nullptr) {
-				skeletonHierarchy.push_back(-1);
+			int32_t parentIndex = -1;
+			for (NodeContent* p = bone->Parent; p != nullptr; p = p->Parent) {
+				if (auto it = nodeToIndex.find(p); it != nodeToIndex.end()) {
+					parentIndex = it->second;
+					break;
+				}
 			}
-			else if (auto it = nodeToIndex.find(bone->Parent); it != nodeToIndex.end()) {
-				skeletonHierarchy.push_back(it->second);
-			}
-			else {
-				skeletonHierarchy.push_back(-1);
-			}
+			skeletonHierarchy.push_back(parentIndex);
 		}
 
 		// 4. Converte os clipes de animação

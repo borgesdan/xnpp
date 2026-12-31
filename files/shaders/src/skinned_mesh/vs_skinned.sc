@@ -3,15 +3,17 @@ $output v_normal, v_texcoord0
 
 #include "../bgfx_shader.sh"
 
+uniform mat4 u_worldViewProj;
+uniform mat4 u_world;
 // 72 ossos = limite padrão do SkinnedEffect.MaxBones no XNA 4.0
 uniform mat4 u_bones[72];
 
 void main()
 {
-    int i0 = int(a_indices.x);
-    int i1 = int(a_indices.y);
-    int i2 = int(a_indices.z);
-    int i3 = int(a_indices.w);
+    int i0 = clamp(int(a_indices.x + 0.5), 0, 71);
+    int i1 = clamp(int(a_indices.y + 0.5), 0, 71);
+    int i2 = clamp(int(a_indices.z + 0.5), 0, 71);
+    int i3 = clamp(int(a_indices.w + 0.5), 0, 71);
 
     mat4 skinMatrix =
         u_bones[i0] * a_weight.x +
@@ -20,10 +22,10 @@ void main()
         u_bones[i3] * a_weight.w;
 
     vec4 skinnedPos = mul(skinMatrix, vec4(a_position, 1.0));
-    gl_Position = mul(u_modelViewProj, skinnedPos);
+    gl_Position = mul(u_worldViewProj, skinnedPos);
 
     vec3 skinnedNormal = mul(skinMatrix, vec4(a_normal, 0.0)).xyz;
-    v_normal = normalize(mul(u_model[0], vec4(skinnedNormal, 0.0)).xyz);
+    v_normal = normalize(mul(u_world, vec4(skinnedNormal, 0.0)).xyz);
 
     v_texcoord0 = a_texcoord0;
 }

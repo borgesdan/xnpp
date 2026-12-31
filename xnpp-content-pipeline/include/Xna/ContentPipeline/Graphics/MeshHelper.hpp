@@ -22,18 +22,25 @@ namespace Xna::Pipeline {
 			return nullptr;
 		}
 
+		static void FlattenSkeletonRecursive(
+			const std::shared_ptr<NodeContent>& node,
+			std::vector<std::shared_ptr<BoneContent>>& result) {
+			if (!node) {
+				return;
+			}
+
+			if (auto bone = std::dynamic_pointer_cast<BoneContent>(node)) {
+				result.push_back(bone);
+			}
+
+			for (const auto& child : node->Children) {
+				FlattenSkeletonRecursive(child, result);
+			}
+		}
+
 		static std::vector<std::shared_ptr<BoneContent>> FlattenSkeleton(const std::shared_ptr<BoneContent>& skeleton) {
 			std::vector<std::shared_ptr<BoneContent>> result;
-			if (!skeleton) {
-				return result;
-			}
-			result.push_back(skeleton);
-			for (const auto& child : skeleton->Children) {
-				if (auto bone = std::dynamic_pointer_cast<BoneContent>(child)) {
-					auto sub = FlattenSkeleton(bone);
-					result.insert(result.end(), sub.begin(), sub.end());
-				}
-			}
+			FlattenSkeletonRecursive(skeleton, result);
 			return result;
 		}
 	};

@@ -73,7 +73,7 @@ namespace Xna::Pipeline {
 		App::GetWriterRegistry().Add(BasicMaterialWriter(), "BasicMaterialWriter");
 		App::GetWriterRegistry().Add(EffectMaterialWriter(), "EffectMaterialWriter");
 		App::GetWriterRegistry().Add(SkinnedMaterialWriter(), "SkinnedMaterialWriter");
-		App::GetWriterRegistry().Add(SkinnedMaterialWriter(), "SkinningDataWriter");
+		App::GetWriterRegistry().Add(SkinningDataWriter(), "SkinningDataWriter");
 		App::GetWriterRegistry().Add(ModelWriter(), "ModelWriter");
 	}
 
