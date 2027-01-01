@@ -3,6 +3,7 @@
 #include "ModelAnim.hpp"
 #include "SpriteBatchTest.hpp"
 #include "CubeTest.hpp"
+#include "StarFoxShip.hpp"
 
 using namespace Xna;
 
@@ -11,13 +12,18 @@ class Game1 : public Xna::Game {
 public:
 	Game1() : Xna::Game(), graphics(this, Window(), Services()) {
 		Content()->RootDirectory("Content");
+		graphics.PreferredBackBufferWidth(1280);
+		graphics.PreferredBackBufferHeight(720);
 	}
 
 	void Initialize() override {
-		graphics.PreferredBackBufferWidth(1280);
-		graphics.PreferredBackBufferHeight(720);
+		
 		//graphics.IsFullScreen(true);
-		graphics.ApplyChanges();
+		//graphics.ApplyChanges();
+
+		starFoxShip.emplace(this);
+		Components().Add(&starFoxShip.value());
+
 		base::Initialize();
 	}
 
@@ -29,6 +35,8 @@ public:
 		spriteTest.Load(&spriteBatch, Content());
 		cubeTest.Load(device, Content());
 		
+		/*starFoxShip.emplace(this);
+		starFoxShip->Initialize();*/
 
 		base::LoadContent();
 	}
@@ -41,13 +49,13 @@ public:
 			Exit();
 		}
 
-		if (curState.IsKeyDown(Keys::D) && oldState.IsKeyUp(Keys::D)) {
+		if (curState.IsKeyDown(Keys::P) && oldState.IsKeyUp(Keys::P)) {
 			graphics.ToggleFullScreen();
 		}
 
-		modelAnimTest.Update(gameTime);
-		spriteTest.Update(gameTime);
-		cubeTest.Update(gameTime);
+		//modelAnimTest.Update(gameTime);
+		//spriteTest.Update(gameTime);
+		//cubeTest.Update(gameTime);
 
 		base::Update(gameTime);
 	}
@@ -56,9 +64,9 @@ public:
 		auto device = graphics.GraphicsDevice();
 		device->Clear(Color::CornflowerBlue());	
 
-		modelAnimTest.Draw(gameTime);
-		spriteTest.Draw(gameTime);
-		cubeTest.Draw(gameTime);
+		//modelAnimTest.Draw(gameTime);
+		//spriteTest.Draw(gameTime);
+		//cubeTest.Draw(gameTime);
 
 		base::Draw(gameTime);
 	}
@@ -73,6 +81,7 @@ private:
 	ModelAnimTest modelAnimTest;
 	SpriteBathTest spriteTest;
 	CubeTest cubeTest;
+	std::optional<StarFoxShip> starFoxShip;
 };
 
 int main()
