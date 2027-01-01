@@ -28,7 +28,7 @@ It includes `xnpp-content-cli`, a command-line tool built on top of the content 
 
 ## 🗃 History
 
-🔴 [xn65](https://github.com/borgesdan/xnpp): First implementation of xnpp using DirectX 11 and the DirectX Tool Kit for graphics, and Windows APIs for audio management.
+🔴 [xn65](https://github.com/borgesdan/xn65): First implementation of xnpp using DirectX 11 and the DirectX Tool Kit for graphics, and Windows APIs for audio management.
 
 🟠 [xna-rust](https://github.com/borgesdan/rust-xna): A simple version of xn65 written in Rust with a DirectX 11 backend and Windows APIs, without the Content Pipeline implementation.
 
