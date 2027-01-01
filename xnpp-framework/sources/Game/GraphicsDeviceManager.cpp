@@ -58,7 +58,7 @@ namespace Xna {
 		if (device.GetImpl() && !isDeviceDirty)
 			return;
 
-		XNPP_ENGINE_INFO("Aplicando mudanças no dispositivo gráfico.");
+		XNPP_ENGINE_INFO("GraphicsDeviceManager::ApplyChanges() called");
 
 		ChangeDevice();
 	}
@@ -73,8 +73,6 @@ namespace Xna {
 	}
 
 	void GraphicsDeviceManager::GameWindowClientSizeChanged(void* sender, EventArgs e) {
-		XNPP_ENGINE_INFO("[E]->: Callback do evento ClientSizeChanged, da janela de jogo, foi chamado em GraphicsDeviceManager.");
-
 		auto clientBounds = game->Window()->ClientBounds();
 
 		if (inDeviceTransition || (clientBounds.Height == 0 && clientBounds.Width == 0))
@@ -104,8 +102,6 @@ namespace Xna {
 	}
 
 	void GraphicsDeviceManager::CreateDevice(PresentationParameters const& pp) {
-		XNPP_ENGINE_INFO("Criando dispositivo grafico...");
-
 		device.Dispose();
 
 		device = Xna::GraphicsDevice(pp);
@@ -139,15 +135,10 @@ namespace Xna {
 		pp.BackBufferWidth = bounds.Width;
 		pp.BackBufferHeight = bounds.Height;
 
-		XNPP_ENGINE_INFO("Parametros de apresentacao definidos.");
-		XNPP_ENGINE_TRACE("Backbuffer w: {0}, h: {1}", pp.BackBufferWidth, pp.BackBufferHeight);
-		XNPP_ENGINE_TRACE("Is fullscreen? '{0}'", pp.IsFullScreen ? "Y" : "N");
-		XNPP_ENGINE_TRACE("Window handle: '{0}'", pp.DeviceWindowHandle);
-		XNPP_ENGINE_TRACE("Display handle: '{0}'", pp.DeviceDisplayHandle);
-		XNPP_ENGINE_TRACE("Is wayland: '{0}'", pp.IsWayland ? "Y" : "N");
+		auto reset = device.GetImpl() != nullptr;
 
 		//Reset
-		if (device.GetImpl()) {
+		if (reset) {
 			device.Reset(pp);
 			OnDeviceReset(this, EventArgs::Empty());
 		}
@@ -158,6 +149,14 @@ namespace Xna {
 		isDeviceDirty = false;
 		currentWindowOrientation = window->CurrentOrientation();
 		inDeviceTransition = false;
+
+		XNPP_ENGINE_INFO("GraphicsDeviceManager: Applied presentation parameters.");
+		XNPP_ENGINE_TRACE("-- Graphics device state: '{0}'", reset ? "Reset" : "Created");
+		XNPP_ENGINE_TRACE("-- Backbuffer size w:{0}, h:{1}", pp.BackBufferWidth, pp.BackBufferHeight);
+		XNPP_ENGINE_TRACE("-- Is fullscreen? '{0}'", pp.IsFullScreen ? "Y" : "N");
+		XNPP_ENGINE_TRACE("-- Window handle: '{0}'", pp.DeviceWindowHandle);
+		XNPP_ENGINE_TRACE("-- Display handle: '{0}'", pp.DeviceDisplayHandle);
+		XNPP_ENGINE_TRACE("-- Is Wayland (Linux): '{0}'", pp.IsWayland ? "Y" : "N");
 	}	
 
 	void GraphicsDeviceManager::OnDeviceCreated(void* sender, EventArgs e) {

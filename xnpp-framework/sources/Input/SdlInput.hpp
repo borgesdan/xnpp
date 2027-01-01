@@ -12,8 +12,6 @@ namespace Xna {
 		virtual ~SdlGamePadImpl() {
 			if (SDL_WasInit(SDL_INIT_GAMEPAD))
 				SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
-
-			XNPP_ENGINE_INFO("GamePad com SDL3 desligado.");
 		}
 
 		GamePadState GetState(PlayerIndex index, GamePadDeadZone deadZone) override;
@@ -31,8 +29,6 @@ namespace Xna {
 		~SdlMouseImpl() override {
 			if (SDL_WasInit(SDL_INIT_EVENTS))
 				SDL_QuitSubSystem(SDL_INIT_EVENTS);
-
-			XNPP_ENGINE_INFO("Mouse com SDL3 desligado.");
 		}
 
 		MouseState GetState() override;
@@ -49,8 +45,6 @@ namespace Xna {
 		~SdlKeyboardImpl() override {
 			if (SDL_WasInit(SDL_INIT_EVENTS))
 				SDL_QuitSubSystem(SDL_INIT_EVENTS);
-
-			XNPP_ENGINE_INFO("Teclado com SDL3 desligado.");
 		}
 
 		KeyboardState GetState() override;

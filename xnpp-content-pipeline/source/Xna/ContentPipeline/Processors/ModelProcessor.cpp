@@ -44,6 +44,14 @@ namespace Xna::Pipeline {
 				offset += sizeof(float);
 			}
 
+			const bool hasBoneWeights = vertices.HasBoneWeights();
+			if (hasBoneWeights) {
+				vb->VertexDeclaration.VertexElements.emplace_back(offset, VertexElementFormat::Byte4, VertexElementUsage::BlendIndices, 0);
+				offset += 4;
+				vb->VertexDeclaration.VertexElements.emplace_back(offset, VertexElementFormat::Vector4, VertexElementUsage::BlendWeight, 0);
+				offset += sizeof(Vector4);
+			}
+
 			vb->VertexDeclaration.VertexStride = static_cast<uint32_t>(offset);
 			vb->VertexData.reserve(static_cast<size_t>(vb->VertexCount) * offset);
 
@@ -60,6 +68,11 @@ namespace Xna::Pipeline {
 				}
 				if (hasRandomValues) {
 					AppendBytes(vb->VertexData, vertices.RandomValues[i]);
+				}
+				if (hasBoneWeights) {
+					const auto& bw = vertices.BoneWeights[i];
+					AppendBytes(vb->VertexData, bw.Indices);
+					AppendBytes(vb->VertexData, bw.Weights);
 				}
 			}
 
@@ -193,38 +206,20 @@ namespace Xna::Pipeline {
 		}
 
 		// Cache de materiais processados para compartilhar instâncias de BasicEffect
-		std::unordered_map<MaterialContent*, std::shared_ptr<MaterialContent>> processedMaterials;
+		std::unordered_map<MaterialContent*, std::shared_ptr<MaterialContent>> processedMaterials;		
 
-		auto processMaterial = [&](const std::shared_ptr<MaterialContent>& srcMat) -> std::shared_ptr<MaterialContent> {
-			if (!srcMat) {
-				return std::make_shared<BasicMaterialContent>();
-			}
-			if (auto it = processedMaterials.find(srcMat.get()); it != processedMaterials.end()) {
-				return it->second;
-			}
-
-			OpaqueDataDictionary texParams;
-			texParams.Add("GenerateMipMaps", GenerateMipmaps);
-			texParams.Add("PremultiplyAlpha", PremultiplyTextureAlpha);
-			texParams.Add("ColorKeyEnabled", ColorKeyEnabled);
-			texParams.Add("ColorKeyColor", ColorKeyColor);
-
-			for (auto& [key, texRef] : srcMat->Textures) {
-				if (!texRef.Filename().empty()) {
-					// Compila a textura externa para .xnb e atualiza a referência para relativa
-					auto compiledTex = context.BuildAsset<TextureContent, TextureContent>(
-						texRef,
-						"Texture2DProcessor",
-						texParams,
-						"",
-						""
-					);
-					texRef = compiledTex;
+		auto getOrConvertMaterial = [&](const std::shared_ptr<MaterialContent>& srcMat) -> std::shared_ptr<MaterialContent> {
+			if (srcMat) {
+				if (auto it = processedMaterials.find(srcMat.get()); it != processedMaterials.end()) {
+					return it->second;
 				}
 			}
 
-			processedMaterials[srcMat.get()] = srcMat;
-			return srcMat;
+			auto converted = ConvertMaterial(srcMat, context);
+			if (srcMat) {
+				processedMaterials[srcMat.get()] = converted;
+			}
+			return converted;
 			};
 
 		// Converte cada MeshContent em ModelMeshContent
@@ -251,7 +246,7 @@ namespace Xna::Pipeline {
 				part.PrimitiveCount = static_cast<int32_t>(geom->Indices.size() / 3);
 				part.VertexBuffer = BuildVertexBuffer(geom->Vertices);
 				part.IndexBuffer = BuildIndexBuffer(geom->Indices, SwapWindingOrder);
-				part.Material = processMaterial(geom->Material);
+				part.Material = getOrConvertMaterial(geom->Material);
 
 				modelMesh.MeshParts.push_back(std::move(part));
 			}
@@ -260,5 +255,34 @@ namespace Xna::Pipeline {
 		}
 
 		return model;
+	}
+
+	std::shared_ptr<MaterialContent> ModelProcessor::ConvertMaterial(
+		const std::shared_ptr<MaterialContent>& material,
+		ContentProcessorContext& context) {
+
+		auto target = material ? material : std::make_shared<BasicMaterialContent>();
+
+		OpaqueDataDictionary texParams;
+		texParams.Add("GenerateMipMaps", GenerateMipmaps);
+		texParams.Add("PremultiplyAlpha", PremultiplyTextureAlpha);
+		texParams.Add("ColorKeyEnabled", ColorKeyEnabled);
+		texParams.Add("ColorKeyColor", ColorKeyColor);
+
+		for (auto& [key, texRef] : target->Textures) {
+			if (!texRef.Filename().empty()) {
+				// Compila a textura externa para .xnb e atualiza a referência para relativa
+				auto compiledTex = context.BuildAsset<TextureContent, TextureContent>(
+					texRef,
+					"Texture2DProcessor",
+					texParams,
+					"",
+					""
+				);
+				texRef = compiledTex;
+			}
+		}
+
+		return target;
 	}
 }

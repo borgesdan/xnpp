@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Xna/ContentPipeline/Graphics/MaterialContent.hpp"
+#include "Xna/ContentPipeline/Graphics/NodeContent.hpp"
 #include <any>
 #include <cstdint>
 #include <memory>
@@ -7,8 +9,6 @@
 #include <vector>
 #include <Xna/Framework/Framework.hpp>
 #include <Xna/Framework/Graphics/Graphics.hpp>
-#include "Xna/ContentPipeline/Graphics/MaterialContent.hpp"
-#include "Xna/ContentPipeline/Graphics/NodeContent.hpp"
 
 namespace Xna::Pipeline {
 	struct VertexDeclarationContent {

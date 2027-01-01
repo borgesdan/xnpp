@@ -2,11 +2,11 @@
 <img src="files/images/xnpp_logo5.png" alt="xnpp logo">
 </p>
 
-# 🚀 xn++ (xnpp)
+# xn++ (xnpp)
 
 A Modern, Cross-Platform C++ Implementation of the Microsoft XNA 4.0 Framework.
 
-`xn++` is a high-performance game framework that brings the beloved XNA 4.0 API to the modern C++ ecosystem. Built with a focus on cross-platform compatibility and efficiency, it leverages a powerful tech stack: SDL3 for windowing and input, bgfx for agnostic graphics rendering, and miniaudio for robust sound management.
+`Xn++` is a high-performance game framework that brings the beloved XNA 4.0 API to the modern C++ ecosystem. Built with a focus on cross-platform compatibility and efficiency, it leverages a powerful tech stack: SDL3 for windowing and input, bgfx for agnostic graphics rendering, and miniaudio for robust sound management.
 
 ## 📦 Project Structure
 
@@ -26,16 +26,14 @@ It includes `xnpp-content-cli`, a command-line tool built on top of the content 
 
 [https://github.com/borgesdan/XnppProjects](https://github.com/borgesdan/XnppProjects)
 
-## ⚙️ Adjustments and improvements
+## 🗃 History
 
-The project is still under development and the next updates will focus on the following tasks:
-- [x] Basic classes
-- [x] C# classes
-- [x] Content Pipeline
-- [x] Cross platform (SDL3/bgfx)
-- [x] 3D support
-- [x] Project samples
-- [ ] Code improvements
+🔴 [xn65](https://github.com/borgesdan/xnpp): First implementation of xnpp using DirectX 11 and the DirectX Tool Kit for graphics, and Windows APIs for audio management.
+
+🟠 [xna-rust](https://github.com/borgesdan/rust-xna): A simple version of xn65 written in Rust with a DirectX 11 backend and Windows APIs, without the Content Pipeline implementation.
+
+🟡 [xn65v2](https://github.com/borgesdan/Xn65v2): Later version of xn65, still using a DirectX 11 backend, with an initial implementation of the XNA 4.0 Content Pipeline.
+
 
 ## 📝 License
 

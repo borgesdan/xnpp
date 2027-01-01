@@ -218,8 +218,6 @@ namespace Xna {
 			auto result = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
 			XNPP_CORE_ASSERT(result, SDL_GetError());
 		}
-
-		XNPP_ENGINE_INFO("GamePad inicializado com SDL3.");
 	}
 }
 
@@ -232,8 +230,6 @@ namespace Xna {
 			auto result = SDL_InitSubSystem(SDL_INIT_EVENTS);
 			XNPP_CORE_ASSERT(result, SDL_GetError());
 		}
-
-		XNPP_ENGINE_INFO("Mouse inicializado com SDL3.");
 	}
 
 	MouseState SdlMouseImpl::GetState() {
@@ -496,8 +492,6 @@ namespace Xna {
 			auto result = SDL_InitSubSystem(SDL_INIT_EVENTS);	
 			XNPP_CORE_ASSERT(result, SDL_GetError());
 		}
-
-		XNPP_ENGINE_INFO("Teclado inicializado com SDL3.");
 	}	
 
 	KeyboardState SdlKeyboardImpl::GetState() {

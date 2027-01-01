@@ -272,7 +272,7 @@ namespace Xna {
 		if (m_allowUserResizing)
 			AllowUserResizing(m_allowUserResizing);
 
-		XNPP_ENGINE_INFO("Janela de jogo criada com sucesso.");
+		XNPP_ENGINE_TRACE("Game window successfully created.");
 
 		base::Create();
 	}

@@ -138,9 +138,8 @@ namespace Xna {
 	public:
 		ObjectReader() : ContentTypeReader(Typeof<std::any>()) {}
 	protected:
-		std::any Read(ContentReader& input, std::any& existingInstance) override {
-			throw std::runtime_error("não suportado");
-
+		std::any Read(ContentReader& input, std::any& existingInstance) override {			
+			XNPP_CORE_ASSERT(false, "Not supported.");
 			return {};
 		}
 	};
@@ -255,5 +254,15 @@ namespace Xna {
 	class EffectMaterialReader final : public ContentTypeReaderT<Effect> {
 	protected:
 		Effect Read(ContentReader& input, Effect& /*existingInstance*/) override;
+	};
+
+	class SkinnedEffectReader final : public ContentTypeReaderT<Effect> {
+	protected:
+		Effect Read(ContentReader& input, Effect& /*existingInstance*/) override;
+	};
+
+	class SkinningDataReader final : public ContentTypeReaderT<SkinningData> {
+	protected:
+		SkinningData Read(ContentReader& input, SkinningData& /*existingInstance*/) override;
 	};
 }

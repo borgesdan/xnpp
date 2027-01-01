@@ -1978,6 +1978,9 @@ namespace Xna {
 			return matrix1;
 		}
 
+		//Extracts the scalar, translation, and rotation components from a 3D scale / rotate / translate(SRT)
+		[[nodiscard]] constexpr bool Decompose(Vector3& scale, Quaternion& rotation, Vector3& translation) const noexcept;
+
 		[[nodiscard]] constexpr float Determinant() const noexcept {
 			const auto num1 = (M33 * M44 - M34 * M43);
 			const auto num2 = (M32 * M44 - M34 * M42);
@@ -2757,6 +2760,88 @@ namespace Xna {
 
 	constexpr const Matrix& Xna::Matrix::Identity() noexcept {
 		return _Matrix::Identity;
+	}
+
+	constexpr bool Matrix::Decompose(Vector3& scale, Quaternion& rotation, Vector3& translation) const noexcept {
+		constexpr float EPSILON = 1e-6f;
+
+		// Translation (4th row in XNA)
+		translation.X = M41;
+		translation.Y = M42;
+		translation.Z = M43;
+
+		// Scale (length of each basis vector in rows 1, 2, and 3)
+		auto sx = MathHelper::Sqrt(M11 * M11 + M12 * M12 + M13 * M13);
+		auto sy = MathHelper::Sqrt(M21 * M21 + M22 * M22 + M23 * M23);
+		auto sz = MathHelper::Sqrt(M31 * M31 + M32 * M32 + M33 * M33);
+
+		// If any scale is zero (or nearly zero), it is not possible to extract the rotation.
+		if (sx < EPSILON || sy < EPSILON || sz < EPSILON) {
+			scale = { sx, sy, sz };
+			rotation = { 0.0f, 0.0f, 0.0f, 1.0f };
+			return false;
+		}
+
+		//Check the determinant of the 3x3 submatrix to account for mirroring (negative scaling)
+		const float det =
+			M11 * (M22 * M33 - M23 * M32) -
+			M12 * (M21 * M33 - M23 * M31) +
+			M13 * (M21 * M32 - M22 * M31);
+
+		if (det < 0.0f) {
+			sx = -sx;
+		}
+
+		scale.X = sx;
+		scale.Y = sy;
+		scale.Z = sz;
+
+		// Normalizes the 3x3 submatrix to isolate pure rotation
+		const auto invSx = 1.0f / sx;
+		const auto invSy = 1.0f / sy;
+		const auto invSz = 1.0f / sz;
+
+		const auto r11 = M11 * invSx, r12 = M12 * invSx, r13 = M13 * invSx;
+		const auto r21 = M21 * invSy, r22 = M22 * invSy, r23 = M23 * invSy;
+		const auto r31 = M31 * invSz, r32 = M32 * invSz, r33 = M33 * invSz;
+
+		// Converts a 3x3 rotation matrix to a Quaternion (XNA / CreateFromRotationMatrix convention)
+		const float trace = r11 + r22 + r33;
+
+		if (trace > 0.0f) {
+			const auto s = MathHelper::Sqrt(trace + 1.0f);
+			rotation.W = s * 0.5f;
+			const auto invS = 0.5f / s;
+			rotation.X = (r23 - r32) * invS;
+			rotation.Y = (r31 - r13) * invS;
+			rotation.Z = (r12 - r21) * invS;
+		}
+		else if (r11 >= r22 && r11 >= r33) {
+			const auto s = MathHelper::Sqrt(1.0f + r11 - r22 - r33);
+			const auto invS = 0.5f / s;
+			rotation.X = 0.5f * s;
+			rotation.Y = (r12 + r21) * invS;
+			rotation.Z = (r13 + r31) * invS;
+			rotation.W = (r23 - r32) * invS;
+		}
+		else if (r22 > r33) {
+			const auto s = MathHelper::Sqrt(1.0f + r22 - r11 - r33);
+			const auto invS = 0.5f / s;
+			rotation.X = (r21 + r12) * invS;
+			rotation.Y = 0.5f * s;
+			rotation.Z = (r32 + r23) * invS;
+			rotation.W = (r31 - r13) * invS;
+		}
+		else {
+			const auto s = MathHelper::Sqrt(1.0f + r33 - r11 - r22);
+			const auto invS = 0.5f / s;
+			rotation.X = (r31 + r13) * invS;
+			rotation.Y = (r32 + r23) * invS;
+			rotation.Z = 0.5f * s;
+			rotation.W = (r12 - r21) * invS;
+		}
+
+		return true;
 	}
 
 	constexpr void Vector2::Transform(

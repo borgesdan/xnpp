@@ -9,7 +9,7 @@ namespace Xna::Pipeline {
 	struct XNPP_API ModelImporter final : public ContentImporter<std::shared_ptr<NodeContent>> {
 		std::optional<ContentImporterAttribute> GetAttribute() const override {
 			ContentImporterAttribute attr({ ".fbx", ".gltf", ".glb", ".obj", ".dae", ".x", ".3ds", ".blend" });
-			attr.DisplayName("Model Importer (Assimp) - XNPP");
+			attr.DisplayName("Model Importer (Assimp)");
 			attr.DefaultProcessor("ModelProcessor");
 			attr.CacheImportedData(false);
 			return attr;

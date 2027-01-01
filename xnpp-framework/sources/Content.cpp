@@ -693,7 +693,7 @@ namespace Xna {
 
 		VertexBuffer vb(*device, declaration, vertexCount, BufferUsage::WriteOnly);
 
-		vb.SetData<uint8_t>(0, std::span<const uint8_t>(bytes.data(), byteSize), 0, vertexCount, stride);
+		vb.SetData<uint8_t>(0, std::span<const uint8_t>(bytes.data(), byteSize), 0, vertexCount, stride);		
 
 		return vb;
 	}
@@ -783,5 +783,89 @@ namespace Xna {
 		effectHolder->WindAmount(windAmount);
 
 		return *effectHolder;
+	}
+
+	Effect SkinnedEffectReader::Read(ContentReader& input, Effect& /*existingInstance*/) {
+		auto device = GetGraphicsDeviceFromService(input);
+
+		// Mesma ordem gravada pelo SkinnedMaterialWriter:
+		Texture2D texture = input.ReadExternalReference<Texture2D>();
+		const Vector3 diffuseColor = input.ReadVector3();
+		const Vector3 emissiveColor = input.ReadVector3();
+		const Vector3 specularColor = input.ReadVector3();
+		const float specularPower = input.ReadSingle();
+		const float alpha = input.ReadSingle();
+		const int32_t weightsPerVertex = input.ReadInt32();
+
+		SkinnedEffect effect(*device);
+
+		if (!texture.IsDisposed()) {
+			effect.Texture(texture);
+		}
+
+		effect.DiffuseColor(diffuseColor);
+		effect.EmissiveColor(emissiveColor);
+		effect.SpecularColor(specularColor);
+		effect.SpecularPower(specularPower);
+		effect.Alpha(alpha);
+		effect.WeightsPerVertex(weightsPerVertex);
+
+		return effect;
+	}
+
+	SkinningData SkinningDataReader::Read(ContentReader& input, SkinningData& /*existingInstance*/) {
+		// 1. AnimationClips
+		const uint32_t clipCount = input.ReadUInt32();
+		std::map<std::string, AnimationClip> animationClips;
+
+		for (uint32_t c = 0; c < clipCount; ++c) {
+			std::string clipName = input.ReadObject<std::string>();
+			const int64_t durationTicks = input.ReadInt64();
+
+			const uint32_t keyframeCount = input.ReadUInt32();
+			std::vector<Keyframe> keyframes;
+			keyframes.reserve(keyframeCount);
+
+			for (uint32_t k = 0; k < keyframeCount; ++k) {
+				const int32_t bone = input.ReadInt32();
+				const int64_t timeTicks = input.ReadInt64();
+				const Matrix transform = input.ReadMatrix();
+				keyframes.emplace_back(bone, timeTicks, transform);
+			}
+
+			animationClips.emplace(
+				std::move(clipName),
+				AnimationClip(durationTicks, std::move(keyframes)));
+		}
+
+		// 2. BindPose
+		const uint32_t bindPoseCount = input.ReadUInt32();
+		std::vector<Matrix> bindPose;
+		bindPose.reserve(bindPoseCount);
+		for (uint32_t i = 0; i < bindPoseCount; ++i) {
+			bindPose.push_back(input.ReadMatrix());
+		}
+
+		// 3. InverseBindPose
+		const uint32_t invBindPoseCount = input.ReadUInt32();
+		std::vector<Matrix> inverseBindPose;
+		inverseBindPose.reserve(invBindPoseCount);
+		for (uint32_t i = 0; i < invBindPoseCount; ++i) {
+			inverseBindPose.push_back(input.ReadMatrix());
+		}
+
+		// 4. SkeletonHierarchy
+		const uint32_t hierarchyCount = input.ReadUInt32();
+		std::vector<int32_t> skeletonHierarchy;
+		skeletonHierarchy.reserve(hierarchyCount);
+		for (uint32_t i = 0; i < hierarchyCount; ++i) {
+			skeletonHierarchy.push_back(input.ReadInt32());
+		}
+
+		return SkinningData(
+			std::move(animationClips),
+			std::move(bindPose),
+			std::move(inverseBindPose),
+			std::move(skeletonHierarchy));
 	}
 }

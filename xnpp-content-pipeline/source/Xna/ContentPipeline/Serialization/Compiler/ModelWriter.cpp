@@ -78,6 +78,9 @@ namespace Xna::Pipeline {
 				else if (const auto* effectMat = dynamic_cast<const EffectMaterialContent*>(part.Material.get())) {
 					output.WriteSharedResource(effectMat);
 				}
+				else if (const auto* skinnedMat = dynamic_cast<const SkinnedMaterialContent*>(part.Material.get())) {
+					output.WriteSharedResource(skinnedMat);
+				}
 				else {
 					output.Write7BitEncodedInt(0); // nullptr
 				}

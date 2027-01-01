@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <any>
+#include <map>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -2826,5 +2827,197 @@ namespace Xna {
 	private:
 		std::shared_ptr<State> m_state;
 		friend class EffectMaterialReader;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// SKINNED EFFECT                                               //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	struct XNPP_API Keyframe final {
+		int32_t Bone{ 0 };
+		int64_t TimeTicks{ 0 };
+		Matrix Transform{ Matrix::Identity() };
+
+		Keyframe() = default;
+		Keyframe(int32_t bone, int64_t timeTicks, Matrix const& transform) noexcept
+			: Bone(bone), TimeTicks(timeTicks), Transform(transform) {}
+	};
+
+	struct XNPP_API AnimationClip final {
+		int64_t DurationTicks{ 0 };
+		std::vector<Keyframe> Keyframes;
+
+		AnimationClip() = default;
+		AnimationClip(int64_t durationTicks, std::vector<Keyframe> keyframes)
+			: DurationTicks(durationTicks), Keyframes(std::move(keyframes)) {}
+	};
+
+	struct XNPP_API SkinningData final {
+		std::map<std::string, AnimationClip> AnimationClips;
+		std::vector<Matrix> BindPose;
+		std::vector<Matrix> InverseBindPose;
+		std::vector<int32_t> SkeletonHierarchy;
+
+		SkinningData() = default;
+		SkinningData(
+			std::map<std::string, AnimationClip> animationClips,
+			std::vector<Matrix> bindPose,
+			std::vector<Matrix> inverseBindPose,
+			std::vector<int32_t> skeletonHierarchy)
+			: AnimationClips(std::move(animationClips))
+			, BindPose(std::move(bindPose))
+			, InverseBindPose(std::move(inverseBindPose))
+			, SkeletonHierarchy(std::move(skeletonHierarchy)) {}
+	};
+
+	class XNPP_API SkinnedEffect : public Effect {
+	public:
+		static constexpr int32_t MaxBones = 72;
+
+		struct State;
+
+		explicit SkinnedEffect(GraphicsDevice& graphicsDevice);
+		explicit SkinnedEffect(std::shared_ptr<State> state) noexcept;
+
+		SkinnedEffect(const SkinnedEffect& other) = default;
+		SkinnedEffect(SkinnedEffect&& other) noexcept = default;
+		SkinnedEffect& operator=(const SkinnedEffect& other) = default;
+		SkinnedEffect& operator=(SkinnedEffect&& other) noexcept = default;
+		~SkinnedEffect() override = default;
+
+		[[nodiscard]] static std::optional<SkinnedEffect> TryCast(const Effect& effect) noexcept;
+
+		// --- Ossos (SkinnedEffect) ---
+		int32_t WeightsPerVertex() const noexcept;
+		void WeightsPerVertex(int32_t value) noexcept;
+
+		void SetBoneTransforms(std::span<const Matrix> boneTransforms);
+		std::vector<Matrix> GetBoneTransforms(size_t count) const;
+
+		// --- Matrizes (IEffectMatrices) ---
+		const Matrix& World() const noexcept;
+		void World(Matrix const& value) noexcept;
+
+		const Matrix& View() const noexcept;
+		void View(Matrix const& value) noexcept;
+
+		const Matrix& Projection() const noexcept;
+		void Projection(Matrix const& value) noexcept;
+
+		// --- Material & Cor ---
+		Vector3 DiffuseColor() const noexcept;
+		void DiffuseColor(Vector3 const& value) noexcept;
+
+		Vector3 EmissiveColor() const noexcept;
+		void EmissiveColor(Vector3 const& value) noexcept;
+
+		Vector3 SpecularColor() const noexcept;
+		void SpecularColor(Vector3 const& value) noexcept;
+
+		float SpecularPower() const noexcept;
+		void SpecularPower(float value) noexcept;
+
+		float Alpha() const noexcept;
+		void Alpha(float value) noexcept;
+
+		// --- Textura ---
+		const Texture2D& Texture() const noexcept;
+		void Texture(Texture2D const& value);
+
+		// --- Iluminação (IEffectLights) ---
+		Vector3 AmbientLightColor() const noexcept;
+		void AmbientLightColor(Vector3 const& value) noexcept;
+
+		DirectionalLight& DirectionalLight0() noexcept;
+		const DirectionalLight& DirectionalLight0() const noexcept;
+
+		DirectionalLight& DirectionalLight1() noexcept;
+		const DirectionalLight& DirectionalLight1() const noexcept;
+
+		DirectionalLight& DirectionalLight2() noexcept;
+		const DirectionalLight& DirectionalLight2() const noexcept;
+
+		void EnableDefaultLighting();
+
+		// --- Fog (IEffectFog) ---
+		bool FogEnabled() const noexcept;
+		void FogEnabled(bool value) noexcept;
+
+		float FogStart() const noexcept;
+		void FogStart(float value) noexcept;
+
+		float FogEnd() const noexcept;
+		void FogEnd(float value) noexcept;
+
+		Vector3 FogColor() const noexcept;
+		void FogColor(Vector3 const& value) noexcept;
+
+	private:
+		void BindOnApply();
+		static void ApplyState(State& state);
+
+	protected:
+		void OnApply() override;
+
+	private:
+		enum DirtyFlags : uint32_t {
+			DirtyNone = 0,
+			DirtyWorldViewProj = 1 << 0,
+			DirtyWorld = 1 << 1,
+			DirtyMaterialColor = 1 << 2,
+			DirtyLights = 1 << 3,
+			DirtyBones = 1 << 4,
+			DirtyFog = 1 << 5,
+			DirtyFogEnable = 1 << 6,
+			DirtyFlagsAll = 0xFFFFFFFF
+		};
+
+		std::shared_ptr<State> m_state;
+
+		friend class SkinnedEffectReader;
+	};
+}
+
+//////////////////////////////////////////////////////////////////
+// MODEL ANIMATION                                              //
+//////////////////////////////////////////////////////////////////
+namespace Xna {
+	class XNPP_API AnimationPlayer final {
+	public:
+		explicit AnimationPlayer(const SkinningData& skinningData);
+
+		void StartClip(const AnimationClip& clip);
+
+		void Update(int64_t timeTicks, bool relativeToCurrentTime, Matrix const& rootTransform);
+		void UpdateBoneTransforms(int64_t timeTicks, bool relativeToCurrentTime);
+		void UpdateWorldTransforms(Matrix const& rootTransform);
+		void UpdateSkinTransforms();
+
+		[[nodiscard]] std::span<const Matrix> GetBoneTransforms() const noexcept { return m_boneTransforms; }
+		[[nodiscard]] std::span<const Matrix> GetWorldTransforms() const noexcept { return m_worldTransforms; }
+		[[nodiscard]] std::span<const Matrix> GetSkinTransforms() const noexcept { return m_skinTransforms; }
+
+		[[nodiscard]] const AnimationClip* CurrentClip() const noexcept { return m_currentClipValue; }
+		[[nodiscard]] int64_t CurrentTimeTicks() const noexcept { return m_currentTimeTicks; }
+
+		[[nodiscard]] bool InterpolationEnabled() const noexcept { return m_interpolationEnabled; }
+		void InterpolationEnabled(bool value) noexcept { m_interpolationEnabled = value; }
+
+	private:
+		const SkinningData& m_skinningDataValue;
+
+		const AnimationClip* m_currentClipValue{ nullptr };
+		int64_t m_currentTimeTicks{ 0 };
+		bool m_interpolationEnabled{ true };
+
+		// Índices dos keyframes (em clip.Keyframes) agrupados por osso
+		std::vector<std::vector<size_t>> m_boneKeyframes;
+		// Cursor atual dentro de m_boneKeyframes[boneIndex]
+		std::vector<size_t> m_boneCursors;
+
+		std::vector<Matrix> m_boneTransforms;
+		std::vector<Matrix> m_worldTransforms;
+		std::vector<Matrix> m_skinTransforms;
 	};
 }

@@ -83,7 +83,7 @@ namespace Xna {
 		template <typename T>
 		AssetReturn_t<T> Load(std::filesystem::path const& assetName, bool addCache = true, bool reloadFile = false) {
 			XNPP_CORE_ASSERT(!assetName.empty(), "Asset name is empty.");
-			XNPP_ENGINE_TRACE("Load asset '{0}'", assetName.string());
+			XNPP_ENGINE_TRACE("Content Manager: Load asset '{0}'", assetName.string());
 
 			const auto normalizedAssetName = NormalizeAssetPath(assetName);
 
@@ -407,9 +407,7 @@ namespace Xna {
 		}
 
 		const auto index = static_cast<size_t>(num - 1);
-		if (index >= typeReaders.size()) {
-			throw std::runtime_error("Bad Xnb");
-		}
+		XNPP_CORE_ASSERT(!(index >= typeReaders.size()), "Bad Xnb");
 
 		auto* reader = typeReaders[index];
 		return InvokeReader<T>(*reader, existingInstance);
