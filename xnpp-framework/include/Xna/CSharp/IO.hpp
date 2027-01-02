@@ -106,8 +106,8 @@ namespace Xna {
 		[[nodiscard]] std::vector<uint8_t> CloseAndMove();
 
 	private:
-		[[nodiscard]] bool EnsureCapacity(int64_t value);
-		[[nodiscard]] int64_t SeekCore(int64_t offset, int64_t loc);
+		bool EnsureCapacity(int64_t value);
+		int64_t SeekCore(int64_t offset, int64_t loc);
 
 	public:
 		std::vector<uint8_t> _buffer;

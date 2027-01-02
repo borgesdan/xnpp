@@ -459,6 +459,12 @@ namespace Xna {
 		Game();
 		virtual ~Game();
 
+		// TODO: Enable after testing
+		//Game(const Game&) = delete;
+		//Game& operator=(const Game&) = delete;
+		//Game(Game&&) = delete;
+		//Game& operator=(Game&&) = delete;
+
 		//Gets the collection of GameComponents owned by the game.
 		[[nodiscard]] GameComponentCollection& Components() noexcept;
 		//Gets the current ContentManager.
@@ -555,6 +561,6 @@ namespace Xna {
 
 		struct Implementation;
 	private:
-		std::unique_ptr<Implementation> impl = nullptr;
+		std::unique_ptr<Implementation> impl;
 	};
 }

@@ -253,7 +253,7 @@ namespace Xna {
 			m_title.c_str(),
 			GraphicsDeviceManager::DefaultBackBufferWidth,
 			GraphicsDeviceManager::DefaultBackBufferHeight,
-			NULL
+			0
 		);
 
 		XNPP_CORE_ASSERT(m_window, SDL_GetError());
