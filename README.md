@@ -9,7 +9,7 @@ A Modern, Cross-Platform C++ Implementation of the Microsoft XNA 4.0 Framework.
 `Xn++` is a high-performance game framework that brings the beloved XNA 4.0 API to the modern C++ ecosystem. Built with a focus on cross-platform compatibility and efficiency, it leverages a powerful tech stack: SDL3 for windowing and input, bgfx for agnostic graphics rendering, and miniaudio for robust sound management.
 
 ## Official site
-Visit the official site for more information: [https://xnpp.danilo-bsto.workers.dev](https://xnpp.danilo-bsto.workers.dev)
+Visit the official site for more information: [https://xnpp.danbs.workers.dev](https://xnpp.danbs.workers.dev)
 
 
 ## 📦 Project Structure
